@@ -94,24 +94,12 @@ pub fn shown<'a>(
     shown
 }
 
-/// The upstream documentation site.
-const SITE: &str = "https://concatapp.com";
 /// The F Studio source, issue tracker and releases.
 pub const REPOSITORY: &str = "https://github.com/gnntttn/F-Studio";
 
-/// Where each of the launch screen's links goes, by the name the screen
-/// sends. One table, so a moved page is one line here. Every address is a
-/// page of the website's own content - src/content/guides in its
-/// repository - or the repository's, and None for a name nobody sends.
-/// "shortcuts" is not here: it opens Settings, not a page.
+/// External destinations; shortcuts are handled by the settings pane.
 pub fn link(name: &str) -> Option<String> {
     Some(match name {
-        "guides" => format!("{SITE}/guides/"),
-        "report" => format!("{REPOSITORY}/issues"),
-        "github" => REPOSITORY.to_owned(),
-        // The gradient card: Concat's home on the web.
-        "website" => REPOSITORY.to_owned(),
-        // The invite the README carries.
         "discord" => "https://discord.gg/DVuPfpXfqP".to_owned(),
         // The notes for the release this build is, under the tag the
         // release workflow pushes.
@@ -670,18 +658,12 @@ mod tests {
     /// notes are this build's tag.
     #[test]
     fn every_link_has_an_address() {
-        for name in [
-            "guides",
-            "report",
-            "github",
-            "discord",
-            "website",
-            "release-notes",
-        ] {
-            assert!(
-                link(name).is_some_and(|url| url.starts_with("https://")),
-                "{name}"
-            );
+        assert_eq!(
+            link("discord").as_deref(),
+            Some("https://discord.gg/DVuPfpXfqP")
+        );
+        for removed in ["guides", "report", "github", "website"] {
+            assert_eq!(link(removed), None);
         }
         assert_eq!(
             link("release-notes").unwrap(),

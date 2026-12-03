@@ -29,9 +29,7 @@ import { SegmentedControl } from "primitives/segmented-control.slint";
 //   with their running time, edit time and frame, hover actions to show
 //   one in its folder or forget it, a missing folder shown as missing, and
 //   a search and a sort once there are more than a page of them;
-// - the links: the guides, the shortcuts, the repository, the Discord and
-//   how to report a problem, one line each, and what is new in this
-//   version on a card that opens the post about it.
+// - the links: keyboard shortcuts and Discord.
 //
 // The settings are behind the title strip's gear, as they are in the
 // editor.
@@ -1641,107 +1639,10 @@ component EmptyProjects inherits Rectangle {
 // The links, and the words on them, in one place: the wide page has them
 // at the foot of its sidebar, the narrow one as a list at its own foot.
 global Links {
-    out property <HomeLink> docs: {
-        name: "guides", glyph: Glyph.book, external: true,
-        title: I18n.t("start.documentation"),
-    };
-    out property <HomeLink> keys: {
-        name: "shortcuts", glyph: Glyph.keyboard, external: false,
-        title: I18n.t("start.keyboardShortcuts"),
-    };
-    out property <HomeLink> code: {
-        name: "github", glyph: Glyph.github, external: true,
-        title: "GitHub",
-    };
-    out property <HomeLink> chat: {
-        name: "discord", glyph: Glyph.discord, external: true,
-        title: "Discord",
-    };
-    out property <HomeLink> report: {
-        name: "report", glyph: Glyph.bug, external: true,
-        title: I18n.t("start.reportProblem"),
-    };
-    out property <[HomeLink]> desk: [docs, keys, code, chat, report];
-}
-
-// A soft light of colour behind the news card: a radial fade from `tint`
-// to nothing, sized and placed by its parent, so several overlap into one
-// glow the way paint runs together.
-component Glow inherits Rectangle {
-    in property <color> tint;
-    border-radius: self.width / 2;
-    background: @radial-gradient(circle, root.tint 0%, root.tint.with-alpha(0.55) 34%, root.tint.with-alpha(0) 70%);
-}
-
-// Concat's home on the web, as a card of warm light: orange running into
-// rose, magenta and a deep violet, with the line in large white type over
-// it. Its own colours in either theme - it is a picture, not a surface -
-// and a press opens the site.
-component NewsCard inherits Pressable {
-    in property <string> title;
-    in property <string> note;
-    /// The type steps down on a short card.
-    in property <bool> compact;
-    /// And again in the sidebar, where the card is a couple of hundred
-    /// pixels across.
-    in property <bool> small;
-
-    label: root.title;
-    radius: root.small ? 14px : root.compact ? 22px : 28px;
-    background: #e5475f;
-    clip: true;
-
-    Glow { x: -root.width * 0.55; y: root.height * 0.05; width: root.width * 1.25; height: self.width; tint: #f8b640; }
-    Glow { x: root.width * 0.35; y: -root.height * 0.9; width: root.width * 1.0; height: self.width; tint: #f06a3c; }
-    Glow { x: root.width * 0.25; y: root.height * 0.05; width: root.width * 0.95; height: self.width; tint: #e43fd6; }
-    Glow { x: root.width * 0.5; y: root.height * 0.25; width: root.width * 1.0; height: self.width; tint: #4a12d9; }
-    Glow { x: root.width * 0.72; y: root.height * 0.55; width: root.width * 0.7; height: self.width; tint: #3a0bc2; }
-    Glow { x: -root.width * 0.3; y: root.height * 0.72; width: root.width * 0.55; height: self.width; tint: #5c0f3c; }
-
-    // A wash of light under the pointer, the card's own hover.
-    Rectangle {
-        background: #ffffff;
-        opacity: root.lit ? 0.07 : 0.0;
-        animate opacity { duration: 160ms; easing: cubic-bezier(0.16, 1, 0.3, 1); }
-    }
-
-    VerticalLayout {
-        padding: root.small ? 16px : root.compact ? 22px : 30px;
-        spacing: 10px;
-
-        Text {
-            text: root.title;
-            color: #ffffff;
-            font-size: root.small ? 19px : root.compact ? 24px : 31px;
-            font-weight: 500;
-            letter-spacing: root.small ? -0.3px : -0.6px;
-            wrap: word-wrap;
-            vertical-stretch: 1;
-            vertical-alignment: top;
-        }
-
-        HorizontalLayout {
-            spacing: 6px;
-            Text {
-                text: root.note;
-                color: #ffffff;
-                opacity: 0.9;
-                font-size: root.small ? Theme.fs : Theme.fs-lg;
-                font-weight: 500;
-                wrap: word-wrap;
-                horizontal-stretch: 1;
-            }
-            VerticalLayout {
-                alignment: end;
-                Icon {
-                    glyph: Glyph.arrow-up-right;
-                    size: 14px;
-                    weight: 2.2;
-                    tint: #ffffff;
-                }
-            }
-        }
-    }
+    out property <[HomeLink]> desk: [
+        { name: "shortcuts", glyph: Glyph.keyboard, external: false, title: I18n.t("start.keyboardShortcuts") },
+        { name: "discord", glyph: Glyph.discord, external: true, title: "Discord" },
+    ];
 }
 
 // ── the screen ───────────────────────────────────────────────────────────
@@ -1751,8 +1652,8 @@ component NewsCard inherits Pressable {
 // Two panels on the window's ground, the shape a creative tool's home has:
 //
 // - a sidebar that stays put: the verbs at its head - New project, Open
-//   project and, where CapCut has drafts here, Import - then what is new in
-//   this version, and the page's links as a column of lines at its foot;
+//   project and, where CapCut has drafts here, Import - with the two
+//   links at the foot;
 // - the projects, in a panel of their own that takes every pixel the
 //   sidebar leaves and scrolls by itself, so the verbs and the links never
 //   leave the screen however many projects there are.
@@ -1798,14 +1699,6 @@ component WideHome inherits Rectangle {
         border-radius: 18px;
         background: Theme.launch-panel;
 
-        property <int> verbs: root.capcut ? 3 : 2;
-        property <length> verbs-h: self.verbs * 44px + (self.verbs - 1) * 8px;
-        property <length> links-h: Links.desk.length * 34px;
-        property <length> news-h: 156px;
-        /// The news card is the one thing here a short window can do
-        /// without: the verbs and the links keep their room first.
-        property <bool> news: self.height >= self.verbs-h + self.links-h + self.news-h + 64px;
-
         VerticalLayout {
             padding: 12px;
             spacing: 8px;
@@ -1833,14 +1726,6 @@ component WideHome inherits Rectangle {
             }
 
             Rectangle { vertical-stretch: 1; }
-
-            if side.news: NewsCard {
-                height: side.news-h;
-                small: true;
-                title: I18n.t("start.onTheWeb");
-                note: I18n.t("start.onTheWebNote");
-                clicked => { root.link("website"); }
-            }
 
             VerticalLayout {
                 padding-top: 4px;
@@ -2145,16 +2030,6 @@ component NarrowHome inherits Rectangle {
             }
 
             Rectangle { height: 32px; }
-
-            NewsCard {
-                height: 150px;
-                compact: true;
-                title: I18n.t("start.onTheWeb");
-                note: I18n.t("start.onTheWebNote");
-                clicked => { root.link("website"); }
-            }
-
-            Rectangle { height: 12px; }
 
             // The page's links, as the sidebar's foot has them on a desk:
             // one line each, on one surface.
