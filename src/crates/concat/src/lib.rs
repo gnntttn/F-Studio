@@ -3140,6 +3140,15 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
         Shell::with(|_, app| platform::apply_ui_scale(app.window()));
     });
 
+    #[cfg(target_os = "windows")]
+    if concat_host::updates::release_repo().is_some() {
+        slint::Timer::single_shot(std::time::Duration::from_secs(2), || {
+            host::on_ui(|studio, _, _| {
+                studio.handle(Msg::Settings(SettingsMsg::CheckUpdates));
+            });
+        });
+    }
+
     let result = app.run();
     drop(reader_sweep);
     if result.is_ok() {

@@ -83,10 +83,10 @@ if [ -n "$changes" ]; then
 fi
 caveats=()
 if [ "${WINDOWS_SIGNED:-true}" = false ]; then
-  caveats+=("- **Windows:** this release is not code-signed yet. SmartScreen asks before it runs: **More info** › **Run anyway**. Where Smart App Control is on, Windows refuses unsigned programs; see the [code signing policy](https://github.com/jub0t/concat/blob/main/CODE_SIGNING.md).")
+  caveats+=("- **Windows:** this release is not code-signed yet. SmartScreen asks before it runs: **More info** › **Run anyway**. Where Smart App Control is on, Windows refuses unsigned programs; see the [code signing policy](https://github.com/gnntttn/F-Studio/blob/main/CODE_SIGNING.md).")
 fi
 if [ "${ANDROID_STARTED:-true}" = false ]; then
-  caveats+=("- **Android:** no automated check has started this APK: CI's emulators run x86_64 and it is built for arm64. If it does not open on your phone, [say so](https://github.com/jub0t/concat/issues).")
+  caveats+=("- **Android:** no automated check has started this APK: CI's emulators run x86_64 and it is built for arm64. If it does not open on your phone, [say so](https://github.com/gnntttn/F-Studio/issues).")
 fi
 if [ "${#caveats[@]}" -gt 0 ]; then
   echo "### Before you install"
@@ -97,14 +97,12 @@ fi
 cat <<'MD'
 ### Download
 
-A self-contained build for every platform Concat ships on.
+Self-contained F Studio installers for Windows and Android.
 
-| | Apple silicon | Intel / x86_64 | arm64 |
-|---|---|---|---|
-| macOS | `macos-arm64.dmg` | `macos-x86_64.dmg` | |
-| Windows | | `windows-x86_64-setup.exe`, `.msi` | |
-| Linux | | `linux-x86_64.deb`, `.rpm`, `x86_64.AppImage` | `linux-aarch64.deb`, `.rpm`, `aarch64.AppImage` |
-| Android | | | `android-arm64.apk` |
+| Platform | Packages |
+|---|---|
+| Windows x64 | `F-Studio-*-windows-x86_64-setup.exe`, `.msi` |
+| Android arm64 | `F-Studio-*-android-arm64.apk` |
 
 `SHA256SUMS` lists each file's checksum.
 MD

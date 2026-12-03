@@ -25,6 +25,8 @@ import app.concat.editor.ui.projects.ProjectsScreen
 import app.concat.editor.ui.settings.SettingsScreen
 import app.concat.editor.ui.settings.AppLanguage
 import app.concat.editor.ui.theme.ConcatTheme
+import app.concat.editor.update.AppUpdates
+import app.concat.editor.update.UpdateOffer
 import kotlinx.coroutines.launch
 
 /** Three screens: the projects, the editor on one of them, and settings. */
@@ -66,9 +68,14 @@ class MainActivity : ComponentActivity() {
                 // A new editor each time a project opens, even the same one again.
                 var session by rememberSaveable { mutableIntStateOf(0) }
                 var settings by rememberSaveable { mutableStateOf(false) }
+                var updateCheck by rememberSaveable { mutableIntStateOf(0) }
+                UpdateOffer(updateCheck)
                 val path = open
                 if (path == null && settings) {
-                    SettingsScreen(onBack = { settings = false })
+                    SettingsScreen(
+                        onBack = { settings = false },
+                        onCheckUpdates = if (AppUpdates.enabled) { { updateCheck += 1 } } else null,
+                    )
                 } else if (path == null) {
                     ProjectsScreen(
                         onOpen = { project, startTool ->

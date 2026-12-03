@@ -1,7 +1,7 @@
 name: Release
 
 # Pushing a tag that starts with v (v0.3.0, v0.3.0-alpha.1, ...) builds the
-# app for every platform and architecture, desktops and Android, and
+# app for Windows x86_64 and Android arm64, and
 # publishes a GitHub release under that tag with one bundle per target and
 # a checksum file. A tag
 # containing a hyphen is a pre-release. The tag must be the workspace's
@@ -125,6 +125,16 @@ jobs:
           pattern: Concat-*
           merge-multiple: true
 
+      - name: Name the F Studio installers
+        env:
+          VERSION: ${{ needs.check.outputs.version }}
+        run: |
+          set -euo pipefail
+          for package in windows-x86_64-setup.exe windows-x86_64.msi android-arm64.apk; do
+            mv "bundles/Concat-$VERSION-$package" "bundles/F-Studio-$VERSION-$package"
+          done
+          test "$(find bundles -maxdepth 1 -type f | wc -l)" -eq 3
+
       # The tree the release is cut from: the notes are read out of its
       # history, and the manifest out of its model table.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -147,6 +157,7 @@ jobs:
             --version "$VERSION" \
             --tag "$TAG" \
             --bundles bundles \
+            --repository "$GITHUB_REPOSITORY" \
             --out bundles/manifest.json
           cat bundles/manifest.json
 
@@ -188,7 +199,7 @@ jobs:
       - uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
         with:
           tag_name: ${{ needs.check.outputs.tag }}
-          name: Concat ${{ needs.check.outputs.tag }}
+          name: F Studio ${{ needs.check.outputs.tag }}
           draft: true
           prerelease: ${{ contains(needs.check.outputs.tag, '-') }}
           body_path: ${{ runner.temp }}/notes.md

@@ -657,7 +657,11 @@ impl SettingsPane {
                         self.update_status = match updates::standing(current, &releases) {
                             Standing::Latest => tf("settings.upToDate", &[&current]),
                             Standing::Behind(newer) => {
-                                tf("settings.updateAvailable", &[&newer, &current])
+                                let message = tf("settings.updateAvailable", &[&newer, &current]);
+                                if !self.open {
+                                    studio.notify(&message, false);
+                                }
+                                message
                             }
                             Standing::Ahead => tf("settings.aheadOfReleases", &[&current]),
                             Standing::NoReleases => t("settings.noReleasesYet"),

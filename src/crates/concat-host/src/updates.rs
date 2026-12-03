@@ -35,16 +35,23 @@ use concat_core::Halt;
 use crate::dirs::AppDirs;
 use crate::models;
 
-/// The repository the releases are read from.
-pub const REPO: &str = "jub0t/Concat";
+/// The fork's release channel, embedded by its build workflow.
+pub fn release_repo() -> Option<&'static str> {
+    let repo = option_env!("CONCAT_UPDATE_REPO")?;
+    let (owner, name) = repo.split_once('/')?;
+    let valid = |part: &str| {
+        !part.is_empty()
+            && !matches!(part, "." | "..")
+            && part
+                .bytes()
+                .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'-' | b'_' | b'.'))
+    };
+    (valid(owner) && valid(name) && !repo.eq_ignore_ascii_case("jub0t/Concat")).then_some(repo)
+}
 
 /// The first release with a Version page: the earliest one a person can
 /// come back from, so the earliest one offered.
 pub const FIRST_SWITCHABLE: Version = Version::new(0, 2, 5);
-
-/// GitHub's list of the repository's releases, newest first. A hundred
-/// covers years of releases at this pace.
-const RELEASES_URL: &str = "https://api.github.com/repos/jub0t/Concat/releases?per_page=100";
 
 /// A release's number: `0.2.5`. A tag carries a `v` in front of it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -172,7 +179,10 @@ fn github_message(value: &serde_json::Value) -> String {
 
 /// Asks GitHub for the releases; see [`releases_from_json`].
 pub fn fetch_releases() -> Result<Vec<Release>, String> {
-    releases_from_json(&get_text(RELEASES_URL)?)
+    let repo = release_repo().ok_or("F Studio has no release repository configured")?;
+    releases_from_json(&get_text(&format!(
+        "https://api.github.com/repos/{repo}/releases?per_page=100"
+    ))?)
 }
 
 /// Where this build sits among the releases.
@@ -412,18 +422,27 @@ pub fn package_from_manifest(
 }
 
 /// Where a release's manifest is.
-pub fn manifest_url(tag: &str) -> String {
-    format!("https://github.com/{REPO}/releases/download/{tag}/manifest.json")
+pub fn manifest_url(repo: &str, tag: &str) -> String {
+    format!("https://github.com/{repo}/releases/download/{tag}/manifest.json")
 }
 
 /// The package of `kind` for this machine in `release`, from its manifest.
 pub fn fetch_package(release: &Release, kind: PackageKind) -> Result<Package, String> {
-    package_from_manifest(
-        &get_text(&manifest_url(&release.tag))?,
+    let repo = release_repo().ok_or("F Studio has no release repository configured")?;
+    let package = package_from_manifest(
+        &get_text(&manifest_url(repo, &release.tag))?,
         std::env::consts::OS,
         std::env::consts::ARCH,
         kind,
-    )
+    )?;
+    let expected = format!(
+        "https://github.com/{repo}/releases/download/{}/{}",
+        release.tag, package.file
+    );
+    if package.url != expected {
+        return Err("the update package is outside the configured release repository".into());
+    }
+    Ok(package)
 }
 
 /// Where packages are downloaded to.
@@ -901,7 +920,7 @@ mod tests {
             assert!(!kind.key().is_empty());
         }
         assert_eq!(
-            manifest_url("v0.2.6"),
+            manifest_url("jub0t/Concat", "v0.2.6"),
             "https://github.com/jub0t/Concat/releases/download/v0.2.6/manifest.json"
         );
     }

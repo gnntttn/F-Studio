@@ -32,14 +32,19 @@ android {
     ndkVersion = "28.2.13676358"
 
     defaultConfig {
-        // The shipping app's id: this replaces the Slint app on the phone.
-        applicationId = "app.concat.editor"
+        // A separate install from the upstream app.
+        applicationId = "app.fstudio.editor"
         minSdk = 26
         targetSdk = 35
         versionCode = concatVersionCode
         versionName = concatVersion
         ndk { abiFilters += abis }
         buildConfigField("boolean", "ENGINE_BINDINGS", hasEngineBindings.toString())
+        val updateRepository = providers.environmentVariable("CONCAT_UPDATE_REPO").orNull.orEmpty()
+        require(updateRepository.isEmpty() || updateRepository.matches(Regex("[A-Za-z0-9._-]+/[A-Za-z0-9._-]+"))) {
+            "CONCAT_UPDATE_REPO must be a GitHub owner/repository"
+        }
+        buildConfigField("String", "UPDATE_REPOSITORY", "\"$updateRepository\"")
         // CI's emulator build only (-Psmoke=true): exports a pushed clip on
         // launch, see Smoke.kt. The APK that ships never carries it.
         buildConfigField("boolean", "SMOKE", (findProperty("smoke") == "true").toString())

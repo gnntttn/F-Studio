@@ -324,7 +324,7 @@ def mirror(out: pathlib.Path, only: list[str]) -> int:
 # ── release manifest ─────────────────────────────────────────────────────
 
 
-def release_manifest(version: str, tag: str, bundles: pathlib.Path | None) -> dict:
+def release_manifest(version: str, tag: str, bundles: pathlib.Path | None, repository: str = REPO) -> dict:
     data = table()
     release = data["release"]
 
@@ -333,9 +333,13 @@ def release_manifest(version: str, tag: str, bundles: pathlib.Path | None) -> di
     binaries: dict[str, dict] = {}
     for platform, arch, kind, stem in BUNDLES:
         file = stem.format(v=version)
+        if repository != REPO:
+            if platform not in ("windows", "android"):
+                continue
+            file = file.replace("Concat-", "F-Studio-", 1)
         entry = {
             "file": file,
-            "url": asset_url(tag, file),
+            "url": f"https://github.com/{repository}/releases/download/{tag}/{file}",
         }
         if bundles is not None:
             path = bundles / file
@@ -375,7 +379,7 @@ def release_manifest(version: str, tag: str, bundles: pathlib.Path | None) -> di
     return {
         # 2: a target holds one row per kind of file, not one file.
         "schema": 2,
-        "product": "Concat",
+        "product": "F Studio" if repository != REPO else "Concat",
         "version": version,
         "tag": tag,
         "models_release": release,
@@ -398,12 +402,13 @@ def main() -> int:
     emit.add_argument("--tag", required=True)
     emit.add_argument("--bundles", type=pathlib.Path)
     emit.add_argument("--out", type=pathlib.Path)
+    emit.add_argument("--repository", default=REPO)
 
     args = parser.parse_args()
     if args.command == "mirror":
         return mirror(args.out, args.only)
     if args.command == "release-manifest":
-        manifest = release_manifest(args.version, args.tag, args.bundles)
+        manifest = release_manifest(args.version, args.tag, args.bundles, args.repository)
         text = json.dumps(manifest, indent=2) + "\n"
         if args.out:
             args.out.write_text(text, encoding="utf-8")

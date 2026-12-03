@@ -90,7 +90,11 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
  * to logcat only.
  */
 @Composable
-fun SettingsScreen(onBack: () -> Unit, model: SettingsViewModel = viewModel()) {
+fun SettingsScreen(
+    onBack: () -> Unit,
+    model: SettingsViewModel = viewModel(),
+    onCheckUpdates: (() -> Unit)? = null,
+) {
     val models by model.models.state.collectAsStateWithLifecycle()
     val version by model.version.collectAsStateWithLifecycle()
     var deleting by remember { mutableStateOf<ModelInfo?>(null) }
@@ -126,18 +130,21 @@ fun SettingsScreen(onBack: () -> Unit, model: SettingsViewModel = viewModel()) {
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     About(stringResource(R.string.phoneSettings_app), "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
+                    if (onCheckUpdates != null) {
+                        TextButton(onClick = onCheckUpdates) { Text(stringResource(R.string.fstudio_updates_check)) }
+                    }
                     // What a bug report needs, kept off the screen: copied whole.
                     val context = LocalContext.current
                     var copied by remember { mutableStateOf(false) }
                     TextButton(onClick = {
                         val details = listOf(
-                            "Concat ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
+                            "F Studio ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
                             "Engine ${version?.concat ?: "?"}, API ${version?.apiVersion ?: "?"}" + if (model.fake) ", in memory" else "",
                             "${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}, Android ${android.os.Build.VERSION.RELEASE} (API ${android.os.Build.VERSION.SDK_INT})",
                             "ABI ${android.os.Build.SUPPORTED_ABIS.firstOrNull() ?: "?"}",
                         ).joinToString("\n")
                         context.getSystemService(android.content.ClipboardManager::class.java)
-                            .setPrimaryClip(ClipData.newPlainText("Concat", details))
+                            .setPrimaryClip(ClipData.newPlainText("F Studio", details))
                         copied = true
                     }) {
                         Text(stringResource(if (copied) R.string.phoneSettings_copied else R.string.phoneSettings_copyDetails))
@@ -266,7 +273,7 @@ private fun ModelRow(info: ModelInfo, progress: Float?, onDownload: () -> Unit, 
  * the share sheet, for a bug report. False when there is none.
  */
 private fun shareLatestLog(context: Context): Boolean {
-    val folder = File(context.filesDir, "app.concat.editor/logs")
+    val folder = File(context.filesDir, "app.fstudio.editor/logs")
     val newest = folder.listFiles { file -> file.isFile && file.name.endsWith(".log") }
         ?.maxByOrNull { it.lastModified() }
         ?: return false
