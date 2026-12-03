@@ -1,27 +1,8 @@
 name: Release
 
-# Pushing a tag that starts with v (v0.3.0, v0.3.0-alpha.1, ...) builds the
-# app for Windows x86_64 and Android arm64, and
-# publishes a GitHub release under that tag with one bundle per target and
-# a checksum file. A tag
-# containing a hyphen is a pre-release. The tag must be the workspace's
-# version, alone or with a pre-release suffix: a release whose files say
-# one number and whose tag says another is a release nobody can reason
-# about.
-#
-# The bundles are self-contained: the macOS .dmg carries its FFmpeg dylibs
-# and is notarised when the signing secrets are set; the Linux packages
-# (.deb, .rpm, .AppImage, Arch) and the Windows installers carry the
-# FFmpeg runtime libraries beside the binary; the Android .apk is signed
-# with the repository's key. Nothing is built until CI has passed on the tag,
-# and nothing is published until every bundle has been launched where it
-# was built: build-app.yml starts each one (`--version`, `--smoke`, and on
-# x86_64 under an emulated Ivy Bridge) before it uploads it, and a bundle
-# that does not start fails its job, which `publish` needs.
-#
-# The release is created as a draft. A person looks it over - the notes,
-# the files - and publishes it from the Releases page; nothing reaches
-# the updater or the downloads page before then.
+# Build the Windows x64 setup and MSI for a version tag. The installers
+# ship with the required runtime libraries. CI and smoke checks must pass
+# before the workflow creates a draft GitHub release.
 on:
   push:
     tags: ["v*"]
@@ -91,9 +72,6 @@ jobs:
     with:
       ref: ${{ needs.check.outputs.tag }}
 
-  # Both builds are told the tag too. Left to themselves they build the
-  # ref the run started on, and a run started by hand starts on main:
-  # 0.2.6 shipped that way, 35 commits past the tag it was named for.
   build:
     needs: [check, engine]
     uses: ./.github/workflows/build-app.yml
@@ -101,19 +79,9 @@ jobs:
       ref: ${{ needs.check.outputs.tag }}
     secrets: inherit
 
-  # `sign` is the one thing that puts the repository's Android key into a
-  # run; a pull request's build of mobile.yml never gets it.
-  phones:
-    needs: [check, engine]
-    uses: ./.github/workflows/mobile.yml
-    with:
-      ref: ${{ needs.check.outputs.tag }}
-      sign: true
-    secrets: inherit
-
   publish:
     name: Publish release
-    needs: [check, build, phones]
+    needs: [check, build]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
@@ -122,7 +90,7 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: bundles
-          pattern: Concat-*
+          pattern: Concat-windows-*
           merge-multiple: true
 
       - name: Name the F Studio installers
@@ -130,10 +98,10 @@ jobs:
           VERSION: ${{ needs.check.outputs.version }}
         run: |
           set -euo pipefail
-          for package in windows-x86_64-setup.exe windows-x86_64.msi android-arm64.apk; do
+          for package in windows-x86_64-setup.exe windows-x86_64.msi; do
             mv "bundles/Concat-$VERSION-$package" "bundles/F-Studio-$VERSION-$package"
           done
-          test "$(find bundles -maxdepth 1 -type f | wc -l)" -eq 3
+          test "$(find bundles -maxdepth 1 -type f | wc -l)" -eq 2
 
       # The tree the release is cut from: the notes are read out of its
       # history, and the manifest out of its model table.
@@ -180,9 +148,6 @@ jobs:
           # Whether a certificate signed the Windows bundles: build-app.yml
           # leaves them unsigned, and says so, when the secret is unset.
           WINDOWS_SIGNED: ${{ secrets.WINDOWS_CERTIFICATE_PFX != '' }}
-          # No launch check reaches the APK's own code until the emulator
-          # runs a build of it it can execute (see smoke-android.sh).
-          ANDROID_STARTED: "false"
         run: |
           set -euo pipefail
           cd source

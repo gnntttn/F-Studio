@@ -20,10 +20,7 @@ unsigned libraries is still refused.
   `build-app.yml`). Nothing built on a person's machine is released.
 - A release is built only after the tests pass on the tagged commit, and the
   desktop bundles are launched before they are uploaded (see
-  [`scripts/ci`](scripts/ci)). On phones the launch check runs on an emulator
-  or simulator: Android's is the x86_64 build, so the arm64 APK that phones
-  install is built from the same source but is not itself started by an
-  automated check. Each release's notes say so.
+  [`scripts/ci`](scripts/ci)).
 - The workflows and build scripts are part of the source and are reviewed like
   any other change.
 
@@ -33,7 +30,7 @@ F Studio uses the network for these features:
 
 - **Updates** check the configured F Studio GitHub repository on launch and
   when you request a check in settings. Packages are downloaded only after
-  you choose to install. Android requires the stable release signing key.
+  you choose to install.
 - **Downloading a model** (transcription, speech, cutout) fetches it from the
   source picked under **Downloads** in Settings › General, and tries the other
   sources listed there if that one fails.

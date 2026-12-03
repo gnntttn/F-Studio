@@ -8,9 +8,7 @@
 #
 # "Before you install" says what the pipeline could not vouch for, so a
 # release never reads as more checked than it was. The caller says which:
-# WINDOWS_SIGNED=false when no certificate signed the Windows bundles, and
-# ANDROID_STARTED=false when no launch check got as far as the APK's own
-# code.
+# WINDOWS_SIGNED=false when no certificate signed the Windows bundles.
 #
 # What changed is the subjects of the commits between the two refs,
 # filtered as follows.
@@ -85,9 +83,6 @@ caveats=()
 if [ "${WINDOWS_SIGNED:-true}" = false ]; then
   caveats+=("- **Windows:** this release is not code-signed yet. SmartScreen asks before it runs: **More info** › **Run anyway**. Where Smart App Control is on, Windows refuses unsigned programs; see the [code signing policy](https://github.com/gnntttn/F-Studio/blob/main/CODE_SIGNING.md).")
 fi
-if [ "${ANDROID_STARTED:-true}" = false ]; then
-  caveats+=("- **Android:** no automated check has started this APK: CI's emulators run x86_64 and it is built for arm64. If it does not open on your phone, [say so](https://github.com/gnntttn/F-Studio/issues).")
-fi
 if [ "${#caveats[@]}" -gt 0 ]; then
   echo "### Before you install"
   echo
@@ -97,12 +92,11 @@ fi
 cat <<'MD'
 ### Download
 
-Self-contained F Studio installers for Windows and Android.
+Self-contained F Studio installers for Windows x64.
 
 | Platform | Packages |
 |---|---|
 | Windows x64 | `F-Studio-*-windows-x86_64-setup.exe`, `.msi` |
-| Android arm64 | `F-Studio-*-android-arm64.apk` |
 
 `SHA256SUMS` lists each file's checksum.
 MD

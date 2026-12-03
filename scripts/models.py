@@ -334,7 +334,7 @@ def release_manifest(version: str, tag: str, bundles: pathlib.Path | None, repos
     for platform, arch, kind, stem in BUNDLES:
         file = stem.format(v=version)
         if repository != REPO:
-            if platform not in ("windows", "android"):
+            if platform != "windows":
                 continue
             file = file.replace("Concat-", "F-Studio-", 1)
         entry = {
