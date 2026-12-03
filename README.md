@@ -23,7 +23,14 @@ F Studio uses its own Windows installer IDs and can be installed alongside Conca
 
 ## Upstream and releases
 
-Keep the upstream remote separate from the F Studio repository:
+[Review Concat updates](https://github.com/gnntttn/F-Studio/actions/workflows/upstream-review.yml)
+checks upstream `main` daily at 07:23 UTC and can also be started with **Run workflow**.
+When there are new commits, the run summary links to the upstream comparison and
+the `concat-upstream-review` artifact contains the commit list, patch and Git
+bundle. The workflow only reads the repositories. It leaves integration and
+publishing to the release owner.
+
+To review the changes locally, keep the upstream remote separate from F Studio:
 
 ```sh
 git remote add upstream https://github.com/jub0t/Concat.git

@@ -1,0 +1,68 @@
+name: Review Concat updates
+
+on:
+  schedule:
+    - cron: "23 7 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: concat-upstream-review
+  cancel-in-progress: true
+
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Fetch and compare Concat
+        id: compare
+        shell: bash
+        run: |
+          set -euo pipefail
+          upstream=refs/upstream/concat-main
+          git fetch --no-tags https://github.com/jub0t/Concat.git "refs/heads/main:$upstream"
+          base=$(git merge-base HEAD "$upstream")
+          latest=$(git rev-parse "$upstream")
+          count=$(git rev-list --count "HEAD..$upstream")
+          {
+            echo "## Concat upstream review"
+            echo
+            echo "Upstream commit: [`${latest:0:12}`](https://github.com/jub0t/Concat/commit/$latest)"
+            echo
+            if [ "$count" = 0 ]; then
+              echo "F Studio already includes that commit."
+            else
+              echo "**$count upstream commits are ready for review.**"
+              echo
+              echo "[Compare the upstream changes](https://github.com/jub0t/Concat/compare/$base...$latest)"
+              echo
+              echo "Download **concat-upstream-review** below for the commit list, diff, and Git bundle."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$count" = 0 ]; then
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          mkdir upstream-review
+          git log --no-color --format='%h %s' "HEAD..$upstream" > upstream-review/commits.txt
+          git diff --no-color --no-ext-diff --no-textconv --binary "$base" "$upstream" > upstream-review/changes.patch
+          git bundle create upstream-review/concat-main.bundle "$upstream" "^$base"
+          git bundle verify upstream-review/concat-main.bundle
+          echo "available=true" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.compare.outputs.available == 'true'
+        with:
+          name: concat-upstream-review
+          path: upstream-review/
+          if-no-files-found: error
+          retention-days: 14
