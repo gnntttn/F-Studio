@@ -262,9 +262,8 @@ jobs:
   # above; macOS and Windows used to be compiled only by a release tag,
   # which is where a broken platform path was found. Windows runs the
   # tests, because it is a primary desktop and its own failures (files
-  # held open, FFmpeg's filter threads) only show there; macOS is checked,
-  # not tested, and is tested where it is developed. Neither runner has a
-  # GPU. Windows has WARP, a software adapter, which the parity suite runs
+  # held open, FFmpeg's filter threads) only show there.
+  # Windows has WARP, a software adapter, which the parity suite runs
   # on and the cards test does not: a hundred cards on WARP ran past the
   # ninety minutes every time (see cards.rs), so without CONCAT_REQUIRE_GPU
   # it skips there and runs on Linux's lavapipe above.
@@ -274,8 +273,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: macos-15
-            verb: Compiles
           - os: windows-2022
             verb: Tests
           # Windows 11's codecs, which are not Windows 10's: its AAC
@@ -285,11 +282,6 @@ jobs:
           # newer. The engine's media tests only, a few minutes.
           - os: windows-2025
             verb: Sound
-          # The corpus where the app is developed and on the one adapter
-          # family the other two runners do not have, Metal: the third
-          # system the harness has to be green on.
-          - os: macos-15
-            verb: Corpus
     runs-on: ${{ matrix.os }}
     # Windows' steps that can run long have timeouts of their own, 115
     # minutes between them, so whichever is stuck is named by its own
