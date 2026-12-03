@@ -1,0 +1,120 @@
+name: Publish tested Windows build
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_run:
+        description: Run ID of a successful Build Windows app run on main
+        required: true
+        type: string
+
+permissions:
+  actions: read
+  contents: write
+
+concurrency:
+  group: publish-tested-windows
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Validate the successful Windows build
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD_RUN: ${{ inputs.build_run }}
+        run: |
+          set -euo pipefail
+          [[ "$BUILD_RUN" =~ ^[0-9]+$ ]]
+          info=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BUILD_RUN")
+          tested_sha=$(jq -er '
+            select(.conclusion == "success"
+              and .head_branch == "main"
+              and .path == ".github/workflows/build-app.yml")
+            | .head_sha | select(test("^[0-9a-f]{40}$"))
+          ' <<< "$info")
+          git merge-base --is-ancestor "$tested_sha" HEAD
+          git diff --exit-code "$tested_sha" HEAD -- src assets scripts/ci .github/workflows/build-app.yml
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' src/Cargo.toml | head -1)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          printf 'tested_sha=%s\nversion=%s\n' "$tested_sha" "$version" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: Concat-windows-x86_64
+          path: downloaded
+          repository: ${{ github.repository }}
+          run-id: ${{ inputs.build_run }}
+          github-token: ${{ github.token }}
+
+      - name: Verify and package both installers
+        env:
+          VERSION: ${{ steps.source.outputs.version }}
+        run: |
+          set -euo pipefail
+          mkdir bundles
+          test "$(find downloaded -type f | wc -l)" -eq 2
+          for suffix in windows-x86_64-setup.exe windows-x86_64.msi; do
+            mv "downloaded/Concat-$VERSION-$suffix" "bundles/F-Studio-$VERSION-$suffix"
+          done
+          python3 scripts/models.py release-manifest --version "$VERSION" --tag "v$VERSION" \
+            --repository "$GITHUB_REPOSITORY" --bundles bundles --out bundles/manifest.json
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+
+          directory = Path("bundles")
+          manifest = json.loads((directory / "manifest.json").read_text())
+          assert set(manifest["binaries"]) == {"windows"}
+          packages = manifest["binaries"]["windows"]["x86_64"]
+          assert set(packages) == {"setup", "msi"}
+          signatures = {"setup": b"MZ", "msi": bytes.fromhex("d0cf11e0a1b11ae1")}
+          base = f"https://github.com/{os.environ['GITHUB_REPOSITORY']}/releases/download/v{os.environ['VERSION']}/"
+          for kind, package in packages.items():
+              path = directory / package["file"]
+              assert package["url"] == base + path.name
+              assert path.stat().st_size == package["bytes"] > 1_000_000
+              with path.open("rb") as installer:
+                  assert installer.read(len(signatures[kind])) == signatures[kind]
+          PY
+          (cd bundles && sha256sum -- *.exe *.msi manifest.json > SHA256SUMS)
+
+      - name: Publish stable Windows release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.source.outputs.version }}
+          TESTED_SHA: ${{ steps.source.outputs.tested_sha }}
+          BUILD_RUN: ${{ inputs.build_run }}
+        run: |
+          set -euo pipefail
+          tag="v$VERSION"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::error::Release $tag already exists"
+            exit 1
+          fi
+          if git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null; then
+            echo "::error::Tag $tag already exists"
+            exit 1
+          fi
+          cat > "$RUNNER_TEMP/notes.md" <<NOTES
+          First official F Studio release for **Windows x64**.
+
+          - **Setup EXE** for a standard installation.
+          - **MSI** for managed installations.
+          - Check for future releases in **Settings → Version**. The update manifest includes download URLs and SHA-256 checksums for both installers.
+
+          The Windows test build passed its startup and compatibility smoke tests. The installers are unsigned, so Windows may show a SmartScreen prompt.
+
+          [Verified build](https://github.com/$GITHUB_REPOSITORY/actions/runs/$BUILD_RUN) · [Tested source](https://github.com/$GITHUB_REPOSITORY/tree/$TESTED_SHA)
+          NOTES
+          gh release create "$tag" bundles/* --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --title "F Studio $VERSION" --notes-file "$RUNNER_TEMP/notes.md" --latest
+          gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json url,isDraft,isPrerelease,assets
