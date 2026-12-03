@@ -36,7 +36,7 @@ jobs:
           {
             echo "## Concat upstream review"
             echo
-            echo "Upstream commit: [`${latest:0:12}`](https://github.com/jub0t/Concat/commit/$latest)"
+            printf 'Upstream commit: [`%s`](https://github.com/jub0t/Concat/commit/%s)\n' "${latest:0:12}" "$latest"
             echo
             if [ "$count" = 0 ]; then
               echo "F Studio already includes that commit."
