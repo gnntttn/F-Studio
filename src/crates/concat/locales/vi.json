@@ -2,6 +2,12 @@
   "_": {
     "name": "Tiếng Việt"
   },
+  "ai.silence": "Xem trước các đoạn cắt im lặng",
+  "ai.shorts": "Đề xuất clip dọc",
+  "ai.captionStyle": "Áp dụng kiểu phụ đề",
+  "ai.selectClip": "Chọn một clip video hoặc âm thanh trên rãnh không khóa.",
+  "ai.selectGif": "Chỉ rõ số GIF và thời điểm, ví dụ “Thêm GIF 1 tại giây 4”.",
+  "ai.rejected": "Không thể áp dụng kế hoạch. Kiểm tra thời gian và rãnh bị khóa, rồi xem trước lại.",
   "ai.title": "Dựng phim bằng AI",
   "ai.privacy": "Nhà cung cấp bạn chọn nhận chỉ dẫn, thời điểm của các clip và phụ đề hiện có. Khóa sẽ bị xóa khi đóng phần Cài đặt.",
   "ai.model": "Mã mô hình",

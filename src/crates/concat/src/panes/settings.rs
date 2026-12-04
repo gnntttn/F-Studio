@@ -41,6 +41,11 @@ pub enum SettingsMsg {
     AiRequest(super::ai_edit::Request),
     AiReply(super::ai_edit::Reply),
     AiApply,
+    AiToggle(i32),
+    AiSilence(bool),
+    AiShorts,
+    AiGif(i32, i32),
+    AiCaptionStyle(i32, bool),
     /// The preferences read back on launch, and applied.
     Restore,
     /// The sheet is asked for: the menu, the tray or the shortcut.
@@ -323,6 +328,13 @@ impl SettingsPane {
         match msg {
             SettingsMsg::AiRequest(request) => self.assistant.request(studio, request),
             SettingsMsg::AiReply(reply) => self.assistant.reply(studio, reply),
+            SettingsMsg::AiToggle(index) => self.assistant.toggle(index),
+            SettingsMsg::AiSilence(ripple) => self.assistant.analyze_silence(studio, ripple),
+            SettingsMsg::AiGif(asset, repeat) => self.assistant.preview_gif(studio, asset, repeat),
+            SettingsMsg::AiShorts => self.assistant.suggest_shorts(studio),
+            SettingsMsg::AiCaptionStyle(index, animate) => {
+                self.assistant.style_captions(studio, index, animate)
+            }
             SettingsMsg::AiApply => {
                 if self.assistant.apply(studio) {
                     self.open = false;
@@ -1256,9 +1268,31 @@ impl SettingsPane {
             open: self.open,
             tab: self.tab,
             ai_busy: self.assistant.busy,
-            ai_gifs: super::ai_edit::gif_labels(studio.committed()).into(),
+            ai_gifs: ModelRc::from(Rc::new(VecModel::from(
+                super::ai_edit::gif_labels(studio.committed())
+                    .into_iter()
+                    .map(SharedString::from)
+                    .collect::<Vec<_>>(),
+            ))),
             ai_status: self.assistant.status().into(),
             ai_can_apply: self.assistant.can_apply(),
+            ai_ranges: ModelRc::from(Rc::new(VecModel::from(
+                self.assistant
+                    .ranges(studio)
+                    .into_iter()
+                    .map(|(start, end)| crate::ui::AiRange { start, end })
+                    .collect::<Vec<_>>(),
+            ))),
+            ai_rows: ModelRc::from(Rc::new(VecModel::from(
+                self.assistant
+                    .rows()
+                    .into_iter()
+                    .map(|(label, selected)| crate::ui::AiEditRow {
+                        label: label.into(),
+                        selected,
+                    })
+                    .collect::<Vec<_>>(),
+            ))),
             // The keymap's rows as the page draws them: the chord each
             // action is on now, and whether that moved from the one it
             // ships on — which is the row's cue to offer its reset.

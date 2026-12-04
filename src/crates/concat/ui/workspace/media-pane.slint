@@ -33,7 +33,7 @@ export enum MediaKind { video, audio, image }
 /// the row that is highlighted when every import is on, which is why it is a
 /// value here and not the absence of one. `speech` is the Generated group's
 /// shelf: what the editor read aloud, which the Media rows leave out.
-export enum MediaFilter { all, video, audio, images, speech, processed }
+export enum MediaFilter { all, video, audio, images, gifs, speech, processed }
 
 export struct MediaItemData {
     id: int,
@@ -1612,6 +1612,8 @@ export component MediaPane inherits Rectangle {
     callback captions-export-srt();
 
     callback import-media();
+    callback import-gif();
+    callback add-selected-gif();
     callback filter-changed(filter: MediaFilter);
     /// The sort dropdown beside the import button picked a new order.
     callback sort-changed(index: int);
@@ -1825,8 +1827,11 @@ export component MediaPane inherits Rectangle {
                         LibraryTab {
                             glyph: Glyph.film;
                             label: I18n.t("common.media");
-                            current: root.tab == 0;
-                            clicked => { root.tab = 0; }
+                            current: root.tab == 0 && root.filter != MediaFilter.gifs;
+                            clicked => {
+                                root.tab = 0;
+                                if (root.filter == MediaFilter.gifs) { root.narrow(MediaFilter.all); }
+                            }
                         }
                         // Beside Media: the page
                         // number is the last one handed out, not the place.
@@ -1841,6 +1846,12 @@ export component MediaPane inherits Rectangle {
                             label: I18n.t("common.text");
                             current: root.tab == 1;
                             clicked => { root.tab = 1; }
+                        }
+                        LibraryTab {
+                            glyph: Glyph.image;
+                            label: "GIF";
+                            current: root.tab == 0 && root.filter == MediaFilter.gifs;
+                            clicked => { root.tab = 0; root.narrow(MediaFilter.gifs); }
                         }
                         // Beside Text: the page
                         // number is the last one handed out, not the place.
@@ -2021,6 +2032,13 @@ export component MediaPane inherits Rectangle {
                             count: root.count-images;
                             current: root.filter == MediaFilter.images;
                             clicked => { root.narrow(MediaFilter.images); }
+                        }
+
+                        if root.categories-open: CategoryRow {
+                            height: 24px;
+                            label: "GIF";
+                            current: root.filter == MediaFilter.gifs;
+                            clicked => { root.narrow(MediaFilter.gifs); }
                         }
 
                         // What the editor made rather than the user
@@ -2328,7 +2346,13 @@ export component MediaPane inherits Rectangle {
                         height: Theme.h;
                         horizontal-stretch: 0;
                         busy: root.importing;
-                        clicked => { root.import-media(); }
+                        clicked => { if (root.filter == MediaFilter.gifs) { root.import-gif(); } else { root.import-media(); } }
+                    }
+                    if root.filter == MediaFilter.gifs: ImportButton {
+                        label: I18n.t("phoneTimeline.addMedia");
+                        height: Theme.h;
+                        horizontal-stretch: 0;
+                        clicked => { root.add-selected-gif(); }
                     }
                     Rectangle { horizontal-stretch: 1; }
                     // Sort, and sort only: narrowing the bin by kind is the

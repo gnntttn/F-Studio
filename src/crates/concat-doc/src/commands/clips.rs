@@ -433,6 +433,7 @@ impl Ed<'_> {
         item: ItemId,
         start: Tick,
         end: Tick,
+        ripple: bool,
     ) -> Result<(), CommandError> {
         if end - start <= MIN_LEN.dur() {
             return refuse("The cut range is too short.");
@@ -443,7 +444,7 @@ impl Ed<'_> {
         let Some(middle) = self.split_one(item, start, MIN_LEN.dur())? else {
             return refuse("The beginning of the cut must be inside the clip.");
         };
-        self.remove_clips(&[middle], false)
+        self.remove_clips(&[middle], ripple)
     }
 
     /// `duplicateClips`.

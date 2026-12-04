@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 Jareer Abdullah and Concat contributors
 
+import { AiRange } from "../timeline/model.slint";
 import { I18n } from "../i18n.slint";
 import { Theme } from "../theme/theme.slint";
 import { NumberField } from "../primitives/number-field.slint";
@@ -64,9 +65,15 @@ export struct ShortcutData {
     custom: bool,
 }
 
+import { SwitchRow } from "../inspector/controls.slint";
+
+export struct AiEditRow { label: string, selected: bool }
+
 export struct SettingsData {
+    ai-rows: [AiEditRow],
+    ai-ranges: [AiRange],
     ai-busy: bool,
-    ai-gifs: string,
+    ai-gifs: [string],
     ai-status: string,
     ai-can-apply: bool,
     open: bool,
@@ -799,6 +806,16 @@ export component SettingsDialog inherits Sheet {
     property <string> ai-prompt;
     callback ai-request(int, string, string, string);
     callback ai-apply();
+    callback ai-toggle(int);
+    callback ai-silence(bool);
+    callback ai-shorts();
+    callback ai-place-gif(int, int);
+    property <int> ai-gif-index;
+    property <int> ai-gif-repeat;
+    callback ai-caption-style(int, bool);
+    property <bool> ai-caption-animate;
+    property <int> ai-caption-choice;
+    property <bool> close-silence-gaps;
     callback ai-import-gif();
     changed open => {
         if (!root.open) {
@@ -1920,10 +1937,23 @@ export component SettingsDialog inherits Sheet {
                         clicked => { root.ai-import-gif(); }
                     }
 
-                    if !root.on-start && root.data.ai-gifs != "": Text {
-                        text: root.data.ai-gifs;
-                        color: Theme.fg-dim;
-                        wrap: word-wrap;
+                    if !root.on-start && root.data.ai-gifs.length > 0: HorizontalLayout {
+                        spacing: 8px;
+                        Select {
+                            options: root.data.ai-gifs;
+                            current: Math.min(root.ai-gif-index, root.data.ai-gifs.length - 1);
+                            changed(index) => { root.ai-gif-index = index; }
+                        }
+                        Select {
+                            options: ["×1", "×2", "×3", "×4", "×5", "×6", "×7", "×8", "×9", "×10"];
+                            current: root.ai-gif-repeat;
+                            changed(index) => { root.ai-gif-repeat = index; }
+                        }
+                        Button {
+                            label: I18n.t("phoneTimeline.addMedia");
+                            enabled: !root.data.ai-busy;
+                            clicked => { root.ai-place-gif(Math.min(root.ai-gif-index, root.data.ai-gifs.length - 1), root.ai-gif-repeat + 1); }
+                        }
                     }
 
                     Field {
@@ -1937,8 +1967,54 @@ export component SettingsDialog inherits Sheet {
                         label: I18n.t("ai.preview");
                         glyph: Glyph.sparkle;
                         primary: true;
-                        enabled: !root.on-start && !root.data.ai-busy && root.ai-key != "" && root.ai-model != "" && root.ai-prompt != "";
+                        enabled: !root.on-start && !root.data.ai-busy && root.ai-prompt != "";
                         clicked => { root.ai-request(root.ai-provider, root.ai-model, root.ai-key, root.ai-prompt); }
+                    }
+
+                    if !root.on-start: HorizontalLayout {
+                        spacing: 8px;
+                        Button {
+                            label: I18n.t("ai.silence");
+                            enabled: !root.data.ai-busy;
+                            clicked => { root.ai-silence(root.close-silence-gaps); }
+                        }
+                        Button {
+                            label: I18n.t("ai.shorts");
+                            enabled: !root.data.ai-busy;
+                            clicked => { root.ai-shorts(); }
+                        }
+                    }
+
+                    if !root.on-start: SwitchRow {
+                        label: I18n.t("shortcuts.rippleDelete");
+                        checked: root.close-silence-gaps;
+                        toggled(on) => { root.close-silence-gaps = on; }
+                    }
+
+                    if !root.on-start: HorizontalLayout {
+                        spacing: 8px;
+                        Select {
+                            options: [I18n.t("captionStyle.highlight"), I18n.t("captionStyle.karaoke"), I18n.t("captionStyle.flash")];
+                            current: root.ai-caption-choice;
+                            changed(index) => { root.ai-caption-choice = index; }
+                        }
+                        Button {
+                            label: I18n.t("ai.captionStyle");
+                            enabled: !root.data.ai-busy;
+                            clicked => { root.ai-caption-style(root.ai-caption-choice, root.ai-caption-animate); }
+                        }
+                    }
+
+                    if !root.on-start: SwitchRow {
+                        label: I18n.t("clipInspector.fadeIn") + " / " + I18n.t("clipInspector.fadeOut");
+                        checked: root.ai-caption-animate;
+                        toggled(on) => { root.ai-caption-animate = on; }
+                    }
+
+                    for row[index] in root.data.ai-rows: SwitchRow {
+                        label: row.label;
+                        checked: row.selected;
+                        toggled => { root.ai-toggle(index); }
                     }
 
                     if root.on-start || root.data.ai-status != "": Text {

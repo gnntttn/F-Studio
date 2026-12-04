@@ -2,6 +2,12 @@
   "_": {
     "name": "Magyar"
   },
+  "ai.silence": "Csendvágások előnézete",
+  "ai.shorts": "Álló klipek javaslata",
+  "ai.captionStyle": "Feliratstílus alkalmazása",
+  "ai.selectClip": "Válassz egy video- vagy hangklipet egy feloldott sávon.",
+  "ai.selectGif": "Add meg a GIF számát és az időpontot, például „GIF 1 hozzáadása 4 mp-nél”.",
+  "ai.rejected": "A terv nem érvényes az idősávra. Ellenőrizd az időpontokat és a zárolt sávokat, majd készíts új előnézetet.",
   "ai.title": "Szerkesztés MI-vel",
   "ai.privacy": "A választott szolgáltató megkapja az utasításokat, a klipek időzítését és a meglévő feliratokat. A Beállítások bezárásakor a kulcs törlődik.",
   "ai.model": "Modellazonosító",

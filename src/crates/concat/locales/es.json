@@ -2,6 +2,12 @@
   "_": {
     "name": "Español"
   },
+  "ai.silence": "Previsualizar cortes de silencio",
+  "ai.shorts": "Sugerir clips verticales",
+  "ai.captionStyle": "Aplicar estilo de subtítulos",
+  "ai.selectClip": "Selecciona un clip de vídeo o audio en una pista desbloqueada.",
+  "ai.selectGif": "Indica el número del GIF y el momento, por ejemplo «Añade GIF 1 en el segundo 4».",
+  "ai.rejected": "El plan no se pudo aplicar. Revisa los tiempos y las pistas bloqueadas y vuelve a previsualizar.",
   "ai.title": "Edición con IA",
   "ai.privacy": "El proveedor que elijas recibe tus instrucciones, los tiempos de los clips y los subtítulos existentes. La clave se borra al cerrar Configuración.",
   "ai.model": "ID del modelo",

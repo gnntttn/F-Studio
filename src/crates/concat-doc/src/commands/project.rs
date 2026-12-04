@@ -311,6 +311,93 @@ impl Ed<'_> {
         Ok(())
     }
 
+    pub(crate) fn create_short(
+        &mut self,
+        id: ItemId,
+        start: Tick,
+        end: Tick,
+    ) -> Result<(), CommandError> {
+        let source = self.item(id)?;
+        let original = self.sequence_of(source.lane)?;
+        if !matches!(source.content, Content::Media(_))
+            || start < source.start
+            || end > source.start + source.len
+            || end - start < super::MIN_LEN.dur()
+        {
+            return refuse("The excerpt must be inside the footage on the current timeline.");
+        }
+        let source_lanes = lanes(self.d, original);
+        let mut captions = Vec::new();
+        for lane in source_lanes {
+            if let Some(look) = self
+                .d
+                .lanes
+                .get(lane)
+                .and_then(|lane| lane.captions.clone())
+            {
+                let items = self
+                    .d
+                    .items
+                    .index()
+                    .on_lane(lane)
+                    .filter(|(_, from, to)| *to > start && *from < end)
+                    .filter_map(|(id, _, _)| self.d.items.get(id).cloned())
+                    .collect::<Vec<_>>();
+                if !items.is_empty() {
+                    captions.push((look, items));
+                }
+            }
+        }
+        self.d.view.showing = Some(original);
+        self.add_timeline()?;
+        let sequence = self.showing()?;
+        self.d.sequences.update(sequence, |sequence| {
+            sequence.frame.width = std::num::NonZeroU32::new(1080).unwrap();
+            sequence.frame.height = std::num::NonZeroU32::new(1920).unwrap();
+            sequence.background = Background::Blur { amount: 0.6 };
+        })?;
+        let main = lanes(self.d, sequence)[0];
+        let mut copy = self.copy_of(&source)?;
+        copy.lane = main;
+        copy.start = Tick::ZERO;
+        copy.offset = source.offset + (start - source.start);
+        copy.len = (end - start)
+            .to_len()
+            .ok_or_else(|| CommandError::Refused("Empty excerpt.".to_owned()))?;
+        copy.link = None;
+        copy.cut_in = None;
+        copy.unheard.clear();
+        copy.heard = None;
+        copy.markers.retain(|entry| {
+            entry
+                .known()
+                .is_some_and(|mark| mark.at >= copy.offset && mark.at < copy.offset + copy.len)
+        });
+        let clip = self.insert_item(copy)?;
+        for (look, items) in captions {
+            let lane = self.new_lane(sequence, Stack::Top)?;
+            self.d.lanes.update(lane, |row| row.captions = Some(look))?;
+            for caption in items {
+                let from = start.max(caption.start);
+                let to = end.min(caption.start + caption.len);
+                let Some(len) = (to - from).to_len() else {
+                    continue;
+                };
+                let mut copy = self.copy_of(&caption)?;
+                copy.lane = lane;
+                copy.start = Tick::ZERO + (from - start);
+                copy.offset = caption.offset + (from - caption.start);
+                copy.len = len;
+                copy.heard = None;
+                copy.link = None;
+                copy.cut_in = None;
+                self.insert_item(copy)?;
+            }
+        }
+        self.out.selection = Some(vec![clip]);
+        Ok(())
+    }
+
     /// `removeTimeline`.
     pub(crate) fn remove_timeline(&mut self, sequence: SequenceId) -> Result<(), CommandError> {
         if !self.d.sequences.contains(sequence) {

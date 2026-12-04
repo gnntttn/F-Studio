@@ -2,6 +2,12 @@
   "_": {
     "name": "Português (Brasil)"
   },
+  "ai.silence": "Prévia dos cortes de silêncio",
+  "ai.shorts": "Sugerir clipes verticais",
+  "ai.captionStyle": "Aplicar estilo de legendas",
+  "ai.selectClip": "Selecione um clipe de vídeo ou áudio em uma faixa desbloqueada.",
+  "ai.selectGif": "Informe o número do GIF e o tempo, por exemplo “Adicione GIF 1 aos 4 segundos”.",
+  "ai.rejected": "O plano não pôde ser aplicado. Confira os tempos e as faixas bloqueadas e gere outra prévia.",
   "ai.title": "Edição com IA",
   "ai.privacy": "O provedor escolhido recebe suas instruções, os tempos dos clipes e as legendas existentes. A chave é apagada ao fechar as Configurações.",
   "ai.model": "ID do modelo",

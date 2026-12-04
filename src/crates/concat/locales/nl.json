@@ -2,6 +2,12 @@
   "_": {
     "name": "Nederlands"
   },
+  "ai.silence": "Stilteknipsels bekijken",
+  "ai.shorts": "Verticale clips voorstellen",
+  "ai.captionStyle": "Ondertitelstijl toepassen",
+  "ai.selectClip": "Selecteer één video- of audioclip op een ontgrendeld spoor.",
+  "ai.selectGif": "Geef het GIF-nummer en tijdstip op, bijvoorbeeld ‘Voeg GIF 1 toe op 4 seconden’.",
+  "ai.rejected": "Het plan kon niet worden toegepast. Controleer tijden en vergrendelde sporen en bekijk opnieuw een voorbeeld.",
   "ai.title": "Videobewerking met AI",
   "ai.privacy": "Je gekozen aanbieder ontvangt je instructies, de timing van clips en bestaande ondertitels. De sleutel wordt gewist als je Instellingen sluit.",
   "ai.model": "Model-ID",

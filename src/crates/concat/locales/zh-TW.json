@@ -2,6 +2,12 @@
   "_": {
     "name": "繁體中文"
   },
+  "ai.silence": "預覽靜音剪切",
+  "ai.shorts": "建議直式片段",
+  "ai.captionStyle": "套用字幕樣式",
+  "ai.selectClip": "在未鎖定的軌道上選取一個影片或音訊片段。",
+  "ai.selectGif": "請指定 GIF 編號和時間，例如「在第 4 秒加入 GIF 1」。",
+  "ai.rejected": "無法將方案套用到時間軸。請檢查時間和鎖定的軌道後再預覽。",
   "ai.title": "AI 剪輯",
   "ai.privacy": "你選擇的服務供應商會收到剪輯指令、片段時間資訊和現有字幕。關閉設定時會清除金鑰。",
   "ai.model": "模型 ID",

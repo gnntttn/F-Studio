@@ -2,6 +2,12 @@
   "_": {
     "name": "Deutsch"
   },
+  "ai.silence": "Stille-Schnitte ansehen",
+  "ai.shorts": "Vertikale Clips vorschlagen",
+  "ai.captionStyle": "Untertitelstil anwenden",
+  "ai.selectClip": "Wähle einen Video- oder Audioclip auf einer entsperrten Spur.",
+  "ai.selectGif": "Gib GIF-Nummer und Zeitpunkt an, etwa „GIF 1 bei Sekunde 4 hinzufügen“.",
+  "ai.rejected": "Der Plan passt nicht zur Zeitleiste. Prüfe Zeitangaben und gesperrte Spuren und erstelle eine neue Vorschau.",
   "ai.title": "KI-Videoschnitt",
   "ai.privacy": "Der gewählte Anbieter erhält deine Anweisungen, Clip-Zeitangaben und vorhandenen Untertitel. Beim Schließen der Einstellungen wird der Schlüssel gelöscht.",
   "ai.model": "Modell-ID",

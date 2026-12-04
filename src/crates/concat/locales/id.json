@@ -2,6 +2,12 @@
   "_": {
     "name": "Bahasa Indonesia"
   },
+  "ai.silence": "Pratinjau potongan hening",
+  "ai.shorts": "Sarankan klip vertikal",
+  "ai.captionStyle": "Terapkan gaya takarir",
+  "ai.selectClip": "Pilih satu klip video atau audio pada trek yang tidak terkunci.",
+  "ai.selectGif": "Tentukan nomor dan waktu GIF, misalnya “Tambahkan GIF 1 pada detik 4”.",
+  "ai.rejected": "Rencana tidak dapat diterapkan. Periksa waktu dan trek yang terkunci, lalu buat pratinjau lagi.",
   "ai.title": "Penyuntingan AI",
   "ai.privacy": "Penyedia pilihan Anda menerima perintah, waktu klip, dan takarir yang ada. Kunci dihapus saat Pengaturan ditutup.",
   "ai.model": "ID model",

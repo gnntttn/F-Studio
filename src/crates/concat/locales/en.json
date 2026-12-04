@@ -2,6 +2,12 @@
   "_": {
     "name": "English"
   },
+  "ai.silence": "Preview silence cuts",
+  "ai.shorts": "Suggest vertical clips",
+  "ai.captionStyle": "Apply caption style",
+  "ai.selectClip": "Select one video or audio clip on an unlocked track.",
+  "ai.selectGif": "Specify the GIF number and time, for example “Add GIF 1 at 4”.",
+  "ai.rejected": "The plan could not be applied to this timeline. Check the times and locked tracks, then preview again.",
   "ai.title": "AI editing",
   "ai.privacy": "Your chosen provider receives your instructions, clip timing and existing captions. The key is cleared when you close Settings.",
   "ai.model": "Model ID",

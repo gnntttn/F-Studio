@@ -62,6 +62,7 @@ pub enum MediaMsg {
     Imported(Vec<Result<MediaSummary, String>>),
     /// Everything selected goes on the timeline at the playhead.
     AddSelectedAtPlayhead,
+    AddSelectedGif,
 }
 
 /// One card of the bin: a file of the document, and its id as the panels
@@ -230,12 +231,19 @@ impl MediaBin {
                     );
                 }
             }
-            MediaMsg::AddSelectedAtPlayhead => {
+            MediaMsg::AddSelectedAtPlayhead | MediaMsg::AddSelectedGif => {
+                let gif_only = matches!(msg, MediaMsg::AddSelectedGif);
                 // Onto the timeline: the monitor goes back to it.
                 studio.close_source();
-                let media: Vec<MediaId> = cards(studio.committed())
+                let doc = studio.committed();
+                let media: Vec<MediaId> = cards(doc)
                     .filter(|item| self.selected.contains(&item.id))
                     .map(|item| item.media)
+                    .filter(|id| {
+                        !gif_only
+                            || doc_view::media(doc, *id)
+                                .is_some_and(|media| crate::panes::ai_edit::is_gif(&media.path))
+                    })
                     .collect();
                 // One after another on one lane, as one step - not each at
                 // the playhead on a lane of its own, which stacked them.
@@ -283,6 +291,7 @@ impl MediaBin {
             MediaFilter::All => imported,
             MediaFilter::Video => imported && item.kind == model::MediaKind::Video,
             MediaFilter::Audio => imported && item.kind == model::MediaKind::Audio,
+            MediaFilter::Gifs => imported && crate::panes::ai_edit::is_gif(&item.path),
             MediaFilter::Images => imported && item.kind == model::MediaKind::Image,
             MediaFilter::Speech => item.origin == Some(MediaOrigin::Speech),
             MediaFilter::Processed => item.origin == Some(MediaOrigin::Processed),

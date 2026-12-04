@@ -1020,7 +1020,7 @@ same_with_models! {
     same_transition_choice: crate::ui::TransitionChoiceData => options, values;
     same_key_row: crate::ui::KeyRowData => keys;
     same_export: crate::ui::ExportData => resolutions, rates, rate_details;
-    same_settings: crate::ui::SettingsData => shortcuts;
+    same_settings: crate::ui::SettingsData => shortcuts, ai_rows, ai_ranges, ai_gifs;
     same_relink: crate::ui::RelinkData => items;
     same_start: crate::ui::StartData => rate_options;
     same_captions: crate::ui::CaptionsSheetData => sources;
@@ -1995,6 +1995,7 @@ fn command_kind(command: &Command) -> &'static str {
         Command::TrimClip { .. } => "Trim",
         Command::SplitClips { .. } => "Split",
         Command::CutClipRange { .. } => "Cut range",
+        Command::CreateShort { .. } => "Create short",
         Command::DuplicateClips { .. } => "Duplicate",
         Command::ReplaceClipMedia { .. } => "Replace clip's file",
         Command::SetClipEnhanced { on: true, .. } => "Enhance on",

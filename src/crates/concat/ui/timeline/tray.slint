@@ -342,6 +342,13 @@ export component TimelineTray inherits Rectangle {
             clicked => { root.redo(); }
         }
 
+        if root.shows(3): TrayButton {
+            glyph: Glyph.sparkle;
+            label: I18n.t("ai.title");
+            icon-size: 16px;
+            clicked => { Editor.open-ai-editing(); }
+        }
+
         if root.shows(3): Divider { }
 
         // One way to cut: at the playhead. The razor that cut where you

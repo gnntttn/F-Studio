@@ -687,6 +687,17 @@ pub enum Command {
         start: Tick,
         /// End of the removed interval, on the timeline.
         end: Tick,
+        /// Close the gap on the source lane.
+        ripple: bool,
+    },
+    /// Create a vertical timeline from an excerpt and copy its overlapping captions.
+    CreateShort {
+        /// Source footage on the current timeline.
+        item: ItemId,
+        /// Beginning in timeline time.
+        start: Tick,
+        /// Ending in timeline time.
+        end: Tick,
     },
     /// `duplicateClips`: each clip copied whole and laid after its own
     /// end, or in the first gap from there, the latest first. A copy has
@@ -994,6 +1005,7 @@ impl Command {
             Command::TrimClip { .. } => "Trim clip",
             Command::SplitClips { .. } => "Split clip",
             Command::CutClipRange { .. } => "Cut range",
+            Command::CreateShort { .. } => "Create short",
             Command::DuplicateClips { .. } => "Duplicate",
             Command::ReplaceClipMedia { .. } => "Replace file",
             Command::SetClipEnhanced { .. } => "Enhance",
@@ -1363,7 +1375,13 @@ impl Ed<'_> {
                 ripple,
             } => self.trim(*item, *edge, *delta, *ripple),
             C::SplitClips { items, at } => self.split_clips(items, *at),
-            C::CutClipRange { item, start, end } => self.cut_clip_range(*item, *start, *end),
+            C::CutClipRange {
+                item,
+                start,
+                end,
+                ripple,
+            } => self.cut_clip_range(*item, *start, *end, *ripple),
+            C::CreateShort { item, start, end } => self.create_short(*item, *start, *end),
             C::DuplicateClips { items } => self.duplicate(items),
             C::ReplaceClipMedia {
                 item,

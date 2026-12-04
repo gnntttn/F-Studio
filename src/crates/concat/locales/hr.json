@@ -2,6 +2,12 @@
   "_": {
     "name": "Hrvatski"
   },
+  "ai.silence": "Pregled rezova tišine",
+  "ai.shorts": "Predloži okomite isječke",
+  "ai.captionStyle": "Primijeni stil titlova",
+  "ai.selectClip": "Odaberite jedan video ili audio isječak na otključanoj traci.",
+  "ai.selectGif": "Navedite broj GIF-a i vrijeme, npr. „Dodaj GIF 1 na 4 s”.",
+  "ai.rejected": "Plan se ne može primijeniti. Provjerite vremena i zaključane trake pa ponovno otvorite pregled.",
   "ai.title": "Montaža uz AI",
   "ai.privacy": "Odabrani pružatelj prima vaše upute, vremenske podatke isječaka i postojeće titlove. Ključ se briše kada zatvorite postavke.",
   "ai.model": "ID modela",

@@ -2,6 +2,12 @@
   "_": {
     "name": "Polski"
   },
+  "ai.silence": "Podgląd wycinania ciszy",
+  "ai.shorts": "Zaproponuj pionowe klipy",
+  "ai.captionStyle": "Zastosuj styl napisów",
+  "ai.selectClip": "Wybierz jeden klip wideo lub audio na odblokowanej ścieżce.",
+  "ai.selectGif": "Podaj numer GIF-u i czas, np. „Dodaj GIF 1 w 4. sekundzie”.",
+  "ai.rejected": "Nie udało się zastosować planu. Sprawdź czasy i zablokowane ścieżki, a potem ponów podgląd.",
   "ai.title": "Montaż z AI",
   "ai.privacy": "Wybrany dostawca otrzymuje polecenie, czasy klipów i istniejące napisy. Klucz jest usuwany przy zamknięciu ustawień.",
   "ai.model": "Identyfikator modelu",

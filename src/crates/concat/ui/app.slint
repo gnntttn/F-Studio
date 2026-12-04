@@ -9,6 +9,7 @@
 // it. The files live with the title painter (concat-text/fonts), which
 // embeds the same five so a title is set in the face the interface is.
 // Licensed under the SIL Open Font License; see LICENSE-HankenGrotesk.txt.
+import { AiRange } from "timeline/model.slint";
 import { I18n } from "i18n.slint";
 import "../../concat-text/fonts/HankenGrotesk-Regular.ttf";
 import "../../concat-text/fonts/HankenGrotesk-Medium.ttf";
@@ -40,6 +41,7 @@ import { ExportData, ExportDialog, ExportPhase } from "dialogs/export.slint";
 import {
     ModelData,
     SettingsData,
+    AiEditRow,
     SettingsDialog,
     SystemFactData,
 } from "dialogs/settings.slint";
@@ -177,6 +179,8 @@ export {
     ExportPhase,
     ModelData,
     SettingsData,
+    AiEditRow,
+    AiRange,
     ChipOption,
     RecentProjectData,
     StartData,
@@ -365,6 +369,8 @@ export component App inherits Window {
     // everything.
     in property <ExportData> export;
     in property <SettingsData> settings;
+    property <bool> ai-docked: root.settings.tab == 8 && root.width >= 900px;
+    changed settings => { Editor.ai-ranges = root.settings.open ? root.settings.ai-ranges : []; }
     in property <[ModelData]> transcribers;
     in property <[ModelData]> voices;
     in property <[string]> versions;
@@ -392,6 +398,11 @@ export component App inherits Window {
     callback settings-closed();
     callback settings-ai-request(int, string, string, string);
     callback settings-ai-apply();
+    callback settings-ai-toggle(int);
+    callback settings-ai-silence(bool);
+    callback settings-ai-shorts();
+    callback settings-ai-place-gif(int, int);
+    callback settings-ai-caption-style(int, bool);
     callback settings-ai-import-gif();
     callback settings-page-changed(index: int);
     callback settings-show-log();
@@ -952,9 +963,9 @@ export component App inherits Window {
         inset-bottom: root.safe-area-insets.bottom;
         inset-left: root.safe-area-insets.left;
         inset-right: root.safe-area-insets.right;
-        x: 0;
+        x: root.ai-docked ? root.width - self.width : 0px;
         y: root.sheets-top;
-        width: root.width;
+        width: root.ai-docked ? 460px : root.width;
         height: root.height - root.sheets-top;
         data: root.settings;
         transcribers: root.transcribers;
@@ -972,6 +983,11 @@ export component App inherits Window {
         closed => { root.settings-closed(); }
         ai-request(provider, model, key, prompt) => { root.settings-ai-request(provider, model, key, prompt); }
         ai-apply => { root.settings-ai-apply(); }
+        ai-toggle(index) => { root.settings-ai-toggle(index); }
+        ai-silence(ripple) => { root.settings-ai-silence(ripple); }
+        ai-shorts => { root.settings-ai-shorts(); }
+        ai-place-gif(index, repeat) => { root.settings-ai-place-gif(index, repeat); }
+        ai-caption-style(index, animate) => { root.settings-ai-caption-style(index, animate); }
         ai-import-gif => { root.settings-ai-import-gif(); }
         page-changed(index) => { root.settings-page-changed(index); }
         shortcut-capture(id) => { root.settings-shortcut-capture(id); }

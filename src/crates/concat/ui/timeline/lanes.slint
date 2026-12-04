@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 Jareer Abdullah and Concat contributors
 
+import { Editor } from "../editor.slint";
 import { Wave } from "../primitives/wave.slint";
 import { Theme } from "../theme/theme.slint";
 import { Fmt, Payload } from "../util.slint";
@@ -1951,6 +1952,17 @@ export component Lanes inherits Rectangle {
             menu-height: root.menu-height;
             token: root.own-token;
             selected(id) => { root.menu-selected(id); }
+        }
+
+        for mark in Editor.ai-ranges: Rectangle {
+            x: Math.max(0px, root.at(mark.start));
+            y: root.ruler-height;
+            width: Math.max(0px, Math.min(root.width, Math.max(root.at(mark.start) + 2px, root.at(mark.end))) - self.x);
+            height: root.lanes-h;
+            background: #fa654f40;
+            border-color: #fa654faa;
+            border-width: 1px;
+            visible: self.width > 0px;
         }
 
         // ── the preview axis ─────────────────────────────────────────────

@@ -2489,7 +2489,16 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
             )));
         }
     ));
-    app.on_settings_ai_import_gif(|| {
+    editor.on_open_ai_editing(on_window!(|state| {
+        state.handle(Msg::Settings(SettingsMsg::Open));
+        state.handle(Msg::Settings(SettingsMsg::PageChanged(8)));
+    }));
+    editor.on_import_gif(import_gif);
+    editor.on_add_selected_gif(on_window!(|state| {
+        state.handle(Msg::Media(MediaMsg::AddSelectedGif));
+    }));
+    app.on_settings_ai_import_gif(import_gif);
+    fn import_gif() {
         Shell::with(|shell, _| {
             if shell.studio.borrow().session.is_none() {
                 return;
@@ -2500,7 +2509,22 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
                 |studio, _, _, paths| studio.handle(Msg::Media(MediaMsg::Import(paths))),
             );
         });
-    });
+    }
+    app.on_settings_ai_toggle(on_window!(|state, index: i32| {
+        state.handle(Msg::Settings(SettingsMsg::AiToggle(index)));
+    }));
+    app.on_settings_ai_silence(on_window!(|state, ripple: bool| {
+        state.handle(Msg::Settings(SettingsMsg::AiSilence(ripple)));
+    }));
+    app.on_settings_ai_caption_style(on_window!(|state, index: i32, animate: bool| {
+        state.handle(Msg::Settings(SettingsMsg::AiCaptionStyle(index, animate)));
+    }));
+    app.on_settings_ai_place_gif(on_window!(|state, index: i32, repeat: i32| {
+        state.handle(Msg::Settings(SettingsMsg::AiGif(index, repeat)));
+    }));
+    app.on_settings_ai_shorts(on_window!(|state| {
+        state.handle(Msg::Settings(SettingsMsg::AiShorts));
+    }));
     app.on_settings_ai_apply(on_window!(|state| {
         state.handle(Msg::Settings(SettingsMsg::AiApply));
     }));

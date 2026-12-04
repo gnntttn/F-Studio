@@ -2,6 +2,12 @@
   "_": {
     "name": "Türkçe"
   },
+  "ai.silence": "Sessizlik kesintilerini önizle",
+  "ai.shorts": "Dikey klipler öner",
+  "ai.captionStyle": "Altyazı stilini uygula",
+  "ai.selectClip": "Kilidi açık bir izde tek bir video veya ses klibi seçin.",
+  "ai.selectGif": "GIF numarasını ve zamanı belirtin, örneğin “GIF 1’i 4. saniyeye ekle”.",
+  "ai.rejected": "Plan zaman çizelgesine uygulanamadı. Zamanları ve kilitli izleri denetleyip yeniden önizleyin.",
   "ai.title": "Yapay zekâyla kurgu",
   "ai.privacy": "Seçtiğiniz sağlayıcı talimatlarınızı, klip zamanlarını ve mevcut altyazıları alır. Ayarları kapatınca anahtar silinir.",
   "ai.model": "Model kimliği",

@@ -98,6 +98,8 @@ export struct StripData {
 /// Positions are in *seconds*, not pixels. Zoom and pan are then a property
 /// change on the lanes and not a republish of the model — panning a timeline
 /// would otherwise rewrite every row of it on every frame of the drag.
+export struct AiRange { start: float, end: float }
+
 export struct ClipData {
     id: string,
     name: string,
