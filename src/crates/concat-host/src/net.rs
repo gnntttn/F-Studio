@@ -190,8 +190,43 @@ pub fn get(
     }
 }
 
+/// An authenticated POST is sent once, with no redirects or automatic retry.
+pub(crate) fn post_json(
+    url: &str,
+    headers: &[(&str, String)],
+    body: &str,
+) -> Result<ureq::Response, crate::ai::Error> {
+    let route = crate::route::for_url(url);
+    let agent = agent_builder(
+        route.as_ref(),
+        Duration::from_secs(10),
+        Duration::from_secs(90),
+        Trust::System,
+    )
+    .redirects(0)
+    .timeout(Duration::from_secs(100))
+    .build();
+    let mut request = agent.post(url).set("Content-Type", "application/json");
+    for (name, value) in headers {
+        request = request.set(name, value);
+    }
+    request.send_string(body).map_err(|error| match error {
+        ureq::Error::Status(code, _) => crate::ai::Error::Status(code),
+        _ => crate::ai::Error::Network,
+    })
+}
+
 /// An agent with these timeouts, through `route` when there is one.
 fn agent(route: Option<&Route>, connect: Duration, read: Duration, trust: Trust) -> ureq::Agent {
+    agent_builder(route, connect, read, trust).build()
+}
+
+fn agent_builder(
+    route: Option<&Route>,
+    connect: Duration,
+    read: Duration,
+    trust: Trust,
+) -> ureq::AgentBuilder {
     let tls = match trust {
         Trust::System => tls(),
         Trust::Shipped => shipped_tls(),
@@ -203,7 +238,7 @@ fn agent(route: Option<&Route>, connect: Duration, read: Duration, trust: Trust)
     if let Some(route) = route {
         builder = builder.proxy(route.proxy.clone());
     }
-    builder.build()
+    builder
 }
 
 /// The class `error` falls in. `proxied` because a connection refused or a

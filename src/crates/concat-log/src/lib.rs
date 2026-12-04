@@ -444,7 +444,11 @@ impl Logger {
 
 impl log::Log for Logger {
     fn enabled(&self, metadata: &log::Metadata<'_>) -> bool {
-        self.filter.allows(metadata.target(), metadata.level())
+        // ureq 2's wire logs redact Authorization but print provider-specific
+        // credential headers such as x-api-key and x-goog-api-key verbatim.
+        let target = metadata.target();
+        !(target == "ureq" || target.starts_with("ureq::"))
+            && self.filter.allows(target, metadata.level())
     }
 
     fn log(&self, record: &log::Record<'_>) {

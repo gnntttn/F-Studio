@@ -38,6 +38,9 @@ use crate::ui::{ModelData, SettingsData, ShortcutData};
 /// Everything that can happen to the settings sheet.
 #[derive(Clone, Debug)]
 pub enum SettingsMsg {
+    AiRequest(super::ai_edit::Request),
+    AiReply(super::ai_edit::Reply),
+    AiApply,
     /// The preferences read back on launch, and applied.
     Restore,
     /// The sheet is asked for: the menu, the tray or the shortcut.
@@ -265,6 +268,7 @@ pub fn installed(models: &[ModelState]) -> Vec<&ModelState> {
 /// The settings sheet's state.
 #[derive(Default)]
 pub struct SettingsPane {
+    assistant: super::ai_edit::Assistant,
     pub open: bool,
     pub tab: i32,
     /// The Shortcuts page's row listening for its next key: the action
@@ -317,6 +321,14 @@ impl SettingsPane {
     /// this runs the studio's copy of the pane is a blank it must not read.
     pub fn update(&mut self, msg: SettingsMsg, studio: &mut Studio) {
         match msg {
+            SettingsMsg::AiRequest(request) => self.assistant.request(studio, request),
+            SettingsMsg::AiReply(reply) => self.assistant.reply(studio, reply),
+            SettingsMsg::AiApply => {
+                if self.assistant.apply(studio) {
+                    self.open = false;
+                    studio.request_preview();
+                }
+            }
             SettingsMsg::Restore => {
                 self.language = studio
                     .languages
@@ -1243,6 +1255,9 @@ impl SettingsPane {
         SettingsData {
             open: self.open,
             tab: self.tab,
+            ai_busy: self.assistant.busy,
+            ai_status: self.assistant.status().into(),
+            ai_can_apply: self.assistant.can_apply(),
             // The keymap's rows as the page draws them: the chord each
             // action is on now, and whether that moved from the one it
             // ships on — which is the row's cue to offer its reset.

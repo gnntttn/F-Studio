@@ -176,7 +176,7 @@ fn default_location() -> String {
 fn location_on(desktop: Option<PathBuf>, home: impl Fn(&str) -> String) -> String {
     desktop
         .map(|desktop| desktop.join("F Studio").to_string_lossy().into_owned())
-        .unwrap_or_else(|| home("Desktop/Concat"))
+        .unwrap_or_else(|| home("Desktop/F Studio"))
 }
 
 /// What an unnamed project is called, in the interface's language: the name
@@ -589,7 +589,7 @@ mod tests {
             PathBuf::from(location_on(Some(PathBuf::from("/desk")), home)),
             Path::new("/desk").join("F Studio")
         );
-        assert_eq!(location_on(None, home), "/home/Desktop/Concat");
+        assert_eq!(location_on(None, home), "/home/Desktop/F Studio");
     }
 
     /// The next untitled name skips every folder already there, and starts

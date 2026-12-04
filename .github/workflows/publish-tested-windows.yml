@@ -115,6 +115,16 @@ jobs:
 
           [Verified build](https://github.com/$GITHUB_REPOSITORY/actions/runs/$BUILD_RUN) · [Tested source](https://github.com/$GITHUB_REPOSITORY/tree/$TESTED_SHA)
           NOTES
+          if [[ "$VERSION" == "0.2.15" ]]; then
+            cat >> "$RUNNER_TEMP/notes.md" <<'NOTES'
+
+          ### AI editing
+
+          Open **Settings → AI editing** in a project. Choose OpenRouter, OpenAI, Google AI Studio (Gemini), or Anthropic (Claude), then enter your model ID and API key. OpenRouter accepts both free and paid model IDs. Gemini availability and pricing depend on your API plan.
+
+          Describe the edit you want and select **Preview edits**. You can apply the proposed cuts, trims, moves, removals, edits to existing captions, and frame size changes as one undoable step. The feature is available in all 27 app languages. Your chosen provider receives the prompt, timeline metadata and existing captions. F Studio clears the API key when you close Settings.
+          NOTES
+          fi
           gh release create "$tag" bundles/* --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" --title "F Studio $VERSION" --notes-file "$RUNNER_TEMP/notes.md" --latest
           gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json url,isDraft,isPrerelease,assets

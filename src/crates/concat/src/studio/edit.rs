@@ -20,6 +20,10 @@ impl Studio {
         &self.document
     }
 
+    pub(crate) fn document_snapshot(&self) -> Document<Doc> {
+        self.document.clone()
+    }
+
     /// Takes the session's snapshot again, after anything that changed it.
     pub(super) fn refresh_document(&mut self) {
         self.document = self
