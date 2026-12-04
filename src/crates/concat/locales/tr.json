@@ -18,6 +18,7 @@
   "ai.stale": "Zaman çizelgesi değişti. Yeni bir önizleme oluşturun.",
   "ai.noEdits": "Değişiklik önerilmedi.",
   "ai.applied": "Değişiklikler uygulandı.",
+  "ai.cutRange": "{0} numaralı klibin {1}–{2} sn aralığını kaldır",
   "ai.split": "{0} numaralı klibi {1}. saniyede böl",
   "ai.remove": "{0} numaralı klibi kaldır",
   "ai.move": "{0} numaralı klibi {1}. saniyeye taşı",

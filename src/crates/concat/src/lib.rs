@@ -2489,6 +2489,18 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
             )));
         }
     ));
+    app.on_settings_ai_import_gif(|| {
+        Shell::with(|shell, _| {
+            if shell.studio.borrow().session.is_none() {
+                return;
+            }
+            host::pick_files_then(
+                i18n::t("lib.importMedia"),
+                Some(("GIF".to_owned(), &["gif"])),
+                |studio, _, _, paths| studio.handle(Msg::Media(MediaMsg::Import(paths))),
+            );
+        });
+    });
     app.on_settings_ai_apply(on_window!(|state| {
         state.handle(Msg::Settings(SettingsMsg::AiApply));
     }));

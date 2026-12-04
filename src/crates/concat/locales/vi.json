@@ -18,6 +18,7 @@
   "ai.stale": "Dòng thời gian đã thay đổi. Hãy tạo bản xem trước mới.",
   "ai.noEdits": "Không có chỉnh sửa nào được đề xuất.",
   "ai.applied": "Đã áp dụng chỉnh sửa.",
+  "ai.cutRange": "Xóa đoạn từ giây {1} đến giây {2} khỏi clip {0}",
   "ai.split": "Tách clip {0} tại giây {1}",
   "ai.remove": "Xóa clip {0}",
   "ai.move": "Di chuyển clip {0} đến giây {1}",

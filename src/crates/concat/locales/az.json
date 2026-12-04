@@ -18,6 +18,7 @@
   "ai.stale": "Zaman xətti dəyişib. Yeni önizləmə yaradın.",
   "ai.noEdits": "Dəyişiklik təklif edilmədi.",
   "ai.applied": "Dəyişikliklər tətbiq edildi.",
+  "ai.cutRange": "{0} klipindən {1}–{2} san aralığını sil",
   "ai.split": "{0} klipini {1} san-də böl",
   "ai.remove": "{0} klipini sil",
   "ai.move": "{0} klipini {1} san-ə köçür",

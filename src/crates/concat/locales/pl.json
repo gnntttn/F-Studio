@@ -18,6 +18,7 @@
   "ai.stale": "Oś czasu się zmieniła. Utwórz nowy podgląd.",
   "ai.noEdits": "Nie zaproponowano zmian.",
   "ai.applied": "Zastosowano zmiany.",
+  "ai.cutRange": "Usuń zakres od {1} do {2} s z klipu {0}",
   "ai.split": "Podziel klip {0} w {1} s",
   "ai.remove": "Usuń klip {0}",
   "ai.move": "Przenieś klip {0} na {1} s",

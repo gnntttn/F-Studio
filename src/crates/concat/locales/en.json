@@ -18,6 +18,7 @@
   "ai.stale": "The timeline changed. Generate a new preview.",
   "ai.noEdits": "No edits were proposed.",
   "ai.applied": "Edits applied.",
+  "ai.cutRange": "Remove {1}–{2} s from clip {0}",
   "ai.split": "Split clip {0} at {1} s",
   "ai.remove": "Remove clip {0}",
   "ai.move": "Move clip {0} to {1} s",

@@ -18,6 +18,7 @@
   "ai.stale": "Linimasa berubah. Buat pratinjau baru.",
   "ai.noEdits": "Tidak ada perubahan yang diusulkan.",
   "ai.applied": "Perubahan diterapkan.",
+  "ai.cutRange": "Hapus bagian {1}–{2} dtk dari klip {0}",
   "ai.split": "Pisahkan klip {0} pada {1} dtk",
   "ai.remove": "Hapus klip {0}",
   "ai.move": "Pindahkan klip {0} ke {1} dtk",

@@ -100,7 +100,7 @@ pub const REPOSITORY: &str = "https://github.com/gnntttn/F-Studio";
 /// External destinations; shortcuts are handled by the settings pane.
 pub fn link(name: &str) -> Option<String> {
     Some(match name {
-        "discord" => "https://discord.gg/DVuPfpXfqP".to_owned(),
+        "discord" => "https://discord.gg/xJRk2SmRN5".to_owned(),
         // The notes for the release this build is, under the tag the
         // release workflow pushes.
         "release-notes" => format!("{REPOSITORY}/releases/tag/v{}", env!("CARGO_PKG_VERSION")),
@@ -660,7 +660,7 @@ mod tests {
     fn every_link_has_an_address() {
         assert_eq!(
             link("discord").as_deref(),
-            Some("https://discord.gg/DVuPfpXfqP")
+            Some("https://discord.gg/xJRk2SmRN5")
         );
         for removed in ["guides", "report", "github", "website"] {
             assert_eq!(link(removed), None);

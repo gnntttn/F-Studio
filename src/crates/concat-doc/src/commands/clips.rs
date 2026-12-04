@@ -428,6 +428,24 @@ impl Ed<'_> {
         Ok(())
     }
 
+    pub(crate) fn cut_clip_range(
+        &mut self,
+        item: ItemId,
+        start: Tick,
+        end: Tick,
+    ) -> Result<(), CommandError> {
+        if end - start <= MIN_LEN.dur() {
+            return refuse("The cut range is too short.");
+        }
+        let Some(_) = self.split_one(item, end, MIN_LEN.dur())? else {
+            return refuse("The end of the cut must be inside the clip.");
+        };
+        let Some(middle) = self.split_one(item, start, MIN_LEN.dur())? else {
+            return refuse("The beginning of the cut must be inside the clip.");
+        };
+        self.remove_clips(&[middle], false)
+    }
+
     /// `duplicateClips`.
     pub(crate) fn duplicate(&mut self, items: &[ItemId]) -> Result<(), CommandError> {
         let mut known: Vec<(ItemId, std::sync::Arc<Item>)> = items

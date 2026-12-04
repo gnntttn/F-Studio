@@ -18,6 +18,7 @@
   "ai.stale": "A linha do tempo mudou. Gere uma nova prévia.",
   "ai.noEdits": "Nenhuma edição foi sugerida.",
   "ai.applied": "Alterações aplicadas.",
+  "ai.cutRange": "Remover o trecho de {1} a {2} s do clipe {0}",
   "ai.split": "Dividir o clipe {0} em {1} s",
   "ai.remove": "Remover o clipe {0}",
   "ai.move": "Mover o clipe {0} para {1} s",

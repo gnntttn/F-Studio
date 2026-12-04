@@ -18,6 +18,7 @@
   "ai.stale": "De tijdlijn is gewijzigd. Maak een nieuw voorbeeld.",
   "ai.noEdits": "Geen wijzigingen voorgesteld.",
   "ai.applied": "Wijzigingen toegepast.",
+  "ai.cutRange": "Verwijder {1}–{2} s uit clip {0}",
   "ai.split": "Clip {0} splitsen op {1} s",
   "ai.remove": "Clip {0} verwijderen",
   "ai.move": "Clip {0} verplaatsen naar {1} s",

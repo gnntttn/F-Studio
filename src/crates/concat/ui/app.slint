@@ -392,6 +392,7 @@ export component App inherits Window {
     callback settings-closed();
     callback settings-ai-request(int, string, string, string);
     callback settings-ai-apply();
+    callback settings-ai-import-gif();
     callback settings-page-changed(index: int);
     callback settings-show-log();
     callback settings-language-changed(index: int);
@@ -971,6 +972,7 @@ export component App inherits Window {
         closed => { root.settings-closed(); }
         ai-request(provider, model, key, prompt) => { root.settings-ai-request(provider, model, key, prompt); }
         ai-apply => { root.settings-ai-apply(); }
+        ai-import-gif => { root.settings-ai-import-gif(); }
         page-changed(index) => { root.settings-page-changed(index); }
         shortcut-capture(id) => { root.settings-shortcut-capture(id); }
         shortcut-reset(id) => { root.settings-shortcut-reset(id); }

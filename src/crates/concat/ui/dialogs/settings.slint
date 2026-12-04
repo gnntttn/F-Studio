@@ -66,6 +66,7 @@ export struct ShortcutData {
 
 export struct SettingsData {
     ai-busy: bool,
+    ai-gifs: string,
     ai-status: string,
     ai-can-apply: bool,
     open: bool,
@@ -794,10 +795,11 @@ export component SettingsDialog inherits Sheet {
     property <bool> token-copied;
     property <int> ai-provider;
     property <string> ai-key;
-    property <string> ai-model;
+    property <string> ai-model: "openrouter/free";
     property <string> ai-prompt;
     callback ai-request(int, string, string, string);
     callback ai-apply();
+    callback ai-import-gif();
     changed open => {
         if (!root.open) {
             root.token-shown = false;
@@ -1883,7 +1885,7 @@ export component SettingsDialog inherits Sheet {
                             if (index != root.ai-provider) {
                                 root.ai-provider = index;
                                 root.ai-key = "";
-                                root.ai-model = "";
+                                root.ai-model = index == 0 ? "openrouter/free" : "";
                             }
                         }
                     }
@@ -1909,6 +1911,19 @@ export component SettingsDialog inherits Sheet {
                         secret: true;
                         max-length: 512;
                         edited(text) => { root.ai-key = text; }
+                    }
+
+                    if !root.on-start: Button {
+                        label: I18n.t("lib.importMedia") + " · GIF";
+                        glyph: Glyph.import;
+                        enabled: !root.data.ai-busy;
+                        clicked => { root.ai-import-gif(); }
+                    }
+
+                    if !root.on-start && root.data.ai-gifs != "": Text {
+                        text: root.data.ai-gifs;
+                        color: Theme.fg-dim;
+                        wrap: word-wrap;
                     }
 
                     Field {

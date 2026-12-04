@@ -125,6 +125,18 @@ jobs:
           Describe the edit you want and select **Preview edits**. You can apply the proposed cuts, trims, moves, removals, edits to existing captions, and frame size changes as one undoable step. The feature is available in all 27 app languages. Your chosen provider receives the prompt, timeline metadata and existing captions. F Studio clears the API key when you close Settings.
           NOTES
           fi
+          if [[ "$VERSION" == "0.2.16" ]]; then
+            cat >> "$RUNNER_TEMP/notes.md" <<'NOTES'
+
+          ### Smarter timeline edits
+
+          - Split one clip at multiple exact times or remove an interior range while preserving the original timing of the remaining pieces.
+          - Add an editable text overlay and apply Noir, Vintage, or Vignette from AI editing.
+          - Import an animated GIF from the AI editing page and ask the assistant to put it on the timeline.
+          - OpenRouter starts with the `openrouter/free` model router.
+          - The launch screen now opens the new F Studio Discord invite.
+          NOTES
+          fi
           gh release create "$tag" bundles/* --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" --title "F Studio $VERSION" --notes-file "$RUNNER_TEMP/notes.md" --latest
           gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json url,isDraft,isPrerelease,assets

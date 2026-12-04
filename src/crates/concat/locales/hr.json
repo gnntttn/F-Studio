@@ -18,6 +18,7 @@
   "ai.stale": "Vremenska crta se promijenila. Izradite novi pregled.",
   "ai.noEdits": "Nema predloženih izmjena.",
   "ai.applied": "Izmjene su primijenjene.",
+  "ai.cutRange": "Ukloni raspon od {1} do {2} s iz isječka {0}",
   "ai.split": "Podijeli isječak {0} na {1} s",
   "ai.remove": "Ukloni isječak {0}",
   "ai.move": "Premjesti isječak {0} na {1} s",

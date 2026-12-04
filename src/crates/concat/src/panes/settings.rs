@@ -1256,6 +1256,7 @@ impl SettingsPane {
             open: self.open,
             tab: self.tab,
             ai_busy: self.assistant.busy,
+            ai_gifs: super::ai_edit::gif_labels(studio.committed()).into(),
             ai_status: self.assistant.status().into(),
             ai_can_apply: self.assistant.can_apply(),
             // The keymap's rows as the page draws them: the chord each

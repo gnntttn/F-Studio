@@ -3,9 +3,9 @@
 use std::collections::HashSet;
 use std::num::NonZeroU32;
 
-use concat_doc::commands::{self, CaptionEdit, ClipMove, Command, Edge, MIN_LEN};
+use concat_doc::commands::{self, CaptionEdit, ClipMove, Command, Edge, ItemPatch, MIN_LEN};
 use concat_doc::document::{Document, Origin};
-use concat_doc::model::{ItemId, LaneId, Model};
+use concat_doc::model::{ItemId, LaneId, MediaId, Model, Title};
 use concat_host::ai::{self, Error, Provider};
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -34,6 +34,7 @@ impl std::fmt::Debug for Request {
 pub struct Reply {
     snapshot: Document<Model>,
     clips: Vec<ItemId>,
+    gifs: Vec<MediaId>,
     plan: Result<Plan, Error>,
 }
 
@@ -52,13 +53,77 @@ struct Plan {
 #[derive(Clone, Debug, Deserialize)]
 #[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
 enum Edit {
-    Split { clip: usize, at: f64 },
-    Remove { clip: usize },
-    Move { clip: usize, at: f64 },
-    TrimStart { clip: usize, duration: f64 },
-    TrimEnd { clip: usize, duration: f64 },
-    Caption { clip: usize, text: String },
-    Resize { width: u32, height: u32 },
+    Split {
+        clip: usize,
+        at: f64,
+    },
+    CutRange {
+        clip: usize,
+        start: f64,
+        end: f64,
+    },
+    OverlayText {
+        text: String,
+        at: f64,
+        duration: f64,
+    },
+    Effect {
+        clip: usize,
+        effect: PictureEffect,
+    },
+    Gif {
+        asset: usize,
+        at: f64,
+    },
+    Remove {
+        clip: usize,
+    },
+    Move {
+        clip: usize,
+        at: f64,
+    },
+    TrimStart {
+        clip: usize,
+        duration: f64,
+    },
+    TrimEnd {
+        clip: usize,
+        duration: f64,
+    },
+    Caption {
+        clip: usize,
+        text: String,
+    },
+    Resize {
+        width: u32,
+        height: u32,
+    },
+}
+
+#[derive(Clone, Copy, Debug, Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum PictureEffect {
+    Noir,
+    Vintage,
+    Vignette,
+}
+
+impl PictureEffect {
+    fn package(self) -> &'static str {
+        match self {
+            Self::Noir => "concat.noir",
+            Self::Vintage => "concat.vintage",
+            Self::Vignette => "concat.vignette",
+        }
+    }
+
+    fn label(self) -> &'static str {
+        match self {
+            Self::Noir => "Noir",
+            Self::Vintage => "Vintage",
+            Self::Vignette => "Vignette",
+        }
+    }
 }
 
 #[derive(Default)]
@@ -130,7 +195,10 @@ impl Assistant {
             self.state = State::Invalid;
             return;
         };
-        let items = view::items(&snapshot);
+        let mut items = view::items(&snapshot);
+        items.sort_by_key(|(_, item)| {
+            (item.start, std::cmp::Reverse(studio.row_of_lane(item.lane)))
+        });
         if items.len() > 500 {
             self.state = State::Invalid;
             return;
@@ -152,9 +220,19 @@ impl Assistant {
             })
         }).collect();
 
+        let gifs = gif_ids(&snapshot);
+        let gif_assets: Vec<_> = gifs
+            .iter()
+            .enumerate()
+            .map(|(index, id)| {
+                json!({"asset": index + 1, "seconds": view::media(&snapshot, *id)
+                .and_then(|media| media.length).map(view::len_secs)})
+            })
+            .collect();
+
         let input = json!({
             "request":prompt, "width":sequence.frame.width.get(), "height":sequence.frame.height.get(),
-            "playhead":studio.playhead, "timeline":timeline
+            "playhead":studio.playhead, "timeline":timeline, "gif_assets":gif_assets
         });
         self.state = State::Idle;
         self.busy = true;
@@ -165,6 +243,7 @@ impl Assistant {
                 Reply {
                     snapshot,
                     clips,
+                    gifs,
                     plan,
                 }
             },
@@ -232,8 +311,38 @@ impl Plan {
         let mut touched = HashSet::new();
         let mut moves = Vec::new();
         let mut resized = false;
+        let mut splits: Vec<(ItemId, f64)> = Vec::new();
+        let mut seen_effects = HashSet::new();
         for edit in &self.edits {
             let clip = match edit {
+                Edit::OverlayText { text, at, duration }
+                    if valid_text(text) && valid_time(*at) && (0.1..=600.0).contains(duration) =>
+                {
+                    commands.push(Command::AddTextClip {
+                        start: view::tick(*at),
+                        len: Some(view::len(*duration)),
+                        lane: None,
+                        above: true,
+                        offset_y: None,
+                        title: Some(Title {
+                            content: text.clone(),
+                            ..Title::default()
+                        }),
+                    });
+                    continue;
+                }
+                Edit::Gif { asset, at } if valid_time(*at) => {
+                    let media = *reply.gifs.get(asset.checked_sub(1)?)?;
+                    let lane = *view::lanes(doc).last()?;
+                    commands.push(Command::AddClip {
+                        media,
+                        lane,
+                        start: view::tick(*at),
+                        ripple: false,
+                    });
+                    continue;
+                }
+                Edit::OverlayText { .. } | Edit::Gif { .. } => return None,
                 Edit::Resize { width, height } => {
                     if resized
                         || !(16..=7680).contains(width)
@@ -252,6 +361,8 @@ impl Plan {
                     continue;
                 }
                 Edit::Split { clip, .. }
+                | Edit::CutRange { clip, .. }
+                | Edit::Effect { clip, .. }
                 | Edit::Remove { clip }
                 | Edit::Move { clip, .. }
                 | Edit::TrimStart { clip, .. }
@@ -260,7 +371,41 @@ impl Plan {
             };
             let id = *reply.clips.get(clip.checked_sub(1)?)?;
             let item = view::item(doc, id)?;
-            if lane_locked(item.lane) || !touched.insert(id) {
+            if lane_locked(item.lane) {
+                return None;
+            }
+            if let Edit::Effect { effect, .. } = edit {
+                if !matches!(
+                    view::kind(doc, item),
+                    view::Kind::Video | view::Kind::Image | view::Kind::Text
+                ) || !seen_effects.insert(id)
+                    || item.effects.iter().any(|entry| {
+                        entry
+                            .known()
+                            .is_some_and(|fx| fx.package == effect.package())
+                    })
+                {
+                    return None;
+                }
+                let mut effects: Vec<_> = item
+                    .effects
+                    .iter()
+                    .map(|entry| entry.known().cloned())
+                    .collect::<Option<_>>()?;
+                effects.push(view::new_effect(effect.package()));
+                commands.insert(
+                    0,
+                    Command::UpdateClip {
+                        item: id,
+                        patch: ItemPatch {
+                            effects: Some(effects),
+                            ..ItemPatch::default()
+                        },
+                    },
+                );
+                continue;
+            }
+            if !matches!(edit, Edit::Split { .. }) && !touched.insert(id) {
                 return None;
             }
             let start = view::secs(item.start);
@@ -268,9 +413,21 @@ impl Plan {
             let minimum = view::len_secs(MIN_LEN);
             commands.push(match edit {
                 Edit::Split { at, .. } if *at > start + minimum && *at < end - minimum => {
-                    Command::SplitClips {
-                        items: vec![id],
-                        at: view::tick(*at),
+                    splits.push((id, *at));
+                    continue;
+                }
+                Edit::CutRange {
+                    start: from,
+                    end: until,
+                    ..
+                } if *from > start + minimum
+                    && *until < end - minimum
+                    && *until - *from > minimum =>
+                {
+                    Command::CutClipRange {
+                        item: id,
+                        start: view::tick(*from),
+                        end: view::tick(*until),
                     }
                 }
                 Edit::Remove { .. } => Command::RemoveClips {
@@ -296,21 +453,29 @@ impl Plan {
                         ripple: false,
                     }
                 }
-                Edit::Caption { text, .. }
-                    if !text.trim().is_empty()
-                        && text.chars().count() <= 500
-                        && !text.chars().any(|c| c.is_control() && c != '\n') =>
-                {
-                    Command::EditCaptions {
-                        edits: vec![CaptionEdit::SetText {
-                            item: id,
-                            text: text.clone(),
-                        }],
-                    }
-                }
+                Edit::Caption { text, .. } if valid_text(text) => Command::EditCaptions {
+                    edits: vec![CaptionEdit::SetText {
+                        item: id,
+                        text: text.clone(),
+                    }],
+                },
                 _ => return None,
             });
         }
+        splits.sort_by(|(left_id, left), (right_id, right)| {
+            left_id.cmp(right_id).then_with(|| right.total_cmp(left))
+        });
+        if splits.iter().any(|(id, _)| touched.contains(id))
+            || splits.windows(2).any(|pair| {
+                pair[0].0 == pair[1].0 && pair[0].1 - pair[1].1 <= view::len_secs(MIN_LEN)
+            })
+        {
+            return None;
+        }
+        commands.extend(splits.iter().map(|(id, at)| Command::SplitClips {
+            items: vec![*id],
+            at: view::tick(*at),
+        }));
         if !moves.is_empty() {
             commands.push(Command::MoveClips { moves });
         }
@@ -322,12 +487,26 @@ impl Plan {
                 return None;
             }
         }
+        for (id, item) in view::items(after) {
+            if lane_locked(item.lane) && view::item(doc, id) != Some(item) {
+                return None;
+            }
+        }
         // Overlaps can relocate a moved clip to another lane. The editor can
         // also clamp a trim. Reject plans whose results differ from the preview.
         for edit in &self.edits {
             let (clip, requested_start, requested_end) = match edit {
                 Edit::Move { clip, at } => (*clip, Some(*at), None),
-                Edit::Split { clip, at } => (*clip, None, Some(*at)),
+                Edit::Split { clip, at } => {
+                    let id = *reply.clips.get(*clip - 1)?;
+                    let lane = view::item(doc, id)?.lane;
+                    if !view::on_lane(after, lane).any(|(other, item)| {
+                        view::item(doc, other).is_none() && item.start == view::tick(*at)
+                    }) {
+                        return None;
+                    }
+                    continue;
+                }
                 Edit::TrimStart { clip, .. } | Edit::TrimEnd { clip, .. } => {
                     let id = *reply.clips.get(*clip - 1)?;
                     let item = view::item(doc, id)?;
@@ -356,6 +535,44 @@ impl Plan {
     }
 }
 
+fn gif_ids(doc: &Model) -> Vec<MediaId> {
+    view::bin(doc)
+        .filter(|(_, media)| {
+            std::path::Path::new(&media.path)
+                .extension()
+                .is_some_and(|ext| ext.eq_ignore_ascii_case("gif"))
+        })
+        .take(100)
+        .map(|(id, _)| id)
+        .collect()
+}
+
+pub(super) fn gif_labels(doc: &Model) -> String {
+    gif_ids(doc)
+        .into_iter()
+        .enumerate()
+        .filter_map(|(index, id)| {
+            let name = &view::media(doc, id)?.name;
+            Some(format!(
+                "GIF {} · {}",
+                index + 1,
+                name.chars().take(80).collect::<String>().escape_debug()
+            ))
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+fn valid_time(time: f64) -> bool {
+    (0.0..=86_400.0).contains(&time)
+}
+
+fn valid_text(text: &str) -> bool {
+    !text.trim().is_empty()
+        && text.chars().count() <= 500
+        && !text.chars().any(|c| c.is_control() && c != '\n')
+}
+
 impl Edit {
     fn describe(&self, reply: &Reply) -> String {
         let label = |clip: &usize| {
@@ -377,6 +594,25 @@ impl Edit {
         };
         match self {
             Self::Split { clip, at } => tf("ai.split", &[&label(clip), &format!("{at:.3}")]),
+            Self::CutRange { clip, start, end } => tf(
+                "ai.cutRange",
+                &[&label(clip), &format!("{start:.3}"), &format!("{end:.3}")],
+            ),
+            Self::OverlayText { text, at, duration } => format!(
+                "{} · {at:.3} → {:.3} · {}",
+                t("phonePanels.addText"),
+                at + duration,
+                text.escape_debug()
+            ),
+            Self::Effect { clip, effect } => format!(
+                "{} · {} · {}",
+                t("common.effects"),
+                label(clip),
+                effect.label()
+            ),
+            Self::Gif { asset, at } => {
+                format!("{} · GIF {asset} · {at:.3}", t("phoneTimeline.addMedia"))
+            }
             Self::Remove { clip } => tf("ai.remove", &[&label(clip)]),
             Self::Move { clip, at } => tf("ai.move", &[&label(clip), &format!("{at:.3}")]),
             Self::TrimStart { clip, duration } => {
@@ -411,6 +647,7 @@ mod tests {
         let reply = Reply {
             snapshot: bench.document,
             clips: vec![first, second],
+            gifs: vec![],
             plan: Err(Error::Response),
         };
 
@@ -421,6 +658,96 @@ mod tests {
         assert!(moves(0.0).compile(&reply, |_| false).is_none());
         assert!(moves(5.0).compile(&reply, |_| false).is_none());
         assert!(moves(10.0).compile(&reply, |id| id == lane).is_none());
+    }
+
+    #[test]
+    fn one_clip_can_be_split_at_several_requested_times() {
+        use crate::doc_view::bench::Bench;
+        use concat_doc::model::MediaKind;
+
+        let mut bench = Bench::new();
+        let lane = bench.main_lane();
+        let file = bench.add_media("test.mp4", MediaKind::Video, 10.0);
+        let clip = bench.add_clip(file, lane, 0.0);
+        let reply = Reply {
+            snapshot: bench.document,
+            clips: vec![clip],
+            gifs: vec![],
+            plan: Err(Error::Response),
+        };
+
+        let plan = Plan {
+            edits: vec![
+                Edit::Split { clip: 1, at: 2.0 },
+                Edit::Split { clip: 1, at: 6.0 },
+            ],
+        };
+        let command = plan.compile(&reply, |_| false).expect("two cuts");
+        let (after, _) = commands::made(&reply.snapshot, &command).unwrap();
+        let spans: Vec<_> = view::on_lane(&after, lane)
+            .map(|(_, item)| (view::secs(item.start), view::secs(view::end(item))))
+            .collect();
+        assert_eq!(spans, [(0.0, 2.0), (2.0, 6.0), (6.0, 10.0)]);
+    }
+
+    #[test]
+    fn a_range_cut_and_effect_preserve_the_remaining_footage() {
+        use crate::doc_view::bench::Bench;
+        use concat_doc::model::MediaKind;
+
+        let mut bench = Bench::new();
+        let lane = bench.main_lane();
+        let file = bench.add_media("test.mp4", MediaKind::Video, 10.0);
+        let clip = bench.add_clip(file, lane, 0.0);
+        let gif = bench.add_media("animation.gif", MediaKind::Video, 2.0);
+        let reply = Reply {
+            snapshot: bench.document,
+            clips: vec![clip],
+            gifs: vec![gif],
+            plan: Err(Error::Response),
+        };
+        let plan = Plan {
+            edits: vec![
+                Edit::CutRange {
+                    clip: 1,
+                    start: 2.0,
+                    end: 6.0,
+                },
+                Edit::Effect {
+                    clip: 1,
+                    effect: PictureEffect::Noir,
+                },
+                Edit::OverlayText {
+                    text: "Hello".into(),
+                    at: 1.0,
+                    duration: 1.0,
+                },
+                Edit::Gif { asset: 1, at: 2.0 },
+            ],
+        };
+        let command = plan.compile(&reply, |_| false).expect("combined edits");
+        let (after, _) = commands::made(&reply.snapshot, &command).unwrap();
+        let spans: Vec<_> = view::on_lane(&after, lane)
+            .map(|(_, item)| {
+                assert_eq!(item.effects[0].known().unwrap().package, "concat.noir");
+                (
+                    view::secs(item.start),
+                    view::secs(view::end(item)),
+                    view::secs(item.offset),
+                )
+            })
+            .collect();
+        assert_eq!(spans, [(0.0, 2.0, 0.0), (6.0, 10.0, 6.0)]);
+        assert!(
+            view::items(&after)
+                .iter()
+                .any(|(_, item)| view::title(item).is_some_and(|title| title.content == "Hello"))
+        );
+        assert!(
+            view::items(&after)
+                .iter()
+                .any(|(_, item)| view::media_id(item) == Some(gif))
+        );
     }
 
     #[test]

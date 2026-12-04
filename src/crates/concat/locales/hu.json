@@ -18,6 +18,7 @@
   "ai.stale": "Az idősáv megváltozott. Készíts új előnézetet.",
   "ai.noEdits": "Nincsenek javasolt módosítások.",
   "ai.applied": "Módosítások alkalmazva.",
+  "ai.cutRange": "A(z) {0}. klip {1}–{2} mp közötti részének eltávolítása",
   "ai.split": "A(z) {0}. klip felosztása {1} mp-nél",
   "ai.remove": "A(z) {0}. klip eltávolítása",
   "ai.move": "A(z) {0}. klip áthelyezése ide: {1} mp",

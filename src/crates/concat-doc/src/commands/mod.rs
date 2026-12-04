@@ -678,6 +678,16 @@ pub enum Command {
         /// The cut, on the timeline.
         at: Tick,
     },
+    /// Cut an interior interval out of one clip while leaving the other
+    /// pieces precisely where they were on the timeline.
+    CutClipRange {
+        /// The original clip.
+        item: ItemId,
+        /// Beginning of the removed interval, on the timeline.
+        start: Tick,
+        /// End of the removed interval, on the timeline.
+        end: Tick,
+    },
     /// `duplicateClips`: each clip copied whole and laid after its own
     /// end, or in the first gap from there, the latest first. A copy has
     /// no transition in and no tie. Answers with the earliest's copy.
@@ -983,6 +993,7 @@ impl Command {
             Command::MoveClips { .. } | Command::MoveClipsToNewTrack { .. } => "Move clips",
             Command::TrimClip { .. } => "Trim clip",
             Command::SplitClips { .. } => "Split clip",
+            Command::CutClipRange { .. } => "Cut range",
             Command::DuplicateClips { .. } => "Duplicate",
             Command::ReplaceClipMedia { .. } => "Replace file",
             Command::SetClipEnhanced { .. } => "Enhance",
@@ -1352,6 +1363,7 @@ impl Ed<'_> {
                 ripple,
             } => self.trim(*item, *edge, *delta, *ripple),
             C::SplitClips { items, at } => self.split_clips(items, *at),
+            C::CutClipRange { item, start, end } => self.cut_clip_range(*item, *start, *end),
             C::DuplicateClips { items } => self.duplicate(items),
             C::ReplaceClipMedia {
                 item,

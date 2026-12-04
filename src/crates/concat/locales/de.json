@@ -18,6 +18,7 @@
   "ai.stale": "Die Zeitleiste wurde geändert. Erstelle eine neue Vorschau.",
   "ai.noEdits": "Keine Änderungen vorgeschlagen.",
   "ai.applied": "Änderungen angewandt.",
+  "ai.cutRange": "Bereich von {1} bis {2} s aus Clip {0} entfernen",
   "ai.split": "Clip {0} bei {1} s teilen",
   "ai.remove": "Clip {0} entfernen",
   "ai.move": "Clip {0} an {1} s verschieben",
