@@ -5,7 +5,7 @@ use std::num::NonZeroU32;
 
 use concat_doc::commands::{self, CaptionEdit, ClipMove, Command, Edge, MIN_LEN};
 use concat_doc::document::{Document, Origin};
-use concat_doc::model::{ItemId, Model};
+use concat_doc::model::{ItemId, LaneId, Model};
 use concat_host::ai::{self, Error, Provider};
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -180,10 +180,16 @@ impl Assistant {
                 State::Stale
             }
             Ok(plan) if plan.edits.is_empty() => State::Empty,
-            Ok(plan) if plan.compile(studio, &reply).is_some() => State::Preview {
-                rows: plan.edits.clone(),
-                reply,
-            },
+            Ok(plan)
+                if plan
+                    .compile(&reply, |lane| studio.lane_locked(lane))
+                    .is_some() =>
+            {
+                State::Preview {
+                    rows: plan.edits.clone(),
+                    reply,
+                }
+            }
             Ok(_) => State::Error(Error::Response),
         };
     }
@@ -201,7 +207,7 @@ impl Assistant {
             .plan
             .as_ref()
             .ok()
-            .and_then(|plan| plan.compile(studio, &reply))
+            .and_then(|plan| plan.compile(&reply, |lane| studio.lane_locked(lane)))
         else {
             self.state = State::Error(Error::Response);
             return false;
@@ -217,7 +223,7 @@ impl Assistant {
 }
 
 impl Plan {
-    fn compile(&self, studio: &Studio, reply: &Reply) -> Option<Command> {
+    fn compile(&self, reply: &Reply, lane_locked: impl Fn(LaneId) -> bool) -> Option<Command> {
         if self.edits.is_empty() || self.edits.len() > 20 {
             return None;
         }
@@ -254,7 +260,7 @@ impl Plan {
             };
             let id = *reply.clips.get(clip.checked_sub(1)?)?;
             let item = view::item(doc, id)?;
-            if studio.lane_locked(item.lane) || !touched.insert(id) {
+            if lane_locked(item.lane) || !touched.insert(id) {
                 return None;
             }
             let start = view::secs(item.start);
@@ -309,17 +315,15 @@ impl Plan {
             commands.push(Command::MoveClips { moves });
         }
         let command = Command::Batch { commands };
-        let mut draft = doc.begin("AI edits", Origin(0));
-        commands::apply(&mut draft, &command).ok()?;
-        let commit = draft.commit().ok()?;
+        let commit = commands::run(doc, &command, Origin(0)).ok()?.commit?;
         let after = commit.document();
         for (id, item) in view::items(doc) {
-            if studio.lane_locked(item.lane) && view::item(after, id) != Some(item) {
+            if lane_locked(item.lane) && view::item(after, id) != Some(item) {
                 return None;
             }
         }
-        // The editor can clamp an overlapping move or an edge too close to
-        // another clip. Reject plans whose final positions differ from the preview.
+        // Overlaps can relocate a moved clip to another lane. The editor can
+        // also clamp a trim. Reject plans whose results differ from the preview.
         for edit in &self.edits {
             let (clip, requested_start, requested_end) = match edit {
                 Edit::Move { clip, at } => (*clip, Some(*at), None),
@@ -339,8 +343,10 @@ impl Plan {
                 }
                 _ => continue,
             };
-            let item = view::item(after, *reply.clips.get(clip - 1)?)?;
-            if requested_start.is_some_and(|at| (at - view::secs(item.start)).abs() > 0.0001)
+            let id = *reply.clips.get(clip - 1)?;
+            let item = view::item(after, id)?;
+            if item.lane != view::item(doc, id)?.lane
+                || requested_start.is_some_and(|at| (at - view::secs(item.start)).abs() > 0.0001)
                 || requested_end.is_some_and(|at| (at - view::secs(view::end(item))).abs() > 0.0001)
             {
                 return None;
@@ -391,6 +397,31 @@ impl Edit {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn moves_keep_their_lane_and_cannot_edit_locked_clips() {
+        use crate::doc_view::bench::Bench;
+        use concat_doc::model::MediaKind;
+
+        let mut bench = Bench::new();
+        let lane = bench.main_lane();
+        let file = bench.add_media("test.mp4", MediaKind::Video, 5.0);
+        let first = bench.add_clip(file, lane, 0.0);
+        let second = bench.add_clip(file, lane, 5.0);
+        let reply = Reply {
+            snapshot: bench.document,
+            clips: vec![first, second],
+            plan: Err(Error::Response),
+        };
+
+        let moves = |at| Plan {
+            edits: vec![Edit::Move { clip: 1, at }],
+        };
+        assert!(moves(10.0).compile(&reply, |_| false).is_some());
+        assert!(moves(0.0).compile(&reply, |_| false).is_none());
+        assert!(moves(5.0).compile(&reply, |_| false).is_none());
+        assert!(moves(10.0).compile(&reply, |id| id == lane).is_none());
+    }
 
     #[test]
     fn only_known_operations_and_fields_are_accepted() {
