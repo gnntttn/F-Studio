@@ -137,6 +137,22 @@ jobs:
           - The launch screen now opens the new F Studio Discord invite.
           NOTES
           fi
+          if [[ "$VERSION" == "0.2.17" ]]; then
+            cat >> "$RUNNER_TEMP/notes.md" <<'NOTES'
+
+          ### Editing tools
+
+          - Browse and import animated GIFs from the GIF tab. Add a GIF at the playhead with up to 10 repeats, without an API key.
+          - Open the editing assistant from the timeline toolbar. Preview highlighted cut ranges and choose which edits to apply.
+          - Preview quiet intervals in selected footage locally, with an option to close the gaps.
+          - Apply timed caption styles with optional fades.
+          - Create up to three editable 1080 × 1920 excerpts using existing captions.
+
+          ### الجديد
+
+          تبويب GIF، ولوحة مساعد على الخط الزمني، ومعاينة قصّ الصمت، وأنماط للترجمة المتزامنة، واقتراح مقاطع عمودية من الترجمة الموجودة.
+          NOTES
+          fi
           gh release create "$tag" bundles/* --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" --title "F Studio $VERSION" --notes-file "$RUNNER_TEMP/notes.md" --latest
           gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json url,isDraft,isPrerelease,assets
