@@ -585,6 +585,7 @@
   "phoneExport.alreadyRunning": "กำลังส่งออกอยู่แล้ว",
   "phoneExport.cancelled": "ยกเลิกแล้ว",
   "phoneExport.channel": "ส่งออก",
+  "phoneExport.encoderRejected": "อุปกรณ์นี้ไม่สามารถเข้ารหัสวิดีโอที่ความละเอียดหรืออัตราเฟรมนี้ได้",
   "phoneExport.estimate": "ประมาณ {0}",
   "phoneExport.higher": "คุณภาพสูงขึ้น",
   "phoneExport.quality": "คุณภาพ",

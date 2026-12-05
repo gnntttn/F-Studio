@@ -585,6 +585,7 @@
   "phoneExport.alreadyRunning": "एक एक्सपोर्ट पहले से चल रहा है।",
   "phoneExport.cancelled": "रद्द किया गया",
   "phoneExport.channel": "एक्सपोर्ट",
+  "phoneExport.encoderRejected": "यह डिवाइस इस रिज़ॉल्यूशन या फ़्रेम दर पर वीडियो एनकोड नहीं कर सका।",
   "phoneExport.estimate": "लगभग {0}",
   "phoneExport.higher": "बेहतर गुणवत्ता",
   "phoneExport.quality": "गुणवत्ता",

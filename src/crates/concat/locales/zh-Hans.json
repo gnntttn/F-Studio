@@ -585,6 +585,7 @@
   "phoneExport.alreadyRunning": "已有导出正在进行。",
   "phoneExport.cancelled": "已取消",
   "phoneExport.channel": "导出",
+  "phoneExport.encoderRejected": "此设备无法以该分辨率或帧率编码视频。",
   "phoneExport.estimate": "约 {0}",
   "phoneExport.higher": "更高画质",
   "phoneExport.quality": "画质",

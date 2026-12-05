@@ -585,6 +585,7 @@
   "phoneExport.alreadyRunning": "Bir dışa aktarma zaten çalışıyor.",
   "phoneExport.cancelled": "İptal edildi",
   "phoneExport.channel": "Dışa aktarmalar",
+  "phoneExport.encoderRejected": "Bu cihaz videoyu bu çözünürlükte veya kare hızında kodlayamadı.",
   "phoneExport.estimate": "Yaklaşık {0}",
   "phoneExport.higher": "Daha yüksek kalite",
   "phoneExport.quality": "Kalite",

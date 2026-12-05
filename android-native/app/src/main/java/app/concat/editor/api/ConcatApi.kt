@@ -151,7 +151,7 @@ class ConcatApi(val engine: EngineBridge) {
 
     /** Starts an export; the job's name. */
     /** [fps] null renders at the timeline's own rate. */
-    suspend fun exportRun(path: String, output: String, width: Int, height: Int, crf: Int, preset: String, fps: Int? = null): String {
+    suspend fun exportRun(path: String, output: String, width: Int, height: Int, crf: Int, preset: String, fps: Int? = null, codec: String = "h264"): String {
         val run = method("export.run")
             .put("path", path)
             .put("output", output)
@@ -159,7 +159,7 @@ class ConcatApi(val engine: EngineBridge) {
             .put("height", height)
             .put("crf", crf)
             .put("preset", preset)
-            .put("codec", "h264")
+            .put("codec", codec)
         if (fps != null) run.put("rateNum", fps).put("rateDen", 1)
         val started = request(run) as JSONObject
         return started.getString("job")

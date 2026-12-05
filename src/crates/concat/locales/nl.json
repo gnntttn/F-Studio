@@ -585,6 +585,7 @@
   "phoneExport.alreadyRunning": "Er loopt al een export.",
   "phoneExport.cancelled": "Geannuleerd",
   "phoneExport.channel": "Exports",
+  "phoneExport.encoderRejected": "Dit apparaat kon de video niet coderen met deze resolutie of beeldsnelheid.",
   "phoneExport.estimate": "Ongeveer {0}",
   "phoneExport.higher": "Hogere kwaliteit",
   "phoneExport.quality": "Kwaliteit",

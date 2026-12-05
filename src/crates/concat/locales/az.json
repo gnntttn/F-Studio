@@ -585,6 +585,7 @@
   "phoneExport.alreadyRunning": "İxrac artıq işləyir.",
   "phoneExport.cancelled": "Ləğv edildi",
   "phoneExport.channel": "İxraclar",
+  "phoneExport.encoderRejected": "Bu cihaz videonu bu ölçüdə və ya kadr tezliyində kodlaya bilmədi.",
   "phoneExport.estimate": "Təxminən {0}",
   "phoneExport.higher": "Daha yüksək keyfiyyət",
   "phoneExport.quality": "Keyfiyyət",

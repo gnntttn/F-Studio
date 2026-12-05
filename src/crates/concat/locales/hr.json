@@ -585,6 +585,7 @@
   "phoneExport.alreadyRunning": "Izvoz je već u tijeku.",
   "phoneExport.cancelled": "Otkazano",
   "phoneExport.channel": "Izvozi",
+  "phoneExport.encoderRejected": "Ovaj uređaj nije mogao kodirati videozapis pri ovoj razlučivosti ili broju sličica u sekundi.",
   "phoneExport.estimate": "Oko {0}",
   "phoneExport.higher": "Viša kvaliteta",
   "phoneExport.quality": "Kvaliteta",

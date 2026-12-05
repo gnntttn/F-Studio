@@ -585,6 +585,7 @@
   "phoneExport.alreadyRunning": "내보내기가 이미 진행 중입니다.",
   "phoneExport.cancelled": "취소됨",
   "phoneExport.channel": "내보내기",
+  "phoneExport.encoderRejected": "이 기기에서 해당 해상도 또는 프레임 속도로 동영상을 인코딩할 수 없습니다.",
   "phoneExport.estimate": "약 {0}",
   "phoneExport.higher": "고화질",
   "phoneExport.quality": "화질",

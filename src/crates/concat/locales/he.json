@@ -585,6 +585,7 @@
   "phoneExport.alreadyRunning": "ייצוא כבר רץ.",
   "phoneExport.cancelled": "בוטל",
   "phoneExport.channel": "ייצואים",
+  "phoneExport.encoderRejected": "המכשיר לא הצליח לקודד את הסרטון ברזולוציה או בקצב התמונות האלה.",
   "phoneExport.estimate": "בערך {0}",
   "phoneExport.higher": "איכות גבוהה יותר",
   "phoneExport.quality": "איכות",

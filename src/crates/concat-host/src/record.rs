@@ -495,6 +495,12 @@ where
                 }
             },
             move |error| {
+                if error.kind() == cpal::ErrorKind::Xrun {
+                    // WASAPI still delivers the buffer after reporting a
+                    // discontinuity. Keep recording the samples that arrive.
+                    log::debug!("microphone buffer discontinuity: {error}");
+                    return;
+                }
                 log::warn!("microphone: {error}");
                 lock(&failed.failed)
                     .get_or_insert_with(|| format!("the microphone failed: {error}"));

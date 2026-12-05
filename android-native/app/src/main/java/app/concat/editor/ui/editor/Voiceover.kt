@@ -93,8 +93,9 @@ class VoiceoverViewModel(application: Application) : AndroidViewModel(applicatio
                 delay(1000)
             }
             val target = File(app.mediaDir, "voiceover-${System.currentTimeMillis()}.m4a")
+            var opening: MediaRecorder? = null
             val made = try {
-                newRecorder().apply {
+                newRecorder().also { opening = it }.apply {
                     setAudioSource(MediaRecorder.AudioSource.MIC)
                     setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
                     setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
@@ -107,6 +108,8 @@ class VoiceoverViewModel(application: Application) : AndroidViewModel(applicatio
                 }
             } catch (error: Exception) {
                 Log.e(TAG, "the recorder would not start", error)
+                runCatching { opening?.release() }
+                target.delete()
                 _ui.update { VoiceoverUi(error = getApplication<Application>().getString(R.string.phoneVoiceover_micFailed)) }
                 return@launch
             }
@@ -130,7 +133,7 @@ class VoiceoverViewModel(application: Application) : AndroidViewModel(applicatio
 
     /** Stops and keeps the take: onto the timeline. */
     fun stop(editor: EditorViewModel) {
-        val take = finish() ?: return
+        val take = finish(reportFailure = true) ?: return
         editor.placeSound(take.absolutePath, at, getApplication<Application>().getString(R.string.voiceover_title))
     }
 
@@ -139,7 +142,7 @@ class VoiceoverViewModel(application: Application) : AndroidViewModel(applicatio
         finish()?.delete()
     }
 
-    private fun finish(): File? {
+    private fun finish(reportFailure: Boolean = false): File? {
         session?.cancel()
         session = null
         val made = recorder
@@ -155,6 +158,9 @@ class VoiceoverViewModel(application: Application) : AndroidViewModel(applicatio
             // Stopped before any sound was written: there is no take.
             Log.w(TAG, "stop with nothing recorded", error)
             take?.delete()
+            if (reportFailure) {
+                _ui.update { it.copy(error = getApplication<Application>().getString(R.string.phoneVoiceover_micFailed)) }
+            }
             null
         } finally {
             made.release()

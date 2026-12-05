@@ -585,6 +585,7 @@
   "phoneExport.alreadyRunning": "已有匯出正在進行。",
   "phoneExport.cancelled": "已取消",
   "phoneExport.channel": "匯出",
+  "phoneExport.encoderRejected": "此裝置無法以這個解析度或影格率編碼影片。",
   "phoneExport.estimate": "約 {0}",
   "phoneExport.higher": "較高畫質",
   "phoneExport.quality": "畫質",

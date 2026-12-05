@@ -585,6 +585,7 @@
   "phoneExport.alreadyRunning": "Một bản xuất đang chạy.",
   "phoneExport.cancelled": "Đã hủy",
   "phoneExport.channel": "Xuất",
+  "phoneExport.encoderRejected": "Thiết bị này không thể mã hóa video ở độ phân giải hoặc tốc độ khung hình này.",
   "phoneExport.estimate": "Khoảng {0}",
   "phoneExport.higher": "Chất lượng cao hơn",
   "phoneExport.quality": "Chất lượng",

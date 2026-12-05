@@ -133,6 +133,14 @@ fun ExportSheet(model: EditorViewModel, onDismiss: () -> Unit) {
                 is ExportState.Failed -> {
                     Text(stringResource(if (now.cancelled) R.string.phoneSheets_cancelled else R.string.phoneSheets_failed), fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
                     if (!now.cancelled) Text(now.message, color = Palette.muted, fontSize = 12.sp)
+                    if (now.retry1080) {
+                        Button(onClick = {
+                            choice = choice.copy(shortSide = 1080, fps = 30)
+                            start()
+                        }, modifier = Modifier.fillMaxWidth()) {
+                            Text(stringResource(R.string.voiceover_tryAgain) + " · 1080p / 30 fps")
+                        }
+                    }
                     Button(onClick = { model.exports.dismiss() }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.phoneCommon_back)) }
                 }
             }

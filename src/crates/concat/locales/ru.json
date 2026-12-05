@@ -585,6 +585,7 @@
   "phoneExport.alreadyRunning": "Экспорт уже выполняется.",
   "phoneExport.cancelled": "Отменено",
   "phoneExport.channel": "Экспорт",
+  "phoneExport.encoderRejected": "Устройству не удалось закодировать видео с этим разрешением или частотой кадров.",
   "phoneExport.estimate": "Около {0}",
   "phoneExport.higher": "Высокое качество",
   "phoneExport.quality": "Качество",

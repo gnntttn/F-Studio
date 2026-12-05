@@ -585,6 +585,7 @@
   "phoneExport.alreadyRunning": "Eksport już trwa.",
   "phoneExport.cancelled": "Anulowano",
   "phoneExport.channel": "Eksporty",
+  "phoneExport.encoderRejected": "Urządzenie nie mogło zakodować filmu w tej rozdzielczości lub z tą liczbą klatek na sekundę.",
   "phoneExport.estimate": "Około {0}",
   "phoneExport.higher": "Wyższa jakość",
   "phoneExport.quality": "Jakość",

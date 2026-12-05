@@ -585,6 +585,7 @@
   "phoneExport.alreadyRunning": "هناك عملية تصدير قيد التشغيل بالفعل.",
   "phoneExport.cancelled": "أُلغي",
   "phoneExport.channel": "عمليات التصدير",
+  "phoneExport.encoderRejected": "تعذّر ترميز الفيديو بهذه الدقة أو سرعة الإطارات على هذا الجهاز.",
   "phoneExport.estimate": "حوالي {0}",
   "phoneExport.higher": "جودة أعلى",
   "phoneExport.quality": "الجودة",

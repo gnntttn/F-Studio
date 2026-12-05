@@ -585,6 +585,7 @@
   "phoneExport.alreadyRunning": "Uma exportação já está em andamento.",
   "phoneExport.cancelled": "Cancelado",
   "phoneExport.channel": "Exportações",
+  "phoneExport.encoderRejected": "Este dispositivo não conseguiu codificar o vídeo nesta resolução ou taxa de quadros.",
   "phoneExport.estimate": "Cerca de {0}",
   "phoneExport.higher": "Qualidade maior",
   "phoneExport.quality": "Qualidade",

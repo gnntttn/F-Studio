@@ -585,6 +585,7 @@
   "phoneExport.alreadyRunning": "یک خروجی گرفتن از قبل در حال اجراست.",
   "phoneExport.cancelled": "لغو شد",
   "phoneExport.channel": "خروجی‌ها",
+  "phoneExport.encoderRejected": "این دستگاه نتوانست ویدیو را با این وضوح یا نرخ فریم رمزگذاری کند.",
   "phoneExport.estimate": "حدود {0}",
   "phoneExport.higher": "کیفیت بالاتر",
   "phoneExport.quality": "کیفیت",

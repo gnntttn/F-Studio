@@ -585,6 +585,7 @@
   "phoneExport.alreadyRunning": "書き出しはすでに実行中です。",
   "phoneExport.cancelled": "キャンセルしました",
   "phoneExport.channel": "書き出し",
+  "phoneExport.encoderRejected": "この端末では、この解像度またはフレームレートで動画をエンコードできませんでした。",
   "phoneExport.estimate": "約 {0}",
   "phoneExport.higher": "高画質",
   "phoneExport.quality": "画質",

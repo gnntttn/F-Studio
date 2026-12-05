@@ -585,6 +585,7 @@
   "phoneExport.alreadyRunning": "Sebuah ekspor sedang berjalan.",
   "phoneExport.cancelled": "Dibatalkan",
   "phoneExport.channel": "Ekspor",
+  "phoneExport.encoderRejected": "Perangkat ini tidak dapat mengodekan video pada resolusi atau laju bingkai ini.",
   "phoneExport.estimate": "Sekitar {0}",
   "phoneExport.higher": "Kualitas lebih tinggi",
   "phoneExport.quality": "Kualitas",

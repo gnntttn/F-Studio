@@ -585,6 +585,7 @@
   "phoneExport.alreadyRunning": "ایک ایکسپورٹ پہلے ہی چل رہا ہے۔",
   "phoneExport.cancelled": "منسوخ ہو گیا",
   "phoneExport.channel": "ایکسپورٹس",
+  "phoneExport.encoderRejected": "یہ آلہ اس ریزولیوشن یا فریم ریٹ پر ویڈیو انکوڈ نہیں کر سکا۔",
   "phoneExport.estimate": "تقریباً {0}",
   "phoneExport.higher": "بہتر معیار",
   "phoneExport.quality": "معیار",

@@ -585,6 +585,7 @@
   "phoneExport.alreadyRunning": "একটি এক্সপোর্ট আগেই চলছে।",
   "phoneExport.cancelled": "বাতিল হয়েছে",
   "phoneExport.channel": "এক্সপোর্ট",
+  "phoneExport.encoderRejected": "এই ডিভাইসটি এই রেজোলিউশন বা ফ্রেম রেটে ভিডিও এনকোড করতে পারেনি।",
   "phoneExport.estimate": "প্রায় {0}",
   "phoneExport.higher": "উচ্চতর গুণমান",
   "phoneExport.quality": "গুণমান",

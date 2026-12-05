@@ -585,6 +585,7 @@
   "phoneExport.alreadyRunning": "Már fut egy exportálás.",
   "phoneExport.cancelled": "Megszakítva",
   "phoneExport.channel": "Exportálások",
+  "phoneExport.encoderRejected": "Az eszköz nem tudta kódolni a videót ezzel a felbontással vagy képkockasebességgel.",
   "phoneExport.estimate": "Kb. {0}",
   "phoneExport.higher": "Jobb minőség",
   "phoneExport.quality": "Minőség",

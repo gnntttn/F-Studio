@@ -1826,6 +1826,10 @@ where
                 let failed = Arc::clone(&failed);
                 let shared = Arc::clone(&unheard);
                 move |error| {
+                    if error.kind() == cpal::ErrorKind::Xrun {
+                        log::debug!("playback buffer discontinuity: {error}");
+                        return;
+                    }
                     // The supervisor rebuilds on this flag; the report says
                     // why the sound hiccuped.
                     report(events.as_ref(), format!("audio stream error: {error}"));
