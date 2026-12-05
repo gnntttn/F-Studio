@@ -298,6 +298,35 @@ fn lock<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
 
 /// The recording thread: opens the device, says so, and writes takes until
 /// told to close; a take still open then is finished, not lost.
+#[cfg(windows)]
+struct RecordingCom(std::marker::PhantomData<*mut ()>);
+
+#[cfg(windows)]
+impl RecordingCom {
+    fn initialize() -> Result<Self, String> {
+        use windows_sys::Win32::System::Com::{COINIT_MULTITHREADED, CoInitializeEx};
+
+        // SAFETY: the reserved argument is null, and the guard balances
+        // COM initialization on this same recording thread.
+        let result = unsafe { CoInitializeEx(std::ptr::null(), COINIT_MULTITHREADED as u32) };
+        if result < 0 {
+            return Err(format!(
+                "could not initialize Windows audio: 0x{:08X}",
+                result as u32
+            ));
+        }
+        Ok(Self(std::marker::PhantomData))
+    }
+}
+
+#[cfg(windows)]
+impl Drop for RecordingCom {
+    fn drop(&mut self) {
+        // SAFETY: the guard can only drop on the thread that initialized COM.
+        unsafe { windows_sys::Win32::System::Com::CoUninitialize() };
+    }
+}
+
 fn run(
     name: Option<&str>,
     shared: &Arc<Shared>,
@@ -306,6 +335,17 @@ fn run(
     ready: &mpsc::Sender<Result<(String, u32), String>>,
 ) {
     use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
+
+    // CPAL defaults to STA. Initialize our dedicated capture thread in
+    // MTA before WASAPI or a virtual endpoint can try to choose its mode.
+    #[cfg(windows)]
+    let _com = match RecordingCom::initialize() {
+        Ok(com) => com,
+        Err(error) => {
+            let _ = ready.send(Err(error));
+            return;
+        }
+    };
 
     let opened = (|| -> Result<_, String> {
         let host = cpal::default_host();
@@ -751,6 +791,23 @@ mod tests {
 
     fn temp(name: &str) -> PathBuf {
         std::env::temp_dir().join(format!("concat-record-{name}-{}.wav", std::process::id()))
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn recording_thread_uses_multithreaded_com() {
+        std::thread::spawn(|| {
+            use windows_sys::Win32::System::Com::{APTTYPE_MTA, CoGetApartmentType};
+            let _com = RecordingCom::initialize().expect("COM initialized");
+            let mut apartment = 0;
+            let mut qualifier = 0;
+            // SAFETY: both output pointers refer to live local variables.
+            let result = unsafe { CoGetApartmentType(&mut apartment, &mut qualifier) };
+            assert!(result >= 0);
+            assert_eq!(apartment, APTTYPE_MTA);
+        })
+        .join()
+        .unwrap();
     }
 
     #[test]

@@ -52,7 +52,7 @@ pub enum VoiceoverMsg {
     Close,
     /// The microphone is open, with the list it was chosen from, or why
     /// it is not. The number is the opening it answers; see `opening`.
-    Opened(u32, Box<Result<(Microphone, Vec<String>), String>>),
+    Opened(u32, Box<Result<Microphone, String>>, Vec<String>),
     /// Record: a take from the playhead, counted in or not.
     Record,
     /// A second of the count-in has passed.
@@ -93,8 +93,8 @@ impl std::fmt::Debug for VoiceoverMsg {
         match self {
             Self::Toggle => write!(f, "Toggle"),
             Self::Close => write!(f, "Close"),
-            Self::Opened(token, result) => match result.as_ref() {
-                Ok((mic, _)) => write!(f, "Opened({token}, {})", mic.name()),
+            Self::Opened(token, result, _) => match result.as_ref() {
+                Ok(mic) => write!(f, "Opened({token}, {})", mic.name()),
                 Err(error) => write!(f, "Opened({token}, error {error:?})"),
             },
             Self::Record => write!(f, "Record"),
@@ -297,8 +297,13 @@ impl VoiceoverPane {
                 Phase::Ready => self.open(studio),
             },
             VoiceoverMsg::Close => self.close(studio),
-            VoiceoverMsg::Opened(token, result) => {
-                self.opened(token, *result);
+            VoiceoverMsg::Opened(token, result, devices) => {
+                self.opened(
+                    token,
+                    *result,
+                    devices,
+                    studio.prefs.voiceover.device.as_deref(),
+                );
                 self.apply_gain(studio);
             }
             VoiceoverMsg::Record => self.record(studio),
@@ -446,25 +451,32 @@ impl VoiceoverPane {
         spawn_in_project(
             move || {
                 let devices = record::microphones();
-                Microphone::open(wanted.as_deref()).map(|mic| (mic, devices))
+                (Microphone::open(wanted.as_deref()), devices)
             },
-            move |studio, _, _, result| {
+            move |studio, _, _, (result, devices)| {
                 studio.handle(Msg::Voiceover(VoiceoverMsg::Opened(
                     token,
                     Box::new(result),
+                    devices,
                 )));
             },
         );
     }
 
-    fn opened(&mut self, token: u32, result: Result<(Microphone, Vec<String>), String>) {
+    fn opened(
+        &mut self,
+        token: u32,
+        result: Result<Microphone, String>,
+        mut devices: Vec<String>,
+        wanted: Option<&str>,
+    ) {
         if token != self.opening || !self.open {
             // Dropped here: the device closes again.
             return;
         }
         self.waiting = false;
         match result {
-            Ok((mic, mut devices)) => {
+            Ok(mic) => {
                 log::info!("voice: the voiceover listens to {}", mic.name());
                 // The one that opened is on the list whatever the list
                 // says: some systems do not list their default.
@@ -483,6 +495,10 @@ impl VoiceoverPane {
                 self.error = None;
             }
             Err(error) => {
+                self.device = wanted
+                    .and_then(|name| devices.iter().position(|device| device == name))
+                    .unwrap_or(0);
+                self.devices = devices;
                 log::warn!(
                     "voice: wanted a microphone for the voiceover and none would open: {error}; nothing can be recorded"
                 );

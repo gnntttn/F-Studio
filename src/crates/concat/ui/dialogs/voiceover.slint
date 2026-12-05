@@ -338,7 +338,7 @@ export component VoiceoverPanel inherits Rectangle {
                     glyph: Glyph.mic;
                     placeholder: root.data.waiting ? I18n.t("voiceover.opening")
                         : I18n.t("voiceover.noMicrophone");
-                    enabled: root.data.ready && !root.busy && root.devices.length > 0;
+                    enabled: !root.data.waiting && !root.busy && root.devices.length > 0;
                     changed(index) => { root.device-changed(index); }
                 }
 
