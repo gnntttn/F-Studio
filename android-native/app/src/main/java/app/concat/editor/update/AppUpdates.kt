@@ -16,6 +16,7 @@ import java.security.MessageDigest
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
 import org.json.JSONObject
 
 internal data class AvailableUpdate(
@@ -36,24 +37,33 @@ internal object AppUpdates {
 
     suspend fun check(): AvailableUpdate? = withContext(Dispatchers.IO) {
         if (!enabled) return@withContext null
-        val release = getJson("https://api.github.com/repos/$repo/releases/latest", setOf("api.github.com"))
-        val tag = release.optString("tag_name")
-        val version = versionPattern.matchEntire(tag) ?: return@withContext null
-        val parts = version.groupValues.drop(1).map { it.toIntOrNull() ?: return@withContext null }
-        if (parts.any { it !in 0..255 }) return@withContext null
-        val code = ((1 shl 24) + (parts[0] shl 16) + (parts[1] shl 8) + parts[2]).toLong()
-        if (code <= BuildConfig.VERSION_CODE || release.optBoolean("draft") || release.optBoolean("prerelease")) {
-            return@withContext null
-        }
         if ("arm64-v8a" !in Build.SUPPORTED_ABIS) return@withContext null
+        val releases = JSONArray(getBody("https://api.github.com/repos/$repo/releases?per_page=20", setOf("api.github.com")))
+        val candidate = (0 until releases.length()).mapNotNull { index ->
+            val release = releases.optJSONObject(index) ?: return@mapNotNull null
+            if (release.optBoolean("draft") || release.optBoolean("prerelease")) return@mapNotNull null
+            val tag = release.optString("tag_name")
+            val version = versionPattern.matchEntire(tag) ?: return@mapNotNull null
+            val parts = version.groupValues.drop(1).map { it.toIntOrNull() ?: return@mapNotNull null }
+            if (parts.any { it !in 0..255 }) return@mapNotNull null
+            val code = ((1 shl 24) + (parts[0] shl 16) + (parts[1] shl 8) + parts[2]).toLong()
+            val assets = release.optJSONArray("assets") ?: return@mapNotNull null
+            val name = "F-Studio-${tag.removePrefix("v")}-android-arm64.apk"
+            if (code <= BuildConfig.VERSION_CODE || (0 until assets.length()).none {
+                assets.optJSONObject(it)?.optString("name") == name
+            }) return@mapNotNull null
+            Triple(tag, code, name)
+        }.maxByOrNull { it.second } ?: return@withContext null
+        val (tag, code, name) = candidate
         val base = "https://github.com/$repo/releases/download/$tag/"
-        val manifest = getJson(base + "manifest.json", assetHosts)
+        val manifest = JSONObject(getBody(base + "manifest.json", assetHosts))
         check(manifest.optString("tag") == tag) { "Release manifest tag mismatch" }
-        val apk = manifest.getJSONObject("binaries").getJSONObject("android").getJSONObject("arm64").getJSONObject("apk")
+        val apk = manifest.optJSONObject("binaries")?.optJSONObject("android")?.optJSONObject("arm64")
+            ?.optJSONObject("apk") ?: return@withContext null
         val file = apk.getString("file")
         val bytes = apk.getLong("bytes")
         val digest = apk.getString("sha256")
-        check(file.matches(Regex("[A-Za-z0-9._-]+\\.apk")) && bytes in 1..maxApkSize && digest.matches(shaPattern)) {
+        check(file == name && bytes in 1..maxApkSize && digest.matches(shaPattern)) {
             "Invalid Android update metadata"
         }
         check(apk.getString("url") == base + file) { "Unexpected APK location" }
@@ -116,12 +126,12 @@ internal object AppUpdates {
         })
     }
 
-    private fun getJson(url: String, hosts: Set<String>): JSONObject {
+    private fun getBody(url: String, hosts: Set<String>): String {
         val connection = connect(url, hosts)
         return try {
             check(connection.responseCode == 200) { "Update check returned HTTP ${connection.responseCode}" }
             connection.inputStream.bufferedReader(Charsets.UTF_8).use { reader ->
-                val body = CharArray(262144)
+                val body = CharArray(1048576)
                 var size = 0
                 while (size < body.size) {
                     val read = reader.read(body, size, body.size - size)
@@ -129,7 +139,7 @@ internal object AppUpdates {
                     size += read
                 }
                 check(size < body.size) { "Update manifest is too large" }
-                JSONObject(String(body, 0, size))
+                String(body, 0, size)
             }
         } finally { connection.disconnect() }
     }
