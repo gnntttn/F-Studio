@@ -1,0 +1,118 @@
+name: Publish tested Android APK
+on:
+  workflow_dispatch:
+    inputs:
+      build_run:
+        description: Successful Android workflow run ID
+        required: true
+      signed_commit:
+        description: Full commit SHA containing the signed APK
+        required: true
+      signed_sha256:
+        description: SHA-256 of the signed APK
+        required: true
+
+permissions:
+  actions: read
+  contents: write
+
+concurrency: publish-tested-android
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    if: github.ref == 'refs/heads/main'
+    steps:
+      - name: Validate the successful Android build
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ inputs.build_run }}
+          COMMIT: ${{ inputs.signed_commit }}
+          DIGEST: ${{ inputs.signed_sha256 }}
+        run: |
+          set -euo pipefail
+          [[ "$RUN" =~ ^[0-9]+$ && "$COMMIT" =~ ^[0-9a-f]{40}$ && "$DIGEST" =~ ^[0-9a-f]{64}$ ]]
+          sha=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN" --jq 'select(.conclusion == "success" and .path == ".github/workflows/mobile.yml" and .head_branch == "main") | .head_sha')
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]]
+          version=$(gh api "repos/$GITHUB_REPOSITORY/contents/src/Cargo.toml?ref=$sha" --jq .content | base64 -d | sed -n 's/^version = "\(.*\)"/\1/p')
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          printf 'version=%s\nsha=%s\n' "$version" "$sha" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ inputs.signed_commit }}
+          path: signed
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: Concat-android-arm64
+          path: tested
+          repository: ${{ github.repository }}
+          run-id: ${{ inputs.build_run }}
+          github-token: ${{ github.token }}
+      - name: Verify the signed package
+        env:
+          VERSION: ${{ steps.source.outputs.version }}
+          DIGEST: ${{ inputs.signed_sha256 }}
+        run: |
+          set -euo pipefail
+          apk="signed/F-Studio-$VERSION-android-arm64.apk"
+          echo "$DIGEST  $apk" | sha256sum --check
+          tools=$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1)
+          "$tools" verify --verbose --print-certs "$apk"
+          python3 - "$apk" "tested/Concat-$VERSION-android-arm64.apk" <<'PY'
+          import hashlib, sys, zipfile
+
+          def payload(filename):
+              with zipfile.ZipFile(filename) as apk:
+                  return {entry: hashlib.sha256(apk.read(entry)).hexdigest() for entry in apk.namelist()
+                          if not entry.startswith("META-INF/")}
+
+          assert payload(sys.argv[1]) == payload(sys.argv[2]), "Signed APK differs from the tested payload"
+          PY
+      - name: Add Android to the public release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.source.outputs.version }}
+          SHA: ${{ steps.source.outputs.sha }}
+          RUN: ${{ inputs.build_run }}
+        run: |
+          set -euo pipefail
+          export TAG="v$VERSION"
+          export APK="F-Studio-$VERSION-android-arm64.apk"
+          mkdir original
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p manifest.json -p SHA256SUMS -D original
+          gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json body --jq .body > notes.md
+          python3 - <<'PY'
+          import hashlib, json, os
+          from pathlib import Path
+
+          apk = Path("signed", os.environ["APK"])
+          tag = os.environ["TAG"]
+          repo = os.environ["GITHUB_REPOSITORY"]
+          manifest = json.loads(Path("original/manifest.json").read_text())
+          assert manifest["tag"] == tag and manifest["version"] == tag[1:]
+          assert "windows" in manifest["binaries"] and "android" not in manifest["binaries"]
+          digest = hashlib.sha256(apk.read_bytes()).hexdigest()
+          manifest["binaries"]["android"] = {"arm64": {"apk": {
+              "file": apk.name, "bytes": apk.stat().st_size, "sha256": digest,
+              "url": f"https://github.com/{repo}/releases/download/{tag}/{apk.name}",
+          }}}
+          result = Path("manifest.json")
+          result.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n")
+          sums = [line for line in Path("original/SHA256SUMS").read_text().splitlines()
+                  if line and line.split()[-1] != "manifest.json"]
+          sums.extend([f"{digest}  {apk.name}", f"{hashlib.sha256(result.read_bytes()).hexdigest()}  manifest.json"])
+          Path("SHA256SUMS").write_text("\n".join(sums) + "\n")
+          PY
+          cat >> notes.md <<NOTES
+
+          ### F Studio for Android
+
+          Download the APK for ARM64 phones running Android 8 or later. To install future updates, open **Settings → About → Check for updates**, then confirm installation in Android.
+
+          [Android build and emulator tests](https://github.com/$GITHUB_REPOSITORY/actions/runs/$RUN) · [Android source](https://github.com/$GITHUB_REPOSITORY/tree/$SHA)
+          NOTES
+          gh release upload "$TAG" "signed/$APK" -R "$GITHUB_REPOSITORY"
+          gh release upload "$TAG" SHA256SUMS manifest.json -R "$GITHUB_REPOSITORY" --clobber
+          gh release edit "$TAG" -R "$GITHUB_REPOSITORY" --notes-file notes.md
