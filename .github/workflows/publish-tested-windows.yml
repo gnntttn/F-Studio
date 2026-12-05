@@ -153,6 +153,18 @@ jobs:
           تبويب GIF، ولوحة مساعد على الخط الزمني، ومعاينة قصّ الصمت، وأنماط للترجمة المتزامنة، واقتراح مقاطع عمودية من الترجمة الموجودة.
           NOTES
           fi
+          if [[ "$VERSION" == "0.2.18" ]]; then
+            cat >> "$RUNNER_TEMP/notes.md" <<'NOTES'
+
+          ### Fixes and improvements
+
+          - Windows voiceover keeps recording through transient audio buffer interruptions, opens microphones on a dedicated MTA thread, and lets you switch devices after an open failure.
+          - Double-click a title or caption in the desktop preview to edit its text.
+          - Reduce memory used by caption styles and timeline items.
+          - On Android, check the device's encoder before high-resolution exports and offer a 1080p/30 fps retry if the encoder rejects the settings.
+          - Release Android microphone resources if recording fails to start and show an error if saving a take fails.
+          NOTES
+          fi
           gh release create "$tag" bundles/* --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" --title "F Studio $VERSION" --notes-file "$RUNNER_TEMP/notes.md" --latest
           gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json url,isDraft,isPrerelease,assets
