@@ -205,6 +205,20 @@ jobs:
           - On Android, adding videos to the timeline no longer waits for artwork generation. Preview skips missed frames without adding an extra delay, releases old audio streams, and tries stereo PCM16 if the preferred output format fails.
           NOTES
           fi
+          if [[ "$VERSION" == "0.2.20" ]]; then
+            cat >> "$RUNNER_TEMP/notes.md" <<'NOTES'
+
+          ### Windows GIF library
+
+          - Add an online GIF or sticker with the **+** button. It lands above the video at the playhead.
+          - Sticker previews now support WebP, PNG and GIF alongside JPEG.
+
+          ### الجديد في ويندوز
+
+          - أضف GIF أو ملصقًا إلى الخط الزمني بزر **+** عند مؤشر التشغيل.
+          - تظهر صور معاينة الملصقات بصيغ GIF وWebP وPNG وJPEG.
+          NOTES
+          fi
           publish_flags=(--latest)
           if [[ -n "$ANDROID_RUN" ]]; then
             publish_flags=(--draft)
