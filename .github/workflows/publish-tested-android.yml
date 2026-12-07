@@ -11,6 +11,11 @@ on:
       signed_sha256:
         description: SHA-256 of the signed APK
         required: true
+      publish_stable:
+        description: Publish the draft after attaching the tested Android build
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   actions: read
@@ -76,10 +81,15 @@ jobs:
           VERSION: ${{ steps.source.outputs.version }}
           SHA: ${{ steps.source.outputs.sha }}
           RUN: ${{ inputs.build_run }}
+          PUBLISH_STABLE: ${{ inputs.publish_stable }}
         run: |
           set -euo pipefail
           export TAG="v$VERSION"
           export APK="F-Studio-$VERSION-android-arm64.apk"
+          if [[ "$PUBLISH_STABLE" == "true" ]]; then
+            release=$(gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json isDraft,targetCommitish)
+            jq -e --arg sha "$SHA" '.isDraft and .targetCommitish == $sha' <<< "$release" >/dev/null
+          fi
           mkdir original
           gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p manifest.json -p SHA256SUMS -D original
           gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json body --jq .body > notes.md
@@ -116,3 +126,6 @@ jobs:
           gh release upload "$TAG" "signed/$APK" -R "$GITHUB_REPOSITORY"
           gh release upload "$TAG" SHA256SUMS manifest.json -R "$GITHUB_REPOSITORY" --clobber
           gh release edit "$TAG" -R "$GITHUB_REPOSITORY" --notes-file notes.md
+          if [[ "$PUBLISH_STABLE" == "true" ]]; then
+            gh release edit "$TAG" -R "$GITHUB_REPOSITORY" --draft=false --latest
+          fi

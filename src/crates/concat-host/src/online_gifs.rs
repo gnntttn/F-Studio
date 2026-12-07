@@ -3,18 +3,16 @@
 //! KLIPY's GIF and sticker catalogue. Only credentials and search parameters
 //! go to the API. Media URLs are fetched separately from KLIPY's CDN.
 
-use std::{io::Read, path::Path, time::Duration};
+use std::{io::Read, time::Duration};
 
 use serde_json::Value;
 
 use crate::net::{self, Cause};
 
-/// A catalogue entry with a GIF source and an optional JPEG poster.
+/// A catalogue entry with its display name and optional JPEG poster.
 pub struct Item {
     /// Display name supplied by the catalogue.
     pub title: String,
-    /// Animated GIF on KLIPY's CDN.
-    pub gif: String,
     /// Optional still preview on KLIPY's CDN.
     pub poster: Option<String>,
 }
@@ -124,7 +122,7 @@ fn parse(json: &Value) -> Result<Page, Error> {
         .iter()
         .filter_map(|row| {
             let file = &row["file"];
-            let gif = ["md", "hd", "sm", "xs"]
+            ["md", "hd", "sm", "xs"]
                 .into_iter()
                 .find_map(|size| file[size]["gif"]["url"].as_str().filter(|url| cdn(url)))?;
             let poster = ["sm", "md", "xs"]
@@ -137,7 +135,6 @@ fn parse(json: &Value) -> Result<Page, Error> {
                     .chars()
                     .take(120)
                     .collect(),
-                gif: gif.to_owned(),
                 poster: poster.map(str::to_owned),
             })
         })
@@ -151,24 +148,6 @@ fn parse(json: &Value) -> Result<Page, Error> {
 /// Loads an optional thumbnail without credentials.
 pub fn poster(url: &str) -> Option<Vec<u8>> {
     cdn(url).then(|| get(url, 512 * 1024).ok()).flatten()
-}
-
-/// Downloads a GIF to its project file, after checking the type and size.
-pub fn download(url: &str, file: &Path) -> Result<crate::media::MediaSummary, Error> {
-    if !cdn(url) {
-        return Err(Error::Unavailable);
-    }
-    let bytes = get(url, 20 * 1024 * 1024)?;
-    if !bytes.starts_with(b"GIF89a") && !bytes.starts_with(b"GIF87a") {
-        return Err(Error::Unavailable);
-    }
-    let parent = file.parent().ok_or(Error::Unavailable)?;
-    std::fs::create_dir_all(parent).map_err(|_| Error::Unavailable)?;
-    std::fs::write(file, bytes).map_err(|_| Error::Unavailable)?;
-    crate::media::probe(&file.to_string_lossy()).map_err(|_| {
-        let _ = std::fs::remove_file(file);
-        Error::Unavailable
-    })
 }
 
 #[cfg(test)]

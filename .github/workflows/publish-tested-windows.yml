@@ -7,6 +7,11 @@ on:
         description: Run ID of a successful Build Windows app run on main
         required: true
         type: string
+      await_android:
+        description: Stage a draft until the signed Android build is attached
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   actions: read
@@ -93,6 +98,7 @@ jobs:
           VERSION: ${{ steps.source.outputs.version }}
           TESTED_SHA: ${{ steps.source.outputs.tested_sha }}
           BUILD_RUN: ${{ inputs.build_run }}
+          AWAIT_ANDROID: ${{ inputs.await_android }}
         run: |
           set -euo pipefail
           tag="v$VERSION"
@@ -165,6 +171,19 @@ jobs:
           - Release Android microphone resources if recording fails to start and show an error if saving a take fails.
           NOTES
           fi
+          if [[ "$VERSION" == "0.2.19" ]]; then
+            cat >> "$RUNNER_TEMP/notes.md" <<'NOTES'
+
+          ### What's new
+
+          - On Windows, open **Settings → GIF library** to connect your KLIPY API key. Browse trending GIFs and animated stickers or search from the **GIF** tab.
+          - On Android, adding videos to the timeline no longer waits for artwork generation. Preview skips missed frames without adding an extra delay, releases old audio streams, and tries stereo PCM16 if the preferred output format fails.
+          NOTES
+          fi
+          publish_flags=(--latest)
+          if [[ "$AWAIT_ANDROID" == "true" ]]; then
+            publish_flags=(--draft)
+          fi
           gh release create "$tag" bundles/* --repo "$GITHUB_REPOSITORY" \
-            --target "$GITHUB_SHA" --title "F Studio $VERSION" --notes-file "$RUNNER_TEMP/notes.md" --latest
+            --target "$GITHUB_SHA" --title "F Studio $VERSION" --notes-file "$RUNNER_TEMP/notes.md" "${publish_flags[@]}"
           gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json url,isDraft,isPrerelease,assets

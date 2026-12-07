@@ -2,9 +2,8 @@
 
 //! The online catalogue in the editor's GIF pane.
 
-use std::{io::Cursor, path::PathBuf, rc::Rc};
+use std::{io::Cursor, rc::Rc};
 
-use concat_doc::{commands::Command, model::MediaId};
 use concat_host::online_gifs::{self, Error};
 use slint::{ComponentHandle, Model, ModelRc, SharedPixelBuffer, VecModel};
 
@@ -86,62 +85,6 @@ pub(crate) fn bind(app: &App, configured: bool) {
             );
         })
     });
-    ui.on_add(|url, title| {
-        Shell::with(|shell, app| {
-            let ui = app.global::<GifLibrary>();
-            if ui.get_importing() {
-                return;
-            }
-            let studio = shell.studio.borrow();
-            let Some(session) = studio.session.as_ref() else {
-                return;
-            };
-            let Ok(id) = concat_server::mint_token() else {
-                ui.set_message(t("gifLibrary.failed").into());
-                return;
-            };
-            let file = PathBuf::from(session.path())
-                .join("media")
-                .join("klipy")
-                .join(format!("{id}.gif"));
-            let start = crate::doc_view::tick(f64::from(studio.playhead.max(0.0)));
-            let epoch = host::project_epoch();
-            let title = title.to_string();
-            ui.set_importing(true);
-            host::spawn_long(
-                move || online_gifs::download(&url, &file),
-                move |studio, app, _, result| {
-                    let ui = app.global::<GifLibrary>();
-                    ui.set_importing(false);
-                    if epoch != host::project_epoch() {
-                        return;
-                    }
-                    match result {
-                        Ok(summary) => {
-                            let mut media = summary.to_new_media();
-                            media.name = if title.is_empty() {
-                                "GIF".to_owned()
-                            } else {
-                                title
-                            };
-                            if let Some(id) = studio
-                                .apply(Command::AddMedia { media })
-                                .and_then(|id| id.typed::<MediaId>())
-                            {
-                                studio.apply(Command::AddClipsInSequence {
-                                    media: vec![id],
-                                    lane: None,
-                                    start,
-                                    ripple: false,
-                                });
-                            }
-                        }
-                        Err(error) => ui.set_message(error_text(error).into()),
-                    }
-                },
-            );
-        })
-    });
 }
 
 fn error_text(error: Error) -> String {
@@ -185,7 +128,6 @@ fn browse(app: &App, studio: &Studio, query: String, stickers: bool, page: i32) 
                             .iter()
                             .map(|item| OnlineGif {
                                 title: item.title.as_str().into(),
-                                url: item.gif.as_str().into(),
                                 poster: Default::default(),
                             })
                             .collect::<Vec<_>>(),
