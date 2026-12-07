@@ -23,8 +23,9 @@ pub(crate) fn bind(app: &App, configured: bool) {
         Shell::with(|shell, app| {
             let ui = app.global::<GifLibrary>();
             let mut studio = shell.studio.borrow_mut();
-            let key = key.trim();
-            if !key.is_empty() && !online_gifs::valid_key(key) {
+            let raw = key.as_str();
+            let key = raw.trim();
+            if !raw.is_empty() && !online_gifs::valid_key(key) {
                 ui.set_feedback(t("gifLibrary.badKey").into());
                 return;
             }
@@ -39,11 +40,11 @@ pub(crate) fn bind(app: &App, configured: bool) {
             } else {
                 studio.prefs.klipy_customer.clone()
             };
-            if !studio.prefs.save_klipy(
-                &studio.host.dirs.clone(),
-                (!key.is_empty()).then(|| key.to_owned()),
-                customer,
-            ) {
+            let dirs = studio.host.dirs.clone();
+            if !studio
+                .prefs
+                .save_klipy(&dirs, (!key.is_empty()).then(|| key.to_owned()), customer)
+            {
                 ui.set_feedback(t("gifLibrary.failed").into());
                 return;
             }
