@@ -10,8 +10,8 @@ use slint::{ComponentHandle, Model, ModelRc, SharedPixelBuffer, VecModel};
 use crate::{
     host::{self, Shell},
     i18n::t,
-    panes::settings::SettingsMsg,
-    studio::{Msg, Studio},
+    panes::{Msg, settings::SettingsMsg},
+    studio::Studio,
     ui::{App, GifLibrary, OnlineGif},
 };
 
