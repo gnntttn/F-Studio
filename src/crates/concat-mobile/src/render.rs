@@ -331,7 +331,7 @@ fn run(rx: mpsc::Receiver<Msg>, playback: Arc<Playback>, stats: Arc<Mutex<Stats>
             if next_frame < after {
                 // Late: the frames missed are skipped, not queued.
                 late = ((after - next_frame).as_secs_f64() / interval.as_secs_f64()).ceil() as u64;
-                next_frame = after + interval;
+                next_frame += Duration::from_secs_f64(late as f64 * interval.as_secs_f64());
             }
             let elapsed = window_start.elapsed();
             let window_fps = (elapsed >= Duration::from_secs(1)).then(|| {

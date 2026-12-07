@@ -64,7 +64,7 @@
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicI64, AtomicU32, AtomicU64, Ordering};
-use std::sync::{Arc, Condvar, Mutex, mpsc};
+use std::sync::{Arc, Condvar, Mutex, Weak, mpsc};
 
 use concat_core::animate::{Ease, Key, Track};
 use serde::Deserialize;
@@ -540,6 +540,7 @@ struct Shared {
     /// being rebuilt - the clock runs on the wall's time instead, so Play
     /// plays, in silence.
     driven: AtomicBool,
+    closed: AtomicBool,
     /// Silent while set: the clock runs on, the speakers say nothing. A
     /// voiceover takes the picture without the timeline's sound, so the
     /// speakers do not bleed into the microphone.
@@ -568,6 +569,7 @@ impl Shared {
             epoch: std::time::Instant::now(),
             playing: AtomicBool::new(false),
             driven: AtomicBool::new(false),
+            closed: AtomicBool::new(false),
             muted: AtomicBool::new(false),
             peak_left: AtomicU32::new(0),
             peak_right: AtomicU32::new(0),
@@ -672,7 +674,7 @@ struct DecodeJob {
 /// The decode queue: newest job first, because a scrub over a trim handle
 /// enqueues a span per pause and the latest is the one under the playhead.
 struct DecodeQueue {
-    jobs: Mutex<VecDeque<DecodeJob>>,
+    jobs: Mutex<Option<VecDeque<DecodeJob>>>,
     available: Condvar,
 }
 
@@ -851,35 +853,6 @@ impl Playback {
         let shared = Arc::new(Shared::new());
         let last_active: Arc<Mutex<Vec<ActiveClip>>> = Arc::new(Mutex::new(Vec::new()));
 
-        {
-            let shared = Arc::clone(&shared);
-            let events = Arc::clone(&events);
-            let last_active = Arc::clone(&last_active);
-            std::thread::Builder::new()
-                .name("audio-output".into())
-                .spawn(move || supervise_stream(rx, shared, events, last_active))
-                .map_err(|error| format!("could not spawn the audio thread: {error}"))?;
-        }
-
-        // Position events at ~30Hz while playing, for listeners that only
-        // want to know roughly where the transport is. The window does not
-        // wait on these: it reads `position_now` on its own frame timer.
-        {
-            let shared = Arc::clone(&shared);
-            let events = Arc::clone(&events);
-            std::thread::Builder::new()
-                .name("transport-events".into())
-                .spawn(move || {
-                    loop {
-                        std::thread::sleep(std::time::Duration::from_millis(33));
-                        if shared.playing.load(Ordering::Relaxed) {
-                            events.position(shared.position());
-                        }
-                    }
-                })
-                .map_err(|error| format!("could not spawn the transport event thread: {error}"))?;
-        }
-
         let playback = Arc::new(Playback {
             tx,
             shared,
@@ -891,18 +864,48 @@ impl Playback {
             project: Mutex::new(None),
             sweeping: AtomicBool::new(false),
             queue: Arc::new(DecodeQueue {
-                jobs: Mutex::new(VecDeque::new()),
+                jobs: Mutex::new(Some(VecDeque::new())),
                 available: Condvar::new(),
             }),
             last_active,
             fine: AtomicBool::new(false),
         });
 
+        {
+            let shared = Arc::clone(&playback.shared);
+            let events = Arc::clone(&playback.events);
+            let last_active = Arc::clone(&playback.last_active);
+            std::thread::Builder::new()
+                .name("audio-output".into())
+                .spawn(move || supervise_stream(rx, shared, events, last_active))
+                .map_err(|error| format!("could not spawn the audio thread: {error}"))?;
+        }
+
+        // Position events at ~30Hz while playing, for listeners that only
+        // want to know roughly where the transport is. The window does not
+        // wait on these: it reads `position_now` on its own frame timer.
+        {
+            let shared = Arc::clone(&playback.shared);
+            let events = Arc::clone(&playback.events);
+            std::thread::Builder::new()
+                .name("transport-events".into())
+                .spawn(move || {
+                    while !shared.closed.load(Ordering::Acquire) {
+                        std::thread::sleep(std::time::Duration::from_millis(33));
+                        if shared.playing.load(Ordering::Relaxed) {
+                            events.position(shared.position());
+                        }
+                    }
+                })
+                .map_err(|error| format!("could not spawn the transport event thread: {error}"))?;
+        }
+
         for index in 0..DECODE_WORKERS {
-            let this = Arc::clone(&playback);
+            let this = Arc::downgrade(&playback);
+            let queue = Arc::clone(&playback.queue);
             std::thread::Builder::new()
                 .name(format!("audio-decode-{index}"))
-                .spawn(move || decode_worker(&this))
+                .spawn(move || decode_worker(&this, &queue))
                 .map_err(|error| format!("could not spawn a decode worker: {error}"))?;
         }
 
@@ -967,6 +970,13 @@ impl Playback {
         )
     }
 
+    /// The current peak without consuming either meter.
+    pub fn peak(&self) -> f32 {
+        f32::from_bits(self.shared.peak_left.load(Ordering::Relaxed)).max(f32::from_bits(
+            self.shared.peak_right.load(Ordering::Relaxed),
+        ))
+    }
+
     /// Silences the output, or lets it speak again. The clock is not
     /// touched: the picture plays on in time either way.
     pub fn set_muted(&self, muted: bool) {
@@ -991,11 +1001,13 @@ impl Playback {
                 continue;
             }
             let mut jobs = locked(&self.queue.jobs);
-            jobs.push_back(DecodeJob {
-                spec,
-                project: project.clone(),
-                key,
-            });
+            jobs.as_mut()
+                .expect("live playback has a queue")
+                .push_back(DecodeJob {
+                    spec,
+                    project: project.clone(),
+                    key,
+                });
             self.queue.available.notify_one();
         }
 
@@ -1119,25 +1131,38 @@ impl Playback {
     }
 }
 
+impl Drop for Playback {
+    fn drop(&mut self) {
+        self.pause();
+        self.shared.closed.store(true, Ordering::Release);
+        *locked(&self.queue.jobs) = None;
+        self.queue.available.notify_all();
+    }
+}
+
 /// One decode worker: takes the newest queued job, skips jobs whose span the
 /// timeline no longer wants, decodes, lands the result, resyncs.
-fn decode_worker(playback: &Arc<Playback>) {
+fn decode_worker(playback: &Weak<Playback>, queue: &DecodeQueue) {
     loop {
         let job = {
-            let mut jobs = locked(&playback.queue.jobs);
+            let mut jobs = locked(&queue.jobs);
             loop {
                 // Newest first: pop from the back where set_clips pushes.
-                match jobs.pop_back() {
+                let Some(open) = jobs.as_mut() else { return };
+                match open.pop_back() {
                     Some(job) => break job,
                     None => {
-                        jobs = playback
-                            .queue
+                        jobs = queue
                             .available
                             .wait(jobs)
                             .unwrap_or_else(std::sync::PoisonError::into_inner)
                     }
                 }
             }
+        };
+
+        let Some(playback) = playback.upgrade() else {
+            return;
         };
 
         // A span queued by an edit that has since been edited again is dead
@@ -1547,7 +1572,7 @@ fn supervise_stream(
     let mut backoff = std::time::Duration::from_secs(1);
     let mut reported_missing = false;
 
-    loop {
+    while !shared.closed.load(Ordering::Acquire) {
         let host = cpal::default_host();
         let built = host
             .default_output_device()
@@ -1576,6 +1601,9 @@ fn supervise_stream(
                 let _stream = stream.stream;
                 loop {
                     std::thread::sleep(std::time::Duration::from_millis(1000));
+                    if shared.closed.load(Ordering::Acquire) {
+                        return;
+                    }
                     if failed.load(Ordering::Relaxed) {
                         report(
                             events.as_ref(),
@@ -1657,24 +1685,42 @@ fn build_stream(
 ) -> Result<BuiltStream, String> {
     use cpal::traits::DeviceTrait;
 
-    let config = device
-        .default_output_config()
-        .map_err(|error| format!("no default output config: {error}"))?;
-    let sample_format = config.sample_format();
-    let config: cpal::StreamConfig = config.into();
+    let preferred = || {
+        let config = device
+            .default_output_config()
+            .map_err(|error| format!("no default output config: {error}"))?;
+        let sample_format = config.sample_format();
+        let config: cpal::StreamConfig = config.into();
 
-    match sample_format {
-        cpal::SampleFormat::F32 => {
-            stream_for::<f32>(device, &config, rx, shared, events, last_active)
+        match sample_format {
+            cpal::SampleFormat::F32 => {
+                stream_for::<f32>(device, &config, rx, shared, events, last_active)
+            }
+            cpal::SampleFormat::I16 => {
+                stream_for::<i16>(device, &config, rx, shared, events, last_active)
+            }
+            cpal::SampleFormat::U16 => {
+                stream_for::<u16>(device, &config, rx, shared, events, last_active)
+            }
+            other => Err(format!("unsupported sample format {other:?}")),
         }
-        cpal::SampleFormat::I16 => {
-            stream_for::<i16>(device, &config, rx, shared, events, last_active)
-        }
-        cpal::SampleFormat::U16 => {
-            stream_for::<u16>(device, &config, rx, shared, events, last_active)
-        }
-        other => Err(format!("unsupported sample format {other:?}")),
+    };
+    let stream = preferred();
+    // Android's virtual default advertises float PCM even when a device
+    // or audio route cannot open it. Try the common stereo PCM format
+    // before leaving playback on the silent wall clock.
+    #[cfg(target_os = "android")]
+    if let Err(error) = &stream {
+        log::info!("preferred Android output failed ({error}); trying stereo PCM16");
+        let fallback = cpal::StreamConfig {
+            channels: 2,
+            sample_rate: PCM_RATE,
+            buffer_size: cpal::BufferSize::Default,
+        };
+        return stream_for::<i16>(device, &fallback, rx, shared, events, last_active)
+            .map_err(|fallback| format!("{error}; stereo PCM16 also failed: {fallback}"));
     }
+    stream
 }
 
 fn stream_for<T>(
@@ -2286,7 +2332,7 @@ mod tests {
             project: std::sync::Mutex::new(None),
             sweeping: std::sync::atomic::AtomicBool::new(true),
             queue: std::sync::Arc::new(super::DecodeQueue {
-                jobs: std::sync::Mutex::new(std::collections::VecDeque::new()),
+                jobs: std::sync::Mutex::new(Some(std::collections::VecDeque::new())),
                 available: std::sync::Condvar::new(),
             }),
             last_active: std::sync::Arc::new(std::sync::Mutex::new(Vec::new())),
@@ -2319,7 +2365,7 @@ mod tests {
             .collect();
         assert_eq!(playing, vec![(0.0, 0), (1.25, 60_000)]);
         assert_eq!(
-            super::locked(&playback.queue.jobs).len(),
+            super::locked(&playback.queue.jobs).as_ref().unwrap().len(),
             2,
             "both decodes queued"
         );
@@ -2353,7 +2399,7 @@ mod tests {
         );
         assert_eq!(playing[0].lead, 0);
         assert_eq!(
-            super::locked(&playback.queue.jobs).len(),
+            super::locked(&playback.queue.jobs).as_ref().unwrap().len(),
             1,
             "the treated sound is decoded all the same"
         );

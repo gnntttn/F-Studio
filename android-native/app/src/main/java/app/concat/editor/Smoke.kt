@@ -3,14 +3,19 @@
 
 package app.concat.editor
 
+import android.os.SystemClock
 import android.util.Log
 import app.concat.editor.api.Commands
 import app.concat.editor.export.ExportChoice
 import app.concat.editor.export.ExportQuality
 import app.concat.editor.export.ExportState
 import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 
 /**
  * The export CI's emulators drive (scripts/ci/smoke-android.sh --export):
@@ -43,9 +48,28 @@ object Smoke {
                 Log.i(TAG, "smoke: exporting ${clip.absolutePath}")
                 File(app.projectsDir, "smoke").deleteRecursively()
                 val path = app.api.createProject(app.projectsDir.absolutePath, "smoke", 1080, 1920, 30)
+                val started = SystemClock.elapsedRealtime()
                 val imported = app.api.import(path, clip.absolutePath)
                 val media = imported.media.firstOrNull { it.path == clip.absolutePath } ?: imported.media.first()
                 app.api.apply(path, Commands.addClipsInSequence(listOf(media.id), 0.0))
+                Log.i(TAG, "smoke: fixture added to the timeline in ${SystemClock.elapsedRealtime() - started} ms")
+                withContext(Dispatchers.IO) {
+                    // The fixture carries an audible tone. Check the actual mixer
+                    // callback and clock, with a second preview after releasing the first.
+                    repeat(2) {
+                        val preview = app.api.engine.preview(path)
+                        try {
+                            preview.play()
+                            withTimeout(5_000) {
+                                while (preview.audioPeak() <= 0.01 || preview.position() < 0.4) delay(25)
+                            }
+                            Log.i(TAG, "smoke: preview audio peak ${preview.audioPeak()}, position ${preview.position()} s")
+                        } finally {
+                            preview.pause()
+                            preview.release()
+                        }
+                    }
+                }
                 app.api.save(path)
                 app.exports.start(path, "smoke", 1080, 1920, ExportChoice(720, null, ExportQuality.Smaller)).getOrThrow()
                 when (val end = app.exports.state.first { it is ExportState.Done || it is ExportState.Failed }) {

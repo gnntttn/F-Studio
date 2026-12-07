@@ -1948,8 +1948,8 @@ impl Api {
     }
 }
 
-/// [`Request::MediaFilmstrip`].
-fn filmstrip(
+/// Renders a filmstrip without accessing an open project.
+pub fn filmstrip(
     file: &str,
     from: Option<f64>,
     to: Option<f64>,
@@ -1975,8 +1975,8 @@ fn filmstrip(
 }
 
 /// [`Request::MediaPeaks`]: the file's outline, gathered down to
-/// `per_second` slices a second.
-fn peaks(
+/// `per_second` slices a second. `project` is the resolved project folder.
+pub fn peaks(
     file: &str,
     stream: Option<u32>,
     project: Option<&str>,

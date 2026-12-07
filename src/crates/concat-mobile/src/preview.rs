@@ -31,6 +31,12 @@ pub struct Preview {
     duration_bits: AtomicU64,
 }
 
+impl Drop for Preview {
+    fn drop(&mut self) {
+        self.playback.pause();
+    }
+}
+
 impl Preview {
     /// A preview of `path`, which `api` must have open.
     pub(crate) fn open(api: Arc<Mutex<Api>>, path: String) -> Result<Arc<Preview>, MobileError> {
@@ -156,7 +162,9 @@ impl Preview {
 
     /// What the render thread measured.
     pub fn stats(&self) -> Stats {
-        self.renderer.stats()
+        let mut stats = self.renderer.stats();
+        stats.audio_peak = stats.audio_peak.max(f64::from(self.playback.peak()));
+        stats
     }
 }
 

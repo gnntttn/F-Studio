@@ -50,6 +50,7 @@ interface PreviewBridge {
     fun position(): Double
     fun duration(): Double
     fun isPlaying(): Boolean
+    fun audioPeak(): Double = 0.0
 
     /** Lets the preview's device and audio stream go. */
     fun release()

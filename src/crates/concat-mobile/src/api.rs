@@ -147,10 +147,51 @@ fn call_with(api: &Mutex<Api>, request: &str) -> String {
             )));
         }
     };
+    // Artwork decodes can span an entire recording. Only resolving the
+    // cache's project path needs the session lock; the decode itself must
+    // leave edits and preview refreshes free to proceed.
+    match request {
+        Request::MediaFilmstrip {
+            ref file,
+            from,
+            to,
+            count,
+            height,
+        } => {
+            return written(
+                &concat_api::filmstrip(file, from, to, count, height)
+                    .map(Reply::Picture)
+                    .into(),
+            );
+        }
+        Request::MediaPeaks {
+            ref path,
+            ref file,
+            stream,
+            per_second,
+        } => {
+            let project = match path {
+                Some(path) => {
+                    let Ok(api) = api.lock() else {
+                        return unavailable();
+                    };
+                    match api.open_session(path) {
+                        Ok(session) => Some(session.path().to_owned()),
+                        Err(error) => return refused(error),
+                    }
+                }
+                None => None,
+            };
+            return written(
+                &concat_api::peaks(file, stream, project.as_deref(), per_second)
+                    .map(Reply::Peaks)
+                    .into(),
+            );
+        }
+        _ => {}
+    }
     let Ok(mut api) = api.lock() else {
-        return refused(ApiError::failed(
-            "the editor's API stopped after an earlier failure; restart the app",
-        ));
+        return unavailable();
     };
     match api.dispatch(request) {
         Response::Result(Reply::View(view)) => {
@@ -168,6 +209,12 @@ fn call_with(api: &Mutex<Api>, request: &str) -> String {
         }
         response => written(&response),
     }
+}
+
+fn unavailable() -> String {
+    written(&Response::Error(ApiError::failed(
+        "the editor's API stopped after an earlier failure; restart the app",
+    )))
 }
 
 /// A reply as the JSON the app reads.

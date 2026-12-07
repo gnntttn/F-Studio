@@ -217,7 +217,6 @@ class EditorViewModel(application: Application, val path: String) : AndroidViewM
                 try {
                     val view = body()
                     if (view != null) {
-                        withContext(Dispatchers.IO) { preview?.refresh() }
                         _ui.update { ui ->
                             ui.copy(
                                 view = view,
@@ -225,6 +224,7 @@ class EditorViewModel(application: Application, val path: String) : AndroidViewM
                                 position = ui.position.coerceAtMost(view.duration),
                             )
                         }
+                        withContext(Dispatchers.IO) { preview?.refresh() }
                     }
                 } catch (error: CancellationException) {
                     throw error
@@ -677,8 +677,11 @@ class EditorViewModel(application: Application, val path: String) : AndroidViewM
             var view: ProjectView? = null
             val ids = mutableListOf<String>()
             for (uri in uris) {
+                val started = SystemClock.elapsedRealtime()
                 val file = withContext(Dispatchers.IO) { copyIn(uri) }
+                val copied = SystemClock.elapsedRealtime()
                 val after = api.import(path, file.absolutePath)
+                Log.d(TAG, "Import copied in ${copied - started} ms, probed in ${SystemClock.elapsedRealtime() - copied} ms")
                 view = after
                 val id = after.createdId ?: after.media.firstOrNull { it.path == file.absolutePath || File(it.path).name == file.name }?.id
                 if (id != null) ids += id
@@ -731,10 +734,15 @@ class EditorViewModel(application: Application, val path: String) : AndroidViewM
             if (it.moveToFirst()) name = it.getString(0) ?: name
         }
         // Each pick its own file: two picks of one name are two files.
-        val target = File(app.mediaDir, "${System.currentTimeMillis()}-${name.replace('/', '_')}")
-        val input = resolver.openInputStream(uri) ?: throw IOException("The provider would not open $uri")
-        input.use { stream -> target.outputStream().use { stream.copyTo(it, 1 shl 20) } }
-        return target
+        val target = File(app.mediaDir, "${java.util.UUID.randomUUID()}-${name.replace('/', '_')}")
+        try {
+            val input = resolver.openInputStream(uri) ?: throw IOException("The provider would not open $uri")
+            input.use { stream -> target.outputStream().use { stream.copyTo(it, 1 shl 20) } }
+            return target
+        } catch (error: Exception) {
+            target.delete()
+            throw error
+        }
     }
 
     // -- export --
