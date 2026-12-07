@@ -1,4 +1,15 @@
 {
+  "gifLibrary.title": "GIFライブラリ",
+  "gifLibrary.connect": "KLIPYに接続",
+  "gifLibrary.help": "GIFやアニメーションステッカーを閲覧するには、KLIPYのAPIキーを入力してください。キーはこの端末に保存されます。",
+  "gifLibrary.removeKey": "キーを削除",
+  "gifLibrary.saved": "キーを保存しました。",
+  "gifLibrary.badKey": "KLIPYのAPIキーを確認してください。",
+  "gifLibrary.limit": "KLIPYのリクエスト上限に達しました。時間をおいて再試行してください。",
+  "gifLibrary.failed": "GIFライブラリを読み込めませんでした。再試行してください。",
+  "gifLibrary.empty": "結果がありません。",
+  "gifLibrary.previous": "前へ",
+  "gifLibrary.next": "次へ",
   "_": {
     "name": "日本語"
   },

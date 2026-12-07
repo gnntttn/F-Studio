@@ -190,6 +190,19 @@ pub fn get(
     }
 }
 
+/// A GET whose URL can contain credentials. It stays out of logs and
+/// follows no redirects, so those credentials never reach a second origin.
+pub(crate) fn get_private(url: &str, timeout: Duration) -> Result<ureq::Response, Cause> {
+    let route = crate::route::for_url(url);
+    agent_builder(route.as_ref(), timeout, timeout, Trust::System)
+        .redirects(0)
+        .timeout(timeout)
+        .build()
+        .get(url)
+        .call()
+        .map_err(|error| classify(&error, route.is_some()))
+}
+
 /// An authenticated POST is sent once, with no redirects or automatic retry.
 pub(crate) fn post_json(
     url: &str,

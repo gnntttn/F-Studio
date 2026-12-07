@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 Jareer Abdullah and Concat contributors
 
+import { GifBrowse, GifLibrary } from "gif-library.slint";
 import { I18n } from "../i18n.slint";
 import { Theme, Fmt, Glyph, Icon, Payload, Tip } from "../primitives/primitives.slint";
 import { Pane, PaneScroll } from "pane.slint";
@@ -1612,6 +1613,12 @@ export component MediaPane inherits Rectangle {
     callback captions-export-srt();
 
     callback import-media();
+    property <bool> showing-gifs: root.tab == 0 && root.filter == MediaFilter.gifs;
+    changed showing-gifs => {
+        if (root.showing-gifs && GifLibrary.configured && GifLibrary.page == 0 && !GifLibrary.busy) {
+            GifLibrary.search("", false, 1);
+        }
+    }
     callback import-gif();
     callback add-selected-gif();
     callback filter-changed(filter: MediaFilter);
@@ -2374,6 +2381,8 @@ export component MediaPane inherits Rectangle {
                         changed(index) => { root.sort-changed(index); }
                     }
                 }
+
+                if root.showing-gifs: GifBrowse {}
 
                 // Only worth a row when a multiple selection exists — one
                 // selected card is deleted from the card itself.

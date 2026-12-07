@@ -1,4 +1,15 @@
 {
+  "gifLibrary.title": "GIF 素材库",
+  "gifLibrary.connect": "连接 KLIPY",
+  "gifLibrary.help": "输入 KLIPY API 密钥即可浏览 GIF 和动态贴纸。密钥保存在此设备上。",
+  "gifLibrary.removeKey": "移除密钥",
+  "gifLibrary.saved": "密钥已保存。",
+  "gifLibrary.badKey": "请检查 KLIPY API 密钥。",
+  "gifLibrary.limit": "已达到 KLIPY 请求上限。请稍后重试。",
+  "gifLibrary.failed": "无法加载 GIF 素材库。请重试。",
+  "gifLibrary.empty": "没有结果。",
+  "gifLibrary.previous": "上一页",
+  "gifLibrary.next": "下一页",
   "_": {
     "name": "简体中文"
   },

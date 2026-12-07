@@ -17,6 +17,7 @@
 pub mod ai_edit;
 pub mod captions;
 pub mod export;
+pub(crate) mod gif_library;
 pub mod media_bin;
 pub mod monitor;
 pub mod pace;

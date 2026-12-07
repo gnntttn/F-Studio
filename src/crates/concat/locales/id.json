@@ -1,4 +1,15 @@
 {
+  "gifLibrary.title": "Pustaka GIF",
+  "gifLibrary.connect": "Hubungkan KLIPY",
+  "gifLibrary.help": "Masukkan kunci API KLIPY untuk menjelajahi GIF dan stiker animasi. Kunci disimpan di perangkat ini.",
+  "gifLibrary.removeKey": "Hapus kunci",
+  "gifLibrary.saved": "Kunci disimpan.",
+  "gifLibrary.badKey": "Periksa kunci API KLIPY Anda.",
+  "gifLibrary.limit": "Batas permintaan KLIPY tercapai. Coba lagi nanti.",
+  "gifLibrary.failed": "Pustaka GIF gagal dimuat. Coba lagi.",
+  "gifLibrary.empty": "Tidak ada hasil.",
+  "gifLibrary.previous": "Sebelumnya",
+  "gifLibrary.next": "Berikutnya",
   "_": {
     "name": "Bahasa Indonesia"
   },

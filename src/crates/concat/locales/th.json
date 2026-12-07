@@ -1,4 +1,15 @@
 {
+  "gifLibrary.title": "คลัง GIF",
+  "gifLibrary.connect": "เชื่อมต่อ KLIPY",
+  "gifLibrary.help": "ป้อนคีย์ API ของ KLIPY เพื่อเรียกดู GIF และสติกเกอร์เคลื่อนไหว คีย์จะบันทึกไว้ในอุปกรณ์นี้",
+  "gifLibrary.removeKey": "ลบคีย์",
+  "gifLibrary.saved": "บันทึกคีย์แล้ว",
+  "gifLibrary.badKey": "ตรวจสอบคีย์ API ของ KLIPY",
+  "gifLibrary.limit": "ถึงขีดจำกัดคำขอของ KLIPY แล้ว โปรดลองใหม่ภายหลัง",
+  "gifLibrary.failed": "โหลดคลัง GIF ไม่สำเร็จ โปรดลองอีกครั้ง",
+  "gifLibrary.empty": "ไม่พบผลลัพธ์",
+  "gifLibrary.previous": "ก่อนหน้า",
+  "gifLibrary.next": "ถัดไป",
   "_": {
     "name": "ไทย"
   },

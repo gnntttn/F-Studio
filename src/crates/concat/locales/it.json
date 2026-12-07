@@ -1,4 +1,15 @@
 {
+  "gifLibrary.title": "Libreria GIF",
+  "gifLibrary.connect": "Collega KLIPY",
+  "gifLibrary.help": "Inserisci la chiave API di KLIPY per sfogliare GIF e adesivi animati. La chiave viene salvata su questo dispositivo.",
+  "gifLibrary.removeKey": "Rimuovi chiave",
+  "gifLibrary.saved": "Chiave salvata.",
+  "gifLibrary.badKey": "Controlla la chiave API di KLIPY.",
+  "gifLibrary.limit": "Limite di richieste KLIPY raggiunto. Riprova più tardi.",
+  "gifLibrary.failed": "Impossibile caricare la libreria GIF. Riprova.",
+  "gifLibrary.empty": "Nessun risultato.",
+  "gifLibrary.previous": "Precedente",
+  "gifLibrary.next": "Successivo",
   "_": {
     "name": "Italiano"
   },

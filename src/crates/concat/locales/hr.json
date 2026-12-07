@@ -1,4 +1,15 @@
 {
+  "gifLibrary.title": "Biblioteka GIF-ova",
+  "gifLibrary.connect": "Poveži KLIPY",
+  "gifLibrary.help": "Unesi KLIPY API ključ za pregled GIF-ova i animiranih naljepnica. Ključ se sprema na ovaj uređaj.",
+  "gifLibrary.removeKey": "Ukloni ključ",
+  "gifLibrary.saved": "Ključ je spremljen.",
+  "gifLibrary.badKey": "Provjeri svoj KLIPY API ključ.",
+  "gifLibrary.limit": "Dosegnuto je ograničenje zahtjeva za KLIPY. Pokušaj kasnije.",
+  "gifLibrary.failed": "Nije moguće učitati biblioteku GIF-ova. Pokušaj ponovno.",
+  "gifLibrary.empty": "Nema rezultata.",
+  "gifLibrary.previous": "Prethodno",
+  "gifLibrary.next": "Sljedeće",
   "_": {
     "name": "Hrvatski"
   },

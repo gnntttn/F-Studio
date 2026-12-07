@@ -1,4 +1,15 @@
 {
+  "gifLibrary.title": "Библиотека GIF",
+  "gifLibrary.connect": "Подключить KLIPY",
+  "gifLibrary.help": "Введите ключ API KLIPY, чтобы просматривать GIF и анимированные стикеры. Ключ сохраняется на этом устройстве.",
+  "gifLibrary.removeKey": "Удалить ключ",
+  "gifLibrary.saved": "Ключ сохранён.",
+  "gifLibrary.badKey": "Проверьте ключ API KLIPY.",
+  "gifLibrary.limit": "Достигнут лимит запросов KLIPY. Повторите попытку позже.",
+  "gifLibrary.failed": "Не удалось загрузить библиотеку GIF. Повторите попытку.",
+  "gifLibrary.empty": "Нет результатов.",
+  "gifLibrary.previous": "Назад",
+  "gifLibrary.next": "Далее",
   "_": {
     "name": "Русский"
   },

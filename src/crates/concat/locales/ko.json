@@ -1,4 +1,15 @@
 {
+  "gifLibrary.title": "GIF 라이브러리",
+  "gifLibrary.connect": "KLIPY 연결",
+  "gifLibrary.help": "GIF와 움직이는 스티커를 둘러보려면 KLIPY API 키를 입력하세요. 키는 이 기기에 저장됩니다.",
+  "gifLibrary.removeKey": "키 제거",
+  "gifLibrary.saved": "키가 저장되었습니다.",
+  "gifLibrary.badKey": "KLIPY API 키를 확인하세요.",
+  "gifLibrary.limit": "KLIPY 요청 한도에 도달했습니다. 나중에 다시 시도하세요.",
+  "gifLibrary.failed": "GIF 라이브러리를 불러오지 못했습니다. 다시 시도하세요.",
+  "gifLibrary.empty": "결과가 없습니다.",
+  "gifLibrary.previous": "이전",
+  "gifLibrary.next": "다음",
   "_": {
     "name": "한국어"
   },

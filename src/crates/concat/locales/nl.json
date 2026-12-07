@@ -1,4 +1,15 @@
 {
+  "gifLibrary.title": "GIF-bibliotheek",
+  "gifLibrary.connect": "KLIPY verbinden",
+  "gifLibrary.help": "Voer je KLIPY-API-sleutel in om GIF’s en geanimeerde stickers te bekijken. De sleutel wordt op dit apparaat opgeslagen.",
+  "gifLibrary.removeKey": "Sleutel verwijderen",
+  "gifLibrary.saved": "Sleutel opgeslagen.",
+  "gifLibrary.badKey": "Controleer je KLIPY-API-sleutel.",
+  "gifLibrary.limit": "Limiet voor KLIPY-aanvragen bereikt. Probeer het later opnieuw.",
+  "gifLibrary.failed": "De GIF-bibliotheek kon niet worden geladen. Probeer het opnieuw.",
+  "gifLibrary.empty": "Geen resultaten.",
+  "gifLibrary.previous": "Vorige",
+  "gifLibrary.next": "Volgende",
   "_": {
     "name": "Nederlands"
   },

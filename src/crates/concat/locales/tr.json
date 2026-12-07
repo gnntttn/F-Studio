@@ -1,4 +1,15 @@
 {
+  "gifLibrary.title": "GIF kitaplığı",
+  "gifLibrary.connect": "KLIPY’ye bağlan",
+  "gifLibrary.help": "GIF’lere ve hareketli çıkartmalara göz atmak için KLIPY API anahtarını gir. Anahtar bu cihazda saklanır.",
+  "gifLibrary.removeKey": "Anahtarı kaldır",
+  "gifLibrary.saved": "Anahtar kaydedildi.",
+  "gifLibrary.badKey": "KLIPY API anahtarını kontrol et.",
+  "gifLibrary.limit": "KLIPY istek sınırına ulaşıldı. Daha sonra tekrar dene.",
+  "gifLibrary.failed": "GIF kitaplığı yüklenemedi. Tekrar dene.",
+  "gifLibrary.empty": "Sonuç yok.",
+  "gifLibrary.previous": "Önceki",
+  "gifLibrary.next": "Sonraki",
   "_": {
     "name": "Türkçe"
   },

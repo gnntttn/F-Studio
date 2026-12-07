@@ -1,4 +1,15 @@
 {
+  "gifLibrary.title": "GIF লাইব্রেরি",
+  "gifLibrary.connect": "KLIPY সংযুক্ত করুন",
+  "gifLibrary.help": "GIF ও অ্যানিমেটেড স্টিকার দেখতে আপনার KLIPY API কী দিন। কীটি এই ডিভাইসে সংরক্ষিত হবে।",
+  "gifLibrary.removeKey": "কী সরান",
+  "gifLibrary.saved": "কী সংরক্ষিত হয়েছে।",
+  "gifLibrary.badKey": "আপনার KLIPY API কী যাচাই করুন।",
+  "gifLibrary.limit": "KLIPY অনুরোধের সীমা শেষ। পরে আবার চেষ্টা করুন।",
+  "gifLibrary.failed": "GIF লাইব্রেরি লোড হয়নি। আবার চেষ্টা করুন।",
+  "gifLibrary.empty": "কোনো ফল নেই।",
+  "gifLibrary.previous": "আগের",
+  "gifLibrary.next": "পরের",
   "_": {
     "name": "বাংলা"
   },

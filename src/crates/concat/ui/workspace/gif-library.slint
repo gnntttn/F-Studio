@@ -1,0 +1,111 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import { I18n } from "../i18n.slint";
+import { Theme } from "../primitives/primitives.slint";
+import { Button, Field } from "../primitives/modal.slint";
+import { Select } from "../primitives/select.slint";
+
+export struct OnlineGif { title: string, url: string, poster: image }
+
+export global GifLibrary {
+    in-out property <bool> configured;
+    in-out property <bool> busy;
+    in-out property <bool> importing;
+    in-out property <int> generation;
+    in-out property <int> page;
+    in-out property <bool> more;
+    in-out property <[OnlineGif]> items;
+    in-out property <string> message;
+    in-out property <string> query;
+    in-out property <bool> stickers;
+    in-out property <string> feedback;
+
+    callback save-key(string);
+    callback open-settings();
+    callback search(string, bool, int);
+    callback add(string, string);
+}
+
+export component GifBrowse inherits VerticalLayout {
+    property <string> draft: GifLibrary.query;
+    padding: 8px;
+    spacing: 6px;
+
+    if !GifLibrary.configured: Button {
+        label: I18n.t("gifLibrary.connect");
+        clicked => { GifLibrary.open-settings(); }
+    }
+
+    if GifLibrary.configured: VerticalLayout {
+        spacing: 6px;
+
+        HorizontalLayout {
+            spacing: 6px;
+            Field {
+                placeholder: I18n.t("phoneCommon.search");
+                value: root.draft;
+                max-length: 100;
+                edited(text) => { root.draft = text; }
+            }
+            Button {
+                label: I18n.t("phoneCommon.search");
+                enabled: !GifLibrary.busy;
+                clicked => { GifLibrary.search(root.draft, GifLibrary.stickers, 1); }
+            }
+        }
+
+        Select {
+            options: ["GIF", I18n.t("mediaPane.stickers")];
+            current: GifLibrary.stickers ? 1 : 0;
+            enabled: !GifLibrary.busy;
+            changed(index) => { GifLibrary.search(root.draft, index == 1, 1); }
+        }
+
+        Text {
+            text: "Powered by KLIPY";
+            color: Theme.fg-dim;
+        }
+
+        if GifLibrary.busy || GifLibrary.importing || GifLibrary.message != "": Text {
+            text: GifLibrary.busy || GifLibrary.importing ? I18n.t("phoneCommon.loading") : GifLibrary.message;
+            color: Theme.fg-dim;
+            wrap: word-wrap;
+        }
+
+        for item in GifLibrary.items: HorizontalLayout {
+            spacing: 8px;
+            height: 48px;
+            Image {
+                width: 64px;
+                source: item.poster;
+                image-fit: contain;
+            }
+            Text {
+                text: item.title == "" ? "GIF" : item.title;
+                color: Theme.fg;
+                overflow: elide;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+            }
+            Button {
+                label: I18n.t("phoneTimeline.addMedia");
+                enabled: !GifLibrary.importing && !GifLibrary.busy;
+                clicked => { GifLibrary.add(item.url, item.title); }
+            }
+        }
+
+        if GifLibrary.page > 1 || GifLibrary.more: HorizontalLayout {
+            spacing: 6px;
+            Button {
+                label: I18n.t("gifLibrary.previous");
+                enabled: !GifLibrary.busy && GifLibrary.page > 1;
+                clicked => { GifLibrary.search(GifLibrary.query, GifLibrary.stickers, GifLibrary.page - 1); }
+            }
+            Button {
+                label: I18n.t("gifLibrary.next");
+                enabled: !GifLibrary.busy && GifLibrary.more;
+                clicked => { GifLibrary.search(GifLibrary.query, GifLibrary.stickers, GifLibrary.page + 1); }
+            }
+        }
+    }
+}

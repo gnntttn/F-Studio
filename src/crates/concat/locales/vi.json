@@ -1,4 +1,15 @@
 {
+  "gifLibrary.title": "Thư viện GIF",
+  "gifLibrary.connect": "Kết nối KLIPY",
+  "gifLibrary.help": "Nhập khóa API KLIPY để duyệt GIF và nhãn dán động. Khóa được lưu trên thiết bị này.",
+  "gifLibrary.removeKey": "Xóa khóa",
+  "gifLibrary.saved": "Đã lưu khóa.",
+  "gifLibrary.badKey": "Hãy kiểm tra khóa API KLIPY.",
+  "gifLibrary.limit": "Đã đạt giới hạn yêu cầu KLIPY. Hãy thử lại sau.",
+  "gifLibrary.failed": "Không tải được thư viện GIF. Hãy thử lại.",
+  "gifLibrary.empty": "Không có kết quả.",
+  "gifLibrary.previous": "Trước",
+  "gifLibrary.next": "Sau",
   "_": {
     "name": "Tiếng Việt"
   },

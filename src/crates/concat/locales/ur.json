@@ -1,4 +1,15 @@
 {
+  "gifLibrary.title": "GIF لائبریری",
+  "gifLibrary.connect": "KLIPY منسلک کریں",
+  "gifLibrary.help": "GIF اور متحرک اسٹیکرز دیکھنے کے لیے اپنی KLIPY API کلید درج کریں۔ کلید اسی ڈیوائس پر محفوظ ہوتی ہے۔",
+  "gifLibrary.removeKey": "کلید ہٹائیں",
+  "gifLibrary.saved": "کلید محفوظ ہو گئی۔",
+  "gifLibrary.badKey": "اپنی KLIPY API کلید چیک کریں۔",
+  "gifLibrary.limit": "KLIPY درخواستوں کی حد پوری ہو گئی۔ بعد میں دوبارہ کوشش کریں۔",
+  "gifLibrary.failed": "GIF لائبریری لوڈ نہیں ہو سکی۔ دوبارہ کوشش کریں۔",
+  "gifLibrary.empty": "کوئی نتیجہ نہیں۔",
+  "gifLibrary.previous": "پچھلا",
+  "gifLibrary.next": "اگلا",
   "_": {
     "name": "اردو"
   },

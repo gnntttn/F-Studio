@@ -322,6 +322,13 @@ impl PlayheadStep {
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Preferences {
+    /// The user's KLIPY key, held in the local preferences file.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub klipy_key: Option<String>,
+    /// Stable random identifier for the catalogue's requests.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub klipy_customer: Option<String>,
+
     /// The dark theme. `None` is the app's default, which is dark.
     pub dark: Option<bool>,
     /// The parent folder of the last project created successfully.
@@ -823,6 +830,22 @@ impl Preferences {
     /// changes go out with the first save that reads it.
     pub fn save(&self, dirs: &AppDirs) {
         self.save_reading(dirs, |path| std::fs::read(path));
+    }
+
+    pub(crate) fn save_klipy(
+        &mut self,
+        dirs: &AppDirs,
+        key: Option<String>,
+        customer: Option<String>,
+    ) -> bool {
+        let before = (self.klipy_key.clone(), self.klipy_customer.clone());
+        self.klipy_key = key;
+        self.klipy_customer = customer;
+        if self.save_reading(dirs, |path| std::fs::read(path)) {
+            return true;
+        }
+        (self.klipy_key, self.klipy_customer) = before;
+        false
     }
 
     /// [`Preferences::save`] through `read`; whether the file was written.

@@ -1,4 +1,15 @@
 {
+  "gifLibrary.title": "GIF library",
+  "gifLibrary.connect": "Connect KLIPY",
+  "gifLibrary.help": "Enter your KLIPY API key to browse GIFs and animated stickers. The key is saved on this device.",
+  "gifLibrary.removeKey": "Remove key",
+  "gifLibrary.saved": "Key saved.",
+  "gifLibrary.badKey": "Check your KLIPY API key.",
+  "gifLibrary.limit": "KLIPY request limit reached. Try again later.",
+  "gifLibrary.failed": "The GIF library request failed. Try again.",
+  "gifLibrary.empty": "No results.",
+  "gifLibrary.previous": "Previous",
+  "gifLibrary.next": "Next",
   "_": {
     "name": "English"
   },

@@ -1,4 +1,15 @@
 {
+  "gifLibrary.title": "مكتبة GIF",
+  "gifLibrary.connect": "ربط KLIPY",
+  "gifLibrary.help": "أدخل مفتاح KLIPY لتصفّح صور GIF والملصقات المتحركة. يُحفَظ المفتاح على هذا الجهاز.",
+  "gifLibrary.removeKey": "حذف المفتاح",
+  "gifLibrary.saved": "تم حفظ المفتاح.",
+  "gifLibrary.badKey": "تحقّق من مفتاح KLIPY.",
+  "gifLibrary.limit": "بلغت حد طلبات KLIPY. حاول لاحقًا.",
+  "gifLibrary.failed": "تعذّر تحميل مكتبة GIF. حاول مجددًا.",
+  "gifLibrary.empty": "لا توجد نتائج.",
+  "gifLibrary.previous": "السابق",
+  "gifLibrary.next": "التالي",
   "_": {
     "name": "العربية"
   },

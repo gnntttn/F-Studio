@@ -1,4 +1,15 @@
 {
+  "gifLibrary.title": "کتابخانهٔ GIF",
+  "gifLibrary.connect": "اتصال به KLIPY",
+  "gifLibrary.help": "برای مرور GIFها و برچسب‌های متحرک، کلید API سرویس KLIPY را وارد کنید. کلید در این دستگاه ذخیره می‌شود.",
+  "gifLibrary.removeKey": "حذف کلید",
+  "gifLibrary.saved": "کلید ذخیره شد.",
+  "gifLibrary.badKey": "کلید API سرویس KLIPY را بررسی کنید.",
+  "gifLibrary.limit": "به سقف درخواست‌های KLIPY رسیدید. بعداً دوباره تلاش کنید.",
+  "gifLibrary.failed": "بارگیری کتابخانهٔ GIF ناموفق بود. دوباره تلاش کنید.",
+  "gifLibrary.empty": "نتیجه‌ای یافت نشد.",
+  "gifLibrary.previous": "قبلی",
+  "gifLibrary.next": "بعدی",
   "_": {
     "name": "فارسی"
   },

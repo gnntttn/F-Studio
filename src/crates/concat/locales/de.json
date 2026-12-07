@@ -1,4 +1,15 @@
 {
+  "gifLibrary.title": "GIF-Bibliothek",
+  "gifLibrary.connect": "KLIPY verbinden",
+  "gifLibrary.help": "Gib deinen KLIPY-API-Schlüssel ein, um GIFs und animierte Sticker zu durchsuchen. Der Schlüssel wird auf diesem Gerät gespeichert.",
+  "gifLibrary.removeKey": "Schlüssel entfernen",
+  "gifLibrary.saved": "Schlüssel gespeichert.",
+  "gifLibrary.badKey": "Prüfe deinen KLIPY-API-Schlüssel.",
+  "gifLibrary.limit": "KLIPY-Anfragelimit erreicht. Versuche es später erneut.",
+  "gifLibrary.failed": "Die GIF-Bibliothek konnte nicht geladen werden. Versuche es erneut.",
+  "gifLibrary.empty": "Keine Ergebnisse.",
+  "gifLibrary.previous": "Zurück",
+  "gifLibrary.next": "Weiter",
   "_": {
     "name": "Deutsch"
   },

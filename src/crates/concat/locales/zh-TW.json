@@ -1,4 +1,15 @@
 {
+  "gifLibrary.title": "GIF 素材庫",
+  "gifLibrary.connect": "連線至 KLIPY",
+  "gifLibrary.help": "輸入 KLIPY API 金鑰即可瀏覽 GIF 與動態貼圖。金鑰儲存在此裝置上。",
+  "gifLibrary.removeKey": "移除金鑰",
+  "gifLibrary.saved": "金鑰已儲存。",
+  "gifLibrary.badKey": "請檢查 KLIPY API 金鑰。",
+  "gifLibrary.limit": "已達 KLIPY 請求上限。請稍後再試。",
+  "gifLibrary.failed": "無法載入 GIF 素材庫。請再試一次。",
+  "gifLibrary.empty": "沒有結果。",
+  "gifLibrary.previous": "上一頁",
+  "gifLibrary.next": "下一頁",
   "_": {
     "name": "繁體中文"
   },

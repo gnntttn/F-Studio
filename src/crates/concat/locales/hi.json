@@ -1,4 +1,15 @@
 {
+  "gifLibrary.title": "GIF संग्रह",
+  "gifLibrary.connect": "KLIPY कनेक्ट करें",
+  "gifLibrary.help": "GIF और ऐनिमेटेड स्टिकर ब्राउज़ करने के लिए अपनी KLIPY API कुंजी डालें। कुंजी इस डिवाइस पर सहेजी जाती है।",
+  "gifLibrary.removeKey": "कुंजी हटाएँ",
+  "gifLibrary.saved": "कुंजी सहेजी गई।",
+  "gifLibrary.badKey": "अपनी KLIPY API कुंजी जाँचें।",
+  "gifLibrary.limit": "KLIPY अनुरोध सीमा पूरी हुई। बाद में फिर कोशिश करें।",
+  "gifLibrary.failed": "GIF संग्रह लोड नहीं हुआ। फिर कोशिश करें।",
+  "gifLibrary.empty": "कोई नतीजा नहीं।",
+  "gifLibrary.previous": "पिछला",
+  "gifLibrary.next": "अगला",
   "_": {
     "name": "हिन्दी"
   },

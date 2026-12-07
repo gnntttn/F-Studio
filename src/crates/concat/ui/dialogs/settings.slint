@@ -4,6 +4,7 @@
 import { AiRange } from "../timeline/model.slint";
 import { I18n } from "../i18n.slint";
 import { Theme } from "../theme/theme.slint";
+import { GifLibrary } from "../workspace/gif-library.slint";
 import { NumberField } from "../primitives/number-field.slint";
 import { Glyph, Icon } from "../icons.slint";
 import { Button, DialogSection, Field, Progress, Sheet } from "../primitives/modal.slint";
@@ -772,6 +773,7 @@ export component SettingsDialog inherits Sheet {
         {label: I18n.t("common.speech"), glyph: Glyph.music, page: 3},
         {label: I18n.t("settings.automation"), glyph: Glyph.lock, page: 4},
         {label: I18n.t("ai.title"), glyph: Glyph.sparkle, page: 8},
+        {label: I18n.t("gifLibrary.title"), glyph: Glyph.lock, page: 9},
         {label: I18n.t("settings.version"), glyph: Glyph.tag, page: 6},
         {label: I18n.t("settings.about"), glyph: Glyph.sparkle, page: 5},
     ];
@@ -1879,6 +1881,48 @@ export component SettingsDialog inherits Sheet {
                     for fact in root.system-facts: FactRow {
                         label: fact.label;
                         value: fact.value;
+                    }
+                }
+            }
+
+            if root.data.tab == 9: VerticalLayout {
+                page-content := DialogSection {
+                    property <string> klipy-draft;
+                    first: true;
+                    title: I18n.t("gifLibrary.title");
+
+                    Text {
+                        text: I18n.t("gifLibrary.help");
+                        color: Theme.fg-dim;
+                        wrap: word-wrap;
+                    }
+
+                    Field {
+                        placeholder: "KLIPY " + I18n.t("ai.key");
+                        value: page-content.klipy-draft;
+                        edited(text) => { page-content.klipy-draft = text; }
+                        technical: true;
+                        secret: true;
+                        max-length: 256;
+                    }
+
+                    HorizontalLayout {
+                        spacing: 8px;
+                        Button {
+                            label: I18n.t("studio.save");
+                            enabled: page-content.klipy-draft != "";
+                            clicked => { GifLibrary.save-key(page-content.klipy-draft); page-content.klipy-draft = ""; }
+                        }
+                        if GifLibrary.configured: Button {
+                            label: I18n.t("gifLibrary.removeKey");
+                            clicked => { GifLibrary.save-key(""); page-content.klipy-draft = ""; }
+                        }
+                    }
+
+                    if GifLibrary.feedback != "": Text {
+                        text: GifLibrary.feedback;
+                        color: Theme.fg-dim;
+                        wrap: word-wrap;
                     }
                 }
             }

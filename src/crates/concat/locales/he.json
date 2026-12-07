@@ -1,4 +1,15 @@
 {
+  "gifLibrary.title": "ספריית GIF",
+  "gifLibrary.connect": "חיבור ל־KLIPY",
+  "gifLibrary.help": "הזינו מפתח API של KLIPY כדי לעיין בקובצי GIF ובמדבקות מונפשות. המפתח נשמר במכשיר הזה.",
+  "gifLibrary.removeKey": "הסרת מפתח",
+  "gifLibrary.saved": "המפתח נשמר.",
+  "gifLibrary.badKey": "בדקו את מפתח ה־API של KLIPY.",
+  "gifLibrary.limit": "הגעתם למגבלת הבקשות של KLIPY. נסו שוב מאוחר יותר.",
+  "gifLibrary.failed": "טעינת ספריית GIF נכשלה. נסו שוב.",
+  "gifLibrary.empty": "אין תוצאות.",
+  "gifLibrary.previous": "הקודם",
+  "gifLibrary.next": "הבא",
   "_": {
     "name": "עברית"
   },

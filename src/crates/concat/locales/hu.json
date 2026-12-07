@@ -1,4 +1,15 @@
 {
+  "gifLibrary.title": "GIF-tár",
+  "gifLibrary.connect": "KLIPY csatlakoztatása",
+  "gifLibrary.help": "A GIF-ek és animált matricák böngészéséhez add meg a KLIPY API-kulcsodat. A kulcs ezen az eszközön tárolódik.",
+  "gifLibrary.removeKey": "Kulcs eltávolítása",
+  "gifLibrary.saved": "Kulcs mentve.",
+  "gifLibrary.badKey": "Ellenőrizd a KLIPY API-kulcsodat.",
+  "gifLibrary.limit": "Elérted a KLIPY lekérdezési korlátját. Próbáld újra később.",
+  "gifLibrary.failed": "A GIF-tár nem tölthető be. Próbáld újra.",
+  "gifLibrary.empty": "Nincs találat.",
+  "gifLibrary.previous": "Előző",
+  "gifLibrary.next": "Következő",
   "_": {
     "name": "Magyar"
   },

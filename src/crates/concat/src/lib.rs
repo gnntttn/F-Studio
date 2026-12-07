@@ -2496,6 +2496,10 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
         state.handle(Msg::Settings(SettingsMsg::Open));
         state.handle(Msg::Settings(SettingsMsg::PageChanged(8)));
     }));
+    Shell::with(|shell, app| {
+        let configured = shell.studio.borrow().prefs.klipy_key.is_some();
+        panes::gif_library::bind(&app, configured);
+    });
     editor.on_import_gif(import_gif);
     editor.on_add_selected_gif(on_window!(|state| {
         state.handle(Msg::Media(MediaMsg::AddSelectedGif));

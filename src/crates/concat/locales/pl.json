@@ -1,4 +1,15 @@
 {
+  "gifLibrary.title": "Biblioteka GIF-ów",
+  "gifLibrary.connect": "Połącz z KLIPY",
+  "gifLibrary.help": "Wpisz klucz API KLIPY, aby przeglądać GIF-y i animowane naklejki. Klucz jest zapisywany na tym urządzeniu.",
+  "gifLibrary.removeKey": "Usuń klucz",
+  "gifLibrary.saved": "Klucz zapisany.",
+  "gifLibrary.badKey": "Sprawdź klucz API KLIPY.",
+  "gifLibrary.limit": "Osiągnięto limit żądań KLIPY. Spróbuj ponownie później.",
+  "gifLibrary.failed": "Nie udało się wczytać biblioteki GIF-ów. Spróbuj ponownie.",
+  "gifLibrary.empty": "Brak wyników.",
+  "gifLibrary.previous": "Poprzednia",
+  "gifLibrary.next": "Następna",
   "_": {
     "name": "Polski"
   },

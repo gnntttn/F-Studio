@@ -1,4 +1,15 @@
 {
+  "gifLibrary.title": "Бібліотека GIF",
+  "gifLibrary.connect": "Підключити KLIPY",
+  "gifLibrary.help": "Введіть ключ API KLIPY, щоб переглядати GIF та анімовані наліпки. Ключ зберігається на цьому пристрої.",
+  "gifLibrary.removeKey": "Видалити ключ",
+  "gifLibrary.saved": "Ключ збережено.",
+  "gifLibrary.badKey": "Перевірте ключ API KLIPY.",
+  "gifLibrary.limit": "Досягнуто ліміту запитів KLIPY. Спробуйте пізніше.",
+  "gifLibrary.failed": "Не вдалося завантажити бібліотеку GIF. Спробуйте ще раз.",
+  "gifLibrary.empty": "Немає результатів.",
+  "gifLibrary.previous": "Назад",
+  "gifLibrary.next": "Далі",
   "_": {
     "name": "Українська"
   },

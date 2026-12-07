@@ -1,4 +1,15 @@
 {
+  "gifLibrary.title": "GIF kitabxanası",
+  "gifLibrary.connect": "KLIPY-yə qoşul",
+  "gifLibrary.help": "GIF və animasiyalı stikerlərə baxmaq üçün KLIPY API açarınızı daxil edin. Açar bu cihazda saxlanılır.",
+  "gifLibrary.removeKey": "Açarı sil",
+  "gifLibrary.saved": "Açar saxlanıldı.",
+  "gifLibrary.badKey": "KLIPY API açarınızı yoxlayın.",
+  "gifLibrary.limit": "KLIPY sorğu limiti bitdi. Sonra yenidən cəhd edin.",
+  "gifLibrary.failed": "GIF kitabxanası yüklənmədi. Yenidən cəhd edin.",
+  "gifLibrary.empty": "Nəticə yoxdur.",
+  "gifLibrary.previous": "Əvvəlki",
+  "gifLibrary.next": "Növbəti",
   "_": {
     "name": "Azərbaycanca"
   },
