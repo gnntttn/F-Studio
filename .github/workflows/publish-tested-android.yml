@@ -21,12 +21,15 @@ on:
       build_run:
         description: Successful Android workflow run ID
         required: true
+        type: string
       signed_commit:
         description: Full commit SHA containing the signed APK
         required: true
+        type: string
       signed_sha256:
         description: SHA-256 of the signed APK
         required: true
+        type: string
       publish_stable:
         description: Publish the draft after attaching the tested Android build
         required: false
