@@ -2,8 +2,12 @@
 
 //! The online catalogue in the editor's GIF pane.
 
-use std::{io::Cursor, rc::Rc};
+use std::{io::Cursor, path::PathBuf, rc::Rc};
 
+use concat_doc::{
+    commands::Command,
+    model::{LaneId, MediaId},
+};
 use concat_host::online_gifs::{self, Error};
 use slint::{ComponentHandle, Model, ModelRc, SharedPixelBuffer, VecModel};
 
@@ -85,6 +89,80 @@ pub(crate) fn bind(app: &App, configured: bool) {
             );
         })
     });
+    ui.on_add(|url, title| {
+        Shell::with(|shell, app| {
+            let ui = app.global::<GifLibrary>();
+            if ui.get_importing() {
+                return;
+            }
+            let studio = shell.studio.borrow();
+            let Some(session) = studio.session.as_ref() else {
+                return;
+            };
+            let Ok(id) = concat_server::mint_token() else {
+                ui.set_message(t("gifLibrary.failed").into());
+                return;
+            };
+            let file = PathBuf::from(session.path())
+                .join("media")
+                .join("klipy")
+                .join(format!("{id}.gif"));
+            let start = crate::doc_view::tick(f64::from(studio.playhead.max(0.0)));
+            let epoch = host::project_epoch();
+            let timeline = session.showing();
+            let title = title.to_string();
+            let url = url.to_string();
+            ui.set_message("".into());
+            ui.set_importing(true);
+            host::spawn_long(
+                move || online_gifs::download(&url, &file),
+                move |studio, app, _, result| {
+                    let ui = app.global::<GifLibrary>();
+                    ui.set_importing(false);
+                    if epoch != host::project_epoch()
+                        || studio
+                            .session
+                            .as_ref()
+                            .and_then(|session| session.showing())
+                            != timeline
+                    {
+                        if let Ok(summary) = result {
+                            let _ = std::fs::remove_file(summary.path);
+                        }
+                        return;
+                    }
+                    match result {
+                        Ok(summary) => {
+                            let mut media = summary.to_new_media();
+                            media.name = if title.is_empty() {
+                                "GIF".to_owned()
+                            } else {
+                                title
+                            };
+                            if let Some(id) = studio
+                                .apply(Command::AddMedia { media })
+                                .and_then(|id| id.typed::<MediaId>())
+                            {
+                                studio.close_source();
+                                if let Some(lane) = studio
+                                    .apply(Command::AddTrack { bottom: false })
+                                    .and_then(|lane| lane.typed::<LaneId>())
+                                {
+                                    studio.apply(Command::AddClip {
+                                        media: id,
+                                        lane,
+                                        start,
+                                        ripple: false,
+                                    });
+                                }
+                            }
+                        }
+                        Err(error) => ui.set_message(error_text(error).into()),
+                    }
+                },
+            );
+        })
+    });
 }
 
 fn error_text(error: Error) -> String {
@@ -128,6 +206,7 @@ fn browse(app: &App, studio: &Studio, query: String, stickers: bool, page: i32) 
                             .iter()
                             .map(|item| OnlineGif {
                                 title: item.title.as_str().into(),
+                                url: item.gif.as_str().into(),
                                 poster: Default::default(),
                             })
                             .collect::<Vec<_>>(),
@@ -141,9 +220,7 @@ fn browse(app: &App, studio: &Studio, query: String, stickers: bool, page: i32) 
                         ui.set_message(t("gifLibrary.empty").into());
                     }
                     for (index, item) in result.items.into_iter().enumerate() {
-                        if let Some(url) = item.poster {
-                            load_poster(generation, index, url);
-                        }
+                        load_poster(generation, index, item.poster, item.gif);
                     }
                 }
                 Err(error) => ui.set_message(error_text(error).into()),
@@ -152,17 +229,27 @@ fn browse(app: &App, studio: &Studio, query: String, stickers: bool, page: i32) 
     );
 }
 
-fn load_poster(generation: i32, index: usize, url: String) {
+fn decode_poster(url: &str) -> Option<image::RgbaImage> {
+    let bytes = online_gifs::poster(url)?;
+    let mut reader = image::ImageReader::new(Cursor::new(bytes))
+        .with_guessed_format()
+        .ok()?;
+    let mut limits = image::Limits::default();
+    limits.max_image_width = Some(1024);
+    limits.max_image_height = Some(1024);
+    limits.max_alloc = Some(16 * 1024 * 1024);
+    reader.limits(limits);
+    Some(reader.decode().ok()?.thumbnail(192, 144).into_rgba8())
+}
+
+fn load_poster(generation: i32, index: usize, poster: Option<String>, gif: String) {
     host::spawn_long(
         move || {
-            let bytes = online_gifs::poster(&url)?;
-            let mut reader =
-                image::ImageReader::with_format(Cursor::new(bytes), image::ImageFormat::Jpeg);
-            let mut limits = image::Limits::default();
-            limits.max_image_width = Some(1024);
-            limits.max_image_height = Some(1024);
-            reader.limits(limits);
-            Some(reader.decode().ok()?.into_rgba8())
+            poster.as_deref().and_then(decode_poster).or_else(|| {
+                (poster.as_deref() != Some(gif.as_str()))
+                    .then(|| decode_poster(&gif))
+                    .flatten()
+            })
         },
         move |_, app, _, pixels| {
             let ui = app.global::<GifLibrary>();

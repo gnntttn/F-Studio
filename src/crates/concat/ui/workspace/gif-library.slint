@@ -1,15 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 import { I18n } from "../i18n.slint";
-import { Theme } from "../primitives/primitives.slint";
+import { Theme, Glyph } from "../primitives/primitives.slint";
 import { Button, Field } from "../primitives/modal.slint";
 import { Select } from "../primitives/select.slint";
 
-export struct OnlineGif { title: string, poster: image }
+export struct OnlineGif { title: string, url: string, poster: image }
 
 export global GifLibrary {
     in-out property <bool> configured;
     in-out property <bool> busy;
+    in-out property <bool> importing;
     in-out property <int> generation;
     in-out property <int> page;
     in-out property <bool> more;
@@ -22,6 +23,7 @@ export global GifLibrary {
     callback save-key(string);
     callback open-settings();
     callback search(string, bool, int);
+    callback add(string, string);
 }
 
 export component GifBrowse inherits VerticalLayout {
@@ -64,17 +66,17 @@ export component GifBrowse inherits VerticalLayout {
             color: Theme.fg-dim;
         }
 
-        if GifLibrary.busy || GifLibrary.message != "": Text {
-            text: GifLibrary.busy ? I18n.t("phoneCommon.loading") : GifLibrary.message;
+        if GifLibrary.busy || GifLibrary.importing || GifLibrary.message != "": Text {
+            text: GifLibrary.busy || GifLibrary.importing ? I18n.t("phoneCommon.loading") : GifLibrary.message;
             color: Theme.fg-dim;
             wrap: word-wrap;
         }
 
         for item in GifLibrary.items: HorizontalLayout {
             spacing: 8px;
-            height: 48px;
+            height: 66px;
             Image {
-                width: 64px;
+                width: 84px;
                 source: item.poster;
                 image-fit: contain;
             }
@@ -84,6 +86,12 @@ export component GifBrowse inherits VerticalLayout {
                 overflow: elide;
                 vertical-alignment: center;
                 horizontal-stretch: 1;
+            }
+            Button {
+                glyph: Glyph.plus;
+                label: I18n.t("phoneTimeline.addMedia");
+                enabled: !GifLibrary.importing && !GifLibrary.busy;
+                clicked => { GifLibrary.add(item.url, item.title); }
             }
         }
 

@@ -3,17 +3,19 @@
 //! KLIPY's GIF and sticker catalogue. Only credentials and search parameters
 //! go to the API. Media URLs are fetched separately from KLIPY's CDN.
 
-use std::{io::Read, time::Duration};
+use std::{io::Read, path::Path, time::Duration};
 
 use serde_json::Value;
 
 use crate::net::{self, Cause};
 
-/// A catalogue entry with its display name and optional JPEG poster.
+/// A catalogue entry with its source and preview media.
 pub struct Item {
     /// Display name supplied by the catalogue.
     pub title: String,
-    /// Optional still preview on KLIPY's CDN.
+    /// Animated GIF on KLIPY’s CDN.
+    pub gif: String,
+    /// Optional preview on KLIPY's CDN.
     pub poster: Option<String>,
 }
 
@@ -122,12 +124,14 @@ fn parse(json: &Value) -> Result<Page, Error> {
         .iter()
         .filter_map(|row| {
             let file = &row["file"];
-            ["md", "hd", "sm", "xs"]
+            let gif = ["md", "hd", "sm", "xs"]
                 .into_iter()
                 .find_map(|size| file[size]["gif"]["url"].as_str().filter(|url| cdn(url)))?;
-            let poster = ["sm", "md", "xs"]
-                .into_iter()
-                .find_map(|size| file[size]["jpg"]["url"].as_str().filter(|url| cdn(url)));
+            let poster = ["xs", "sm", "md", "hd"].into_iter().find_map(|size| {
+                ["jpg", "png", "webp", "gif"]
+                    .into_iter()
+                    .find_map(|format| file[size][format]["url"].as_str().filter(|url| cdn(url)))
+            });
             Some(Item {
                 title: row["title"]
                     .as_str()
@@ -135,6 +139,7 @@ fn parse(json: &Value) -> Result<Page, Error> {
                     .chars()
                     .take(120)
                     .collect(),
+                gif: gif.to_owned(),
                 poster: poster.map(str::to_owned),
             })
         })
@@ -147,7 +152,28 @@ fn parse(json: &Value) -> Result<Page, Error> {
 
 /// Loads an optional thumbnail without credentials.
 pub fn poster(url: &str) -> Option<Vec<u8>> {
-    cdn(url).then(|| get(url, 512 * 1024).ok()).flatten()
+    cdn(url).then(|| get(url, 4 * 1024 * 1024).ok()).flatten()
+}
+
+/// Downloads a GIF to its project file, after checking the type and size.
+pub fn download(url: &str, file: &Path) -> Result<crate::media::MediaSummary, Error> {
+    if !cdn(url) {
+        return Err(Error::Unavailable);
+    }
+    let bytes = get(url, 20 * 1024 * 1024)?;
+    if !bytes.starts_with(b"GIF89a") && !bytes.starts_with(b"GIF87a") {
+        return Err(Error::Unavailable);
+    }
+    let parent = file.parent().ok_or(Error::Unavailable)?;
+    std::fs::create_dir_all(parent).map_err(|_| Error::Unavailable)?;
+    if std::fs::write(file, bytes).is_err() {
+        let _ = std::fs::remove_file(file);
+        return Err(Error::Unavailable);
+    }
+    crate::media::probe(&file.to_string_lossy()).map_err(|_| {
+        let _ = std::fs::remove_file(file);
+        Error::Unavailable
+    })
 }
 
 #[cfg(test)]
@@ -166,6 +192,10 @@ mod tests {
                             "jpg": {"url": "https://static.klipy.com/ii/wave.jpg"}
                         }
                     }},
+                    {"title": "Sticker", "file": {
+                        "sm": {"webp": {"url": "https://static.klipy.com/ii/sticker.webp"}},
+                        "md": {"gif": {"url": "https://static.klipy.com/ii/sticker.gif"}}
+                    }},
                     {"title": "Wrong host", "file": {"md": {
                         "gif": {"url": "https://static.klipy.com.example/ii/wave.gif"}
                     }}}
@@ -177,7 +207,11 @@ mod tests {
             panic!("valid KLIPY page")
         };
         assert!(page.more);
-        assert_eq!(page.items.len(), 1);
+        assert_eq!(page.items.len(), 2);
+        assert_eq!(
+            page.items[1].poster.as_deref(),
+            Some("https://static.klipy.com/ii/sticker.webp")
+        );
         assert_eq!(page.items[0].title, "Wave");
         assert_eq!(
             page.items[0].poster.as_deref(),
