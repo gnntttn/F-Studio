@@ -734,7 +734,7 @@ class EditorViewModel(application: Application, val path: String) : AndroidViewM
             if (it.moveToFirst()) name = it.getString(0) ?: name
         }
         // Each pick its own file: two picks of one name are two files.
-        val target = File(app.mediaDir, "${java.util.UUID.randomUUID()}-${name.replace('/', '_')}")
+        val target = File(app.mediaDir, "${System.currentTimeMillis()}-${name.replace('/', '_')}")
         try {
             val input = resolver.openInputStream(uri) ?: throw IOException("The provider would not open $uri")
             input.use { stream -> target.outputStream().use { stream.copyTo(it, 1 shl 20) } }
