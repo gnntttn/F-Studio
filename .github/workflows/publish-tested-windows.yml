@@ -7,11 +7,18 @@ on:
         description: Run ID of a successful Build Windows app run on main
         required: true
         type: string
-      await_android:
-        description: Stage a draft until the signed Android build is attached
+      android_run:
+        description: Optional tested Android run to include before publishing
         required: false
-        default: false
-        type: boolean
+        type: string
+      android_signed_commit:
+        description: Full commit SHA containing the signed APK
+        required: false
+        type: string
+      android_signed_sha256:
+        description: SHA-256 of the signed APK
+        required: false
+        type: string
 
 permissions:
   actions: read
@@ -25,7 +32,7 @@ jobs:
   publish:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 110
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -36,16 +43,34 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           BUILD_RUN: ${{ inputs.build_run }}
+          ANDROID_RUN: ${{ inputs.android_run }}
+          ANDROID_COMMIT: ${{ inputs.android_signed_commit }}
+          ANDROID_DIGEST: ${{ inputs.android_signed_sha256 }}
         run: |
           set -euo pipefail
           [[ "$BUILD_RUN" =~ ^[0-9]+$ ]]
-          info=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BUILD_RUN")
+          if [[ -n "$ANDROID_RUN" ]]; then
+            [[ "$ANDROID_RUN" =~ ^[0-9]+$ && "$ANDROID_COMMIT" =~ ^[0-9a-f]{40}$ && "$ANDROID_DIGEST" =~ ^[0-9a-f]{64}$ ]]
+            android=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ANDROID_RUN")
+            jq -e 'select(.conclusion == "success" and .head_branch == "main" and .path == ".github/workflows/mobile.yml")' <<< "$android" >/dev/null
+          fi
+          for attempt in $(seq 1 100); do
+            info=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BUILD_RUN")
+            jq -e 'select(.head_branch == "main" and .path == ".github/workflows/build-app.yml")' <<< "$info" >/dev/null
+            if jq -e '.status == "completed"' <<< "$info" >/dev/null; then
+              break
+            fi
+            sleep 45
+          done
           tested_sha=$(jq -er '
             select(.conclusion == "success"
               and .head_branch == "main"
               and .path == ".github/workflows/build-app.yml")
             | .head_sha | select(test("^[0-9a-f]{40}$"))
           ' <<< "$info")
+          if [[ -n "$ANDROID_RUN" ]]; then
+            jq -e --arg sha "$tested_sha" '.head_sha == $sha' <<< "$android" >/dev/null
+          fi
           git merge-base --is-ancestor "$tested_sha" HEAD
           git diff --exit-code "$tested_sha" HEAD -- src assets scripts/ci .github/workflows/build-app.yml
           version=$(sed -n 's/^version = "\(.*\)"/\1/p' src/Cargo.toml | head -1)
@@ -98,7 +123,7 @@ jobs:
           VERSION: ${{ steps.source.outputs.version }}
           TESTED_SHA: ${{ steps.source.outputs.tested_sha }}
           BUILD_RUN: ${{ inputs.build_run }}
-          AWAIT_ANDROID: ${{ inputs.await_android }}
+          ANDROID_RUN: ${{ inputs.android_run }}
         run: |
           set -euo pipefail
           tag="v$VERSION"
@@ -181,9 +206,20 @@ jobs:
           NOTES
           fi
           publish_flags=(--latest)
-          if [[ "$AWAIT_ANDROID" == "true" ]]; then
+          if [[ -n "$ANDROID_RUN" ]]; then
             publish_flags=(--draft)
           fi
           gh release create "$tag" bundles/* --repo "$GITHUB_REPOSITORY" \
-            --target "$GITHUB_SHA" --title "F Studio $VERSION" --notes-file "$RUNNER_TEMP/notes.md" "${publish_flags[@]}"
+            --target "$TESTED_SHA" --title "F Studio $VERSION" --notes-file "$RUNNER_TEMP/notes.md" "${publish_flags[@]}"
           gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json url,isDraft,isPrerelease,assets
+
+  android:
+    name: Attach Android and publish the complete release
+    needs: publish
+    if: inputs.android_run != ''
+    uses: ./.github/workflows/publish-tested-android.yml
+    with:
+      build_run: ${{ inputs.android_run }}
+      signed_commit: ${{ inputs.android_signed_commit }}
+      signed_sha256: ${{ inputs.android_signed_sha256 }}
+      publish_stable: true

@@ -16,6 +16,22 @@ on:
         required: false
         default: false
         type: boolean
+  workflow_call:
+    inputs:
+      build_run:
+        description: Successful Android workflow run ID
+        required: true
+      signed_commit:
+        description: Full commit SHA containing the signed APK
+        required: true
+      signed_sha256:
+        description: SHA-256 of the signed APK
+        required: true
+      publish_stable:
+        description: Publish the draft after attaching the tested Android build
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   actions: read
