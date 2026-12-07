@@ -219,6 +219,19 @@ jobs:
           - تظهر صور معاينة الملصقات بصيغ GIF وWebP وPNG وJPEG.
           NOTES
           fi
+          if [[ "$VERSION" == "0.2.21" ]]; then
+            cat >> "$RUNNER_TEMP/notes.md" <<'NOTES'
+
+          - On Windows, dragged clips now meet neighboring clips on the same lane before moving to a higher lane.
+          - Exports preserve more detail when a clip is enlarged, up to its source resolution.
+          - Improve text-field alignment and the captions layout on Windows.
+
+          ### الجديد
+
+          - تحسّن سحب المقاطع المتجاورة ومحاذاة النص وحقول الترجمة على ويندوز.
+          - تحسّنت جودة التصدير عند تكبير المقاطع حتى دقة الملف الأصلي.
+          NOTES
+          fi
           publish_flags=(--latest)
           if [[ -n "$ANDROID_RUN" ]]; then
             publish_flags=(--draft)
