@@ -114,6 +114,27 @@ impl EditorApi {
         call_with(&self.api, &request)
     }
 
+    /// Requests an image from Gemini without locking the project or retaining the key.
+    pub fn generate_image(
+        &self,
+        key: String,
+        model: String,
+        prompt: String,
+        ratio: String,
+    ) -> Result<Vec<u8>, crate::MobileError> {
+        concat_host::ai::generate_image(key.trim(), model.trim(), prompt.trim(), &ratio).map_err(
+            |error| {
+                use concat_host::ai::Error;
+                let reason = match error {
+                    Error::Status(code) => code.to_string(),
+                    Error::Network => "network".to_owned(),
+                    Error::Invalid | Error::Response => "image".to_owned(),
+                };
+                crate::MobileError::Failed { reason }
+            },
+        )
+    }
+
     /// The picture and sound of `project_path`, which must be open here
     /// (`project.open` or `project.create` first). One at a time is what a
     /// phone wants: each holds a GPU device and an audio stream.

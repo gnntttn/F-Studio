@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import uniffi.concat_mobile.ApiEvents
 import uniffi.concat_mobile.EditorApi
 import uniffi.concat_mobile.KeepAwake
+import uniffi.concat_mobile.MobileException
 import uniffi.concat_mobile.Preview
 import uniffi.concat_mobile.setKeepAwake
 
@@ -66,6 +67,14 @@ class NativeEngineBridge(context: Context) : EngineBridge {
     }
 
     override fun call(request: String): String = api.call(request)
+
+    override fun generateImage(key: String, model: String, prompt: String, ratio: String): ByteArray {
+        try {
+            return api.generateImage(key, model, prompt, ratio)
+        } catch (error: MobileException.Failed) {
+            throw ImageGenerationException(error.reason.toIntOrNull(), error.reason == "network")
+        }
+    }
 
     override fun preview(projectPath: String): PreviewBridge = NativePreview(api.preview(projectPath))
 }

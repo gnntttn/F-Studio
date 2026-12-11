@@ -702,15 +702,43 @@ class EditorViewModel(application: Application, val path: String) : AndroidViewM
             var view: ProjectView? = null
             for (uri in uris) {
                 val file = withContext(Dispatchers.IO) { copyIn(uri) }
-                val after = api.import(path, file.absolutePath)
-                val id = after.createdId ?: after.media.firstOrNull { it.path == file.absolutePath || File(it.path).name == file.name }?.id
-                    ?: continue
-                val lane = apply(Commands.addTrack(bottom = false))
-                val trackId = lane.createdId ?: lane.tracks.last().id
-                view = apply(Commands.addClip(id, trackId, _ui.value.position, ripple = false))
-                view.createdId?.let { created -> _ui.update { it.copy(selected = created) } }
+                view = placeOverlay(file, _ui.value.position)
             }
             view
+        }
+    }
+
+    suspend fun generateImage(key: String, model: String, prompt: String, ratio: String): ByteArray =
+        withContext(Dispatchers.IO) { api.engine.generateImage(key, model, prompt, ratio) }
+
+    fun placeGeneratedImage(bytes: ByteArray, extension: String) {
+        if (extension !in setOf("png", "jpg", "webp")) return
+        val timeline = _ui.value.view?.timelineId ?: return
+        val at = _ui.value.position
+        change(t(R.string.aiImage_image)) {
+            if (_ui.value.view?.timelineId != timeline) return@change null
+            val file = withContext(Dispatchers.IO) {
+                val target = File(app.mediaDir, "${t(R.string.aiImage_image)}-${java.util.UUID.randomUUID()}.$extension")
+                try {
+                    target.writeBytes(bytes)
+                    target
+                } catch (error: IOException) {
+                    target.delete()
+                    throw error
+                }
+            }
+            placeOverlay(file, at)
+        }
+    }
+
+    private suspend fun placeOverlay(file: File, at: Double): ProjectView {
+        val after = api.import(path, file.absolutePath)
+        val id = after.createdId ?: after.media.firstOrNull { it.path == file.absolutePath || File(it.path).name == file.name }?.id
+            ?: return after
+        val lane = apply(Commands.addTrack(bottom = false))
+        val trackId = lane.createdId ?: lane.tracks.last().id
+        return apply(Commands.addClip(id, trackId, at, ripple = false)).also { view ->
+            view.createdId?.let { created -> _ui.update { it.copy(selected = created) } }
         }
     }
 

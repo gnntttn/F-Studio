@@ -30,9 +30,16 @@ interface EngineBridge {
     /** One request, `{"method": ...}`, and its reply: `{"result": ...}` or `{"error": ...}`. */
     fun call(request: String): String
 
+    /** Requests one image from Gemini. Call off the main thread. */
+    fun generateImage(key: String, model: String, prompt: String, ratio: String): ByteArray =
+        throw ImageGenerationException()
+
     /** The picture and sound of an open project. */
     fun preview(projectPath: String): PreviewBridge
 }
+
+/** A provider failure with no prompt, key or response body. */
+class ImageGenerationException(val status: Int? = null, val network: Boolean = false) : RuntimeException()
 
 /** One project's picture and sound. */
 interface PreviewBridge {
