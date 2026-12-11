@@ -45,6 +45,8 @@ pub mod memory;
 pub mod models;
 pub mod net;
 pub mod online_gifs;
+pub mod account;
+pub mod packs;
 pub mod playback;
 pub mod preview;
 #[cfg(test)]
