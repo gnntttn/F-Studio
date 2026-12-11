@@ -1,4 +1,8 @@
 {
+  "aiImage.title": "Generate image",
+  "aiImage.prompt": "Describe the image you want",
+  "aiImage.image": "Generated image",
+  "aiImage.failed": "Could not generate or add the image. Check your model and key, then try again.",
   "gifLibrary.title": "GIF library",
   "gifLibrary.connect": "Connect KLIPY",
   "gifLibrary.help": "Enter your KLIPY API key to browse GIFs and animated stickers. The key is saved on this device.",

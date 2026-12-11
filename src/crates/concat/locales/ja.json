@@ -1,4 +1,8 @@
 {
+  "aiImage.title": "画像を生成",
+  "aiImage.prompt": "作りたい画像を説明してください",
+  "aiImage.image": "生成された画像",
+  "aiImage.failed": "画像を生成または追加できませんでした。モデルとキーを確認して再試行してください。",
   "gifLibrary.title": "GIFライブラリ",
   "gifLibrary.connect": "KLIPYに接続",
   "gifLibrary.help": "GIFやアニメーションステッカーを閲覧するには、KLIPYのAPIキーを入力してください。キーはこの端末に保存されます。",

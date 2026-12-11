@@ -1,4 +1,8 @@
 {
+  "aiImage.title": "ছবি তৈরি করুন",
+  "aiImage.prompt": "আপনি যে ছবি চান তার বর্ণনা দিন",
+  "aiImage.image": "তৈরি করা ছবি",
+  "aiImage.failed": "ছবি তৈরি বা যোগ করা যায়নি। মডেল ও কী পরীক্ষা করে আবার চেষ্টা করুন।",
   "gifLibrary.title": "GIF লাইব্রেরি",
   "gifLibrary.connect": "KLIPY সংযুক্ত করুন",
   "gifLibrary.help": "GIF ও অ্যানিমেটেড স্টিকার দেখতে আপনার KLIPY API কী দিন। কীটি এই ডিভাইসে সংরক্ষিত হবে।",

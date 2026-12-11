@@ -1,4 +1,8 @@
 {
+  "aiImage.title": "توليد صورة",
+  "aiImage.prompt": "صِف الصورة اللي بدك إياها",
+  "aiImage.image": "صورة مولّدة",
+  "aiImage.failed": "تعذّر توليد الصورة أو إضافتها. تحقّق من النموذج والمفتاح وجرّب مرة ثانية.",
   "gifLibrary.title": "مكتبة GIF",
   "gifLibrary.connect": "ربط KLIPY",
   "gifLibrary.help": "أدخل مفتاح KLIPY لتصفّح صور GIF والملصقات المتحركة. يُحفَظ المفتاح على هذا الجهاز.",

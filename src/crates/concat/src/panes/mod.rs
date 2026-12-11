@@ -15,6 +15,7 @@
 //! export sheet is the first, and the shape the rest follow.
 
 pub mod ai_edit;
+pub(crate) mod ai_image;
 pub mod captions;
 pub mod export;
 pub(crate) mod gif_library;

@@ -1,4 +1,8 @@
 {
+  "aiImage.title": "Kép létrehozása",
+  "aiImage.prompt": "Írd le, milyen képet szeretnél",
+  "aiImage.image": "Létrehozott kép",
+  "aiImage.failed": "A kép létrehozása vagy hozzáadása sikertelen. Ellenőrizd a modellt és a kulcsot, majd próbáld újra.",
   "gifLibrary.title": "GIF-tár",
   "gifLibrary.connect": "KLIPY csatlakoztatása",
   "gifLibrary.help": "A GIF-ek és animált matricák böngészéséhez add meg a KLIPY API-kulcsodat. A kulcs ezen az eszközön tárolódik.",

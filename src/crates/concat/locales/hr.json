@@ -1,4 +1,8 @@
 {
+  "aiImage.title": "Generiraj sliku",
+  "aiImage.prompt": "Opiši željenu sliku",
+  "aiImage.image": "Generirana slika",
+  "aiImage.failed": "Slika se nije mogla generirati ili dodati. Provjeri model i ključ pa pokušaj ponovno.",
   "gifLibrary.title": "Biblioteka GIF-ova",
   "gifLibrary.connect": "Poveži KLIPY",
   "gifLibrary.help": "Unesi KLIPY API ključ za pregled GIF-ova i animiranih naljepnica. Ključ se sprema na ovaj uređaj.",

@@ -1,4 +1,8 @@
 {
+  "aiImage.title": "تصویر بنائیں",
+  "aiImage.prompt": "اپنی مطلوبہ تصویر بیان کریں",
+  "aiImage.image": "بنائی گئی تصویر",
+  "aiImage.failed": "تصویر بنائی یا شامل نہیں کی جا سکی۔ ماڈل اور کلید چیک کر کے دوبارہ کوشش کریں۔",
   "gifLibrary.title": "GIF لائبریری",
   "gifLibrary.connect": "KLIPY منسلک کریں",
   "gifLibrary.help": "GIF اور متحرک اسٹیکرز دیکھنے کے لیے اپنی KLIPY API کلید درج کریں۔ کلید اسی ڈیوائس پر محفوظ ہوتی ہے۔",

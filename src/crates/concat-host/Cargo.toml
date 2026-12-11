@@ -63,6 +63,7 @@ serde = { version = "1", features = ["derive"] }
 toml = "1.1"
 schemars = { workspace = true, optional = true }
 serde_json.workspace = true
+base64 = "0.22"
 
 # Engine-owned audio playback: cpal talks to the output device, memmap2 keeps
 # decoded PCM disk-backed instead of resident.

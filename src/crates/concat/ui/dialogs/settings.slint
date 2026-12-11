@@ -1,3 +1,4 @@
+import { AiImagePage } from "ai-image.slint";
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 Jareer Abdullah and Concat contributors
 
@@ -774,6 +775,7 @@ export component SettingsDialog inherits Sheet {
         {label: I18n.t("settings.automation"), glyph: Glyph.lock, page: 4},
         {label: I18n.t("ai.title"), glyph: Glyph.sparkle, page: 8},
         {label: I18n.t("gifLibrary.title"), glyph: Glyph.lock, page: 9},
+        {label: I18n.t("aiImage.title"), glyph: Glyph.sparkle, page: 10},
         {label: I18n.t("settings.version"), glyph: Glyph.tag, page: 6},
         {label: I18n.t("settings.about"), glyph: Glyph.sparkle, page: 5},
     ];
@@ -804,6 +806,7 @@ export component SettingsDialog inherits Sheet {
     property <bool> token-copied;
     property <int> ai-provider;
     property <string> ai-key;
+    property <string> image-key;
     property <string> ai-model: "openrouter/free";
     property <string> ai-prompt;
     callback ai-request(int, string, string, string);
@@ -823,6 +826,7 @@ export component SettingsDialog inherits Sheet {
         if (!root.open) {
             root.token-shown = false;
             root.ai-key = "";
+            root.image-key = "";
         }
     }
 
@@ -1882,6 +1886,13 @@ export component SettingsDialog inherits Sheet {
                         label: fact.label;
                         value: fact.value;
                     }
+                }
+            }
+
+            if root.data.tab == 10: VerticalLayout {
+                AiImagePage {
+                    available: !root.on-start;
+                    api-key <=> root.image-key;
                 }
             }
 

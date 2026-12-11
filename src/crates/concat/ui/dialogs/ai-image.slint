@@ -1,0 +1,83 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import { I18n } from "../i18n.slint";
+import { Theme, Glyph } from "../primitives/primitives.slint";
+import { Button, DialogSection, Field } from "../primitives/modal.slint";
+import { Select } from "../primitives/select.slint";
+
+export global AiImage {
+    in-out property <bool> working;
+    in-out property <bool> ready;
+    in-out property <image> preview;
+    in-out property <string> message;
+    callback generate(string, string, string, int);
+    callback add();
+}
+
+export component AiImagePage inherits DialogSection {
+    in property <bool> available;
+    in-out property <string> api-key;
+    property <string> model: "gemini-2.5-flash-image";
+    property <string> prompt;
+    property <int> ratio: 0;
+    first: true;
+    title: I18n.t("aiImage.title");
+
+    Text {
+        text: "Google AI Studio / Gemini";
+        color: Theme.fg-dim;
+    }
+    if !root.available: Text {
+        text: I18n.t("ai.openProject");
+        color: Theme.fg-dim;
+        wrap: word-wrap;
+    }
+    if root.available: Field {
+        value: root.api-key;
+        placeholder: I18n.t("ai.key");
+        edited(text) => { root.api-key = text; }
+        technical: true;
+        secret: true;
+        max-length: 512;
+    }
+    if root.available: Field {
+        value: root.model;
+        placeholder: I18n.t("ai.model");
+        edited(text) => { root.model = text; }
+        technical: true;
+        max-length: 128;
+    }
+    if root.available: Field {
+        value: root.prompt;
+        placeholder: I18n.t("aiImage.prompt");
+        edited(text) => { root.prompt = text; }
+        max-length: 4000;
+    }
+    if root.available: Select {
+        options: ["1:1", "9:16", "16:9"];
+        current: root.ratio;
+        changed(index) => { root.ratio = index; }
+    }
+    if root.available: Button {
+        label: AiImage.working ? I18n.t("phoneCommon.loading") : I18n.t("aiImage.title");
+        glyph: Glyph.sparkle;
+        enabled: !AiImage.working && root.api-key != "" && root.prompt != "" && root.model != "";
+        clicked => { AiImage.generate(root.api-key, root.model, root.prompt, root.ratio); }
+    }
+    if root.available && AiImage.ready: Image {
+        source: AiImage.preview;
+        height: 224px;
+        image-fit: contain;
+    }
+    if root.available && AiImage.ready: Button {
+        label: I18n.t("phoneTimeline.addMedia");
+        glyph: Glyph.plus;
+        enabled: !AiImage.working;
+        clicked => { AiImage.add(); }
+    }
+    if root.available && AiImage.message != "": Text {
+        text: AiImage.message;
+        color: Theme.fg-dim;
+        wrap: word-wrap;
+    }
+}

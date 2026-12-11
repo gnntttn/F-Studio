@@ -1,4 +1,8 @@
 {
+  "aiImage.title": "Wygeneruj obraz",
+  "aiImage.prompt": "Opisz obraz, który chcesz uzyskać",
+  "aiImage.image": "Wygenerowany obraz",
+  "aiImage.failed": "Nie udało się wygenerować lub dodać obrazu. Sprawdź model i klucz, a potem spróbuj ponownie.",
   "gifLibrary.title": "Biblioteka GIF-ów",
   "gifLibrary.connect": "Połącz z KLIPY",
   "gifLibrary.help": "Wpisz klucz API KLIPY, aby przeglądać GIF-y i animowane naklejki. Klucz jest zapisywany na tym urządzeniu.",

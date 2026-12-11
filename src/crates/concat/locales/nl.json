@@ -1,4 +1,8 @@
 {
+  "aiImage.title": "Afbeelding genereren",
+  "aiImage.prompt": "Beschrijf de gewenste afbeelding",
+  "aiImage.image": "Gegenereerde afbeelding",
+  "aiImage.failed": "De afbeelding kon niet worden gemaakt of toegevoegd. Controleer het model en de sleutel en probeer opnieuw.",
   "gifLibrary.title": "GIF-bibliotheek",
   "gifLibrary.connect": "KLIPY verbinden",
   "gifLibrary.help": "Voer je KLIPY-API-sleutel in om GIF’s en geanimeerde stickers te bekijken. De sleutel wordt op dit apparaat opgeslagen.",

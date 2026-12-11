@@ -1,4 +1,8 @@
 {
+  "aiImage.title": "生成图片",
+  "aiImage.prompt": "描述你想要的图片",
+  "aiImage.image": "生成的图片",
+  "aiImage.failed": "无法生成或添加图片。请检查模型和密钥，然后重试。",
   "gifLibrary.title": "GIF 素材库",
   "gifLibrary.connect": "连接 KLIPY",
   "gifLibrary.help": "输入 KLIPY API 密钥即可浏览 GIF 和动态贴纸。密钥保存在此设备上。",

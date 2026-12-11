@@ -1,4 +1,8 @@
 {
+  "aiImage.title": "יצירת תמונה",
+  "aiImage.prompt": "תארו את התמונה הרצויה",
+  "aiImage.image": "תמונה שנוצרה",
+  "aiImage.failed": "לא ניתן ליצור או להוסיף את התמונה. בדקו את המודל והמפתח ונסו שוב.",
   "gifLibrary.title": "ספריית GIF",
   "gifLibrary.connect": "חיבור ל־KLIPY",
   "gifLibrary.help": "הזינו מפתח API של KLIPY כדי לעיין בקובצי GIF ובמדבקות מונפשות. המפתח נשמר במכשיר הזה.",

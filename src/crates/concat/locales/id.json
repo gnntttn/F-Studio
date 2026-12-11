@@ -1,4 +1,8 @@
 {
+  "aiImage.title": "Buat gambar",
+  "aiImage.prompt": "Jelaskan gambar yang Anda inginkan",
+  "aiImage.image": "Gambar yang dibuat",
+  "aiImage.failed": "Gambar tidak dapat dibuat atau ditambahkan. Periksa model dan kunci, lalu coba lagi.",
   "gifLibrary.title": "Pustaka GIF",
   "gifLibrary.connect": "Hubungkan KLIPY",
   "gifLibrary.help": "Masukkan kunci API KLIPY untuk menjelajahi GIF dan stiker animasi. Kunci disimpan di perangkat ini.",

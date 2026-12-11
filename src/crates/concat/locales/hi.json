@@ -1,4 +1,8 @@
 {
+  "aiImage.title": "चित्र बनाएँ",
+  "aiImage.prompt": "जिस चित्र की ज़रूरत है उसका वर्णन करें",
+  "aiImage.image": "बनाया गया चित्र",
+  "aiImage.failed": "चित्र बनाया या जोड़ा नहीं जा सका। मॉडल और कुंजी जाँचकर फिर कोशिश करें।",
   "gifLibrary.title": "GIF संग्रह",
   "gifLibrary.connect": "KLIPY कनेक्ट करें",
   "gifLibrary.help": "GIF और ऐनिमेटेड स्टिकर ब्राउज़ करने के लिए अपनी KLIPY API कुंजी डालें। कुंजी इस डिवाइस पर सहेजी जाती है।",
