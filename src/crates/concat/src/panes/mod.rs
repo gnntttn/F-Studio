@@ -26,6 +26,7 @@ pub mod project;
 pub mod relink;
 pub mod server_edit;
 pub mod settings;
+pub(crate) mod skills;
 pub mod sounds;
 pub mod speech;
 pub mod start;

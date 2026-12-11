@@ -1,0 +1,62 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+import { I18n } from "../i18n.slint";
+import { Theme, Glyph } from "../primitives/primitives.slint";
+import { Button, DialogSection } from "../primitives/modal.slint";
+import { Select } from "../primitives/select.slint";
+
+export struct SkillRow { id: string, name: string, summary: string }
+
+export global Skills {
+    in-out property <[SkillRow]> items;
+    in-out property <[string]> names;
+    in-out property <string> message;
+    in-out property <bool> busy;
+    callback install();
+    callback apply(string);
+}
+
+export component SkillsPage inherits DialogSection {
+    in property <bool> available;
+    property <int> selected;
+    property <int> index: Math.min(root.selected, Math.max(0, Skills.items.length - 1));
+    title: "Skills";
+    first: true;
+
+    Button {
+        label: I18n.t("lib.importMedia") + " · ZIP";
+        glyph: Glyph.import;
+        enabled: !Skills.busy;
+        clicked => { Skills.install(); }
+    }
+
+    if Skills.items.length > 0: Select {
+        options: Skills.names;
+        current: root.index;
+        changed(index) => { root.selected = index; }
+    }
+
+    if Skills.items.length > 0: Text {
+        text: Skills.items[root.index].summary;
+        color: Theme.fg;
+        wrap: word-wrap;
+    }
+
+    if root.available && Skills.items.length > 0: Button {
+        label: I18n.t("common.apply");
+        primary: true;
+        enabled: !Skills.busy;
+        clicked => { Skills.apply(Skills.items[root.index].id); }
+    }
+
+    if !root.available: Text {
+        text: I18n.t("sounds.openProjectFirst");
+        color: Theme.fg-dim;
+    }
+
+    if Skills.message != "": Text {
+        text: Skills.message;
+        color: Theme.fg-dim;
+        wrap: word-wrap;
+    }
+}

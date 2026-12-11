@@ -106,6 +106,21 @@ fn gif_error(error: concat_host::online_gifs::Error) -> crate::MobileError {
     }
 }
 
+/// A recipe offered in the phone's Skills library.
+#[derive(uniffi::Record)]
+pub struct SkillInfo {
+    /// Package identifier.
+    pub id: String,
+    /// Display name.
+    pub name: String,
+    /// Preview of editing steps.
+    pub summary: String,
+}
+
+fn skill_error(reason: String) -> crate::MobileError {
+    crate::MobileError::Failed { reason }
+}
+
 /// The editor's API, as the phone app holds it: one per process.
 #[derive(uniffi::Object)]
 pub struct EditorApi {
@@ -144,6 +159,55 @@ impl EditorApi {
     /// Blocking; call it off the main thread.
     pub fn call(&self, request: String) -> String {
         call_with(&self.api, &request)
+    }
+
+    /// Lists stock and installed recipes.
+    pub fn list_skills(&self) -> Vec<SkillInfo> {
+        let config = self.api.lock().unwrap().dirs().config.clone();
+        concat_host::skills::list(&config)
+            .into_iter()
+            .map(|skill| SkillInfo {
+                summary: skill.summary(),
+                id: skill.id,
+                name: skill.name,
+            })
+            .collect()
+    }
+
+    /// Imports a local ZIP recipe.
+    pub fn install_skill(&self, path: String) -> Result<(), crate::MobileError> {
+        let config = self.api.lock().unwrap().dirs().config.clone();
+        concat_host::skills::install(&config, std::path::Path::new(&path))
+            .map(|_| ())
+            .map_err(skill_error)
+    }
+
+    /// Applies a recipe as a single editor operation.
+    pub fn apply_skill(
+        &self,
+        path: String,
+        id: String,
+        seconds: f64,
+        selected: Option<String>,
+    ) -> Result<(), crate::MobileError> {
+        let mut api = self.api.lock().unwrap();
+        let skill = concat_host::skills::list(&api.dirs().config)
+            .into_iter()
+            .find(|skill| skill.id == id)
+            .ok_or_else(|| skill_error("Skill unavailable".into()))?;
+        let session = api
+            .open_session(&path)
+            .map_err(|error| skill_error(error.message))?;
+        let command = concat_host::skills::plan(
+            session,
+            &skill,
+            seconds,
+            selected.and_then(|id| id.parse().ok()),
+        )
+        .map_err(skill_error)?;
+        api.apply_doc(&path, command)
+            .map(|_| ())
+            .map_err(|error| skill_error(error.message))
     }
 
     /// Requests an image from Gemini without locking the project or retaining the key.

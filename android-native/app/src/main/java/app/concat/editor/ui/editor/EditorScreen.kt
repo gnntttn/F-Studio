@@ -109,7 +109,7 @@ import kotlinx.coroutines.delay
 private enum class Menu { Root, Audio, Text }
 
 /** A tool's options, open above the toolbar. */
-private enum class Panel { Speed, Volume, Opacity, Fade, Crop, Mask, Animation, TextNew, TextEdit, Effects, Filters, Transitions, Aspect, Background, Captions, Speech, Voiceover, Stickers, Cover, AiImage, GifLibrary }
+private enum class Panel { Speed, Volume, Opacity, Fade, Crop, Mask, Animation, TextNew, TextEdit, Effects, Filters, Transitions, Aspect, Background, Captions, Speech, Voiceover, Stickers, Cover, AiImage, GifLibrary, Skills }
 
 /** The panels that belong to the selected clip, closed when it is let go. */
 private val CLIP_PANELS = setOf(Panel.Speed, Panel.Volume, Panel.Opacity, Panel.Fade, Panel.Crop, Panel.Mask, Panel.Animation, Panel.TextEdit, Panel.Effects, Panel.Filters)
@@ -392,6 +392,7 @@ fun EditorScreen(path: String, session: Int, onClosed: () -> Unit, startTool: St
                                     onClose = close,
                                 )
                                 Panel.GifLibrary -> GifLibraryPanel(model, close)
+                                Panel.Skills -> SkillsPanel(model, close)
                                 Panel.AiImage -> AiImagePanel(model, close)
                                 Panel.Stickers -> StickersPanel(ui.stickers, { card -> model.addSticker(card, stickerName(application, card)) }, close)
                                 Panel.Captions -> CaptionsSheet(captions, model, preferClip = selected?.id, onDismiss = close)
@@ -630,6 +631,7 @@ private fun toolsFor(selected: Clip?, menu: Menu, mainTrackId: String?, panel: P
                 Tool(ConcatIcons.Music, stringResource(R.string.common_audio)) { a.setMenu(Menu.Audio) },
                 Tool(ConcatIcons.TextMark, stringResource(R.string.common_text)) { a.setMenu(Menu.Text) },
                 Tool(ConcatIcons.Sticker, stringResource(R.string.mediaPane_stickers), active = panel == Panel.Stickers, onClick = open(Panel.Stickers)),
+                Tool(ConcatIcons.Image, "Skills", active = panel == Panel.Skills, onClick = open(Panel.Skills)),
                 Tool(ConcatIcons.Image, stringResource(R.string.gifLibrary_title), active = panel == Panel.GifLibrary, onClick = open(Panel.GifLibrary)),
                 Tool(ConcatIcons.Sparkle, stringResource(R.string.aiImage_title), active = panel == Panel.AiImage, onClick = open(Panel.AiImage)),
                 Tool(ConcatIcons.Image, stringResource(R.string.phoneEditor_overlay), onClick = a.addOverlay),

@@ -41,9 +41,15 @@ interface EngineBridge {
 
     fun downloadGif(url: String): ByteArray = throw GifLibraryException()
 
+    fun listSkills(): List<SkillInfo> = emptyList()
+    fun installSkill(path: String): Unit = error("Skills unavailable")
+    fun applySkill(path: String, id: String, seconds: Double, selected: String?): Unit = error("Skills unavailable")
+
     /** The picture and sound of an open project. */
     fun preview(projectPath: String): PreviewBridge
 }
+
+data class SkillInfo(val id: String, val name: String, val summary: String)
 
 data class OnlineGif(val title: String, val url: String, val poster: String?)
 data class GifPage(val items: List<OnlineGif>, val more: Boolean)

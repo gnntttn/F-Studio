@@ -76,6 +76,16 @@ class NativeEngineBridge(context: Context) : EngineBridge {
         }
     }
 
+    override fun listSkills() = api.listSkills().map { SkillInfo(it.id, it.name, it.summary) }
+
+    override fun installSkill(path: String) {
+        api.installSkill(path)
+    }
+
+    override fun applySkill(path: String, id: String, seconds: Double, selected: String?) {
+        api.applySkill(path, id, seconds, selected)
+    }
+
     override fun browseGifs(key: String, customer: String, locale: String, query: String, stickers: Boolean, page: Int): GifPage {
         try {
             val result = api.browseGifs(key, customer, locale, query, stickers, page)

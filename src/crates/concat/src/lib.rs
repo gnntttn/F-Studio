@@ -2496,6 +2496,7 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
         let configured = shell.studio.borrow().prefs.klipy_key.is_some();
         panes::gif_library::bind(&app, configured);
         panes::ai_image::bind(&app);
+        panes::skills::bind(&app, &shell.studio.borrow().host.dirs.config);
     });
     editor.on_import_gif(import_gif);
     editor.on_add_selected_gif(on_window!(|state| {

@@ -1,3 +1,4 @@
+import { SkillsPage } from "skills.slint";
 import { AiImagePage } from "ai-image.slint";
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 Jareer Abdullah and Concat contributors
@@ -776,6 +777,7 @@ export component SettingsDialog inherits Sheet {
         {label: I18n.t("paneSwitcher.timeline"), glyph: Glyph.sparkle, page: 8},
         {label: I18n.t("gifLibrary.title"), glyph: Glyph.lock, page: 9},
         {label: I18n.t("aiImage.title"), glyph: Glyph.sparkle, page: 10},
+        {label: "Skills", glyph: Glyph.sparkle, page: 11},
         {label: I18n.t("settings.version"), glyph: Glyph.tag, page: 6},
         {label: I18n.t("settings.about"), glyph: Glyph.sparkle, page: 5},
     ];
@@ -1881,6 +1883,10 @@ export component SettingsDialog inherits Sheet {
                         value: fact.value;
                     }
                 }
+            }
+
+            if root.data.tab == 11: VerticalLayout {
+                SkillsPage { available: !root.on-start; }
             }
 
             if root.data.tab == 10: VerticalLayout {

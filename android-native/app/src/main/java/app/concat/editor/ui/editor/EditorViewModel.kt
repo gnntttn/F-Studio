@@ -718,6 +718,39 @@ class EditorViewModel(application: Application, val path: String) : AndroidViewM
         addOnlineOverlay(extension, label) { bytes }
     }
 
+    suspend fun listSkills() = withContext(Dispatchers.IO) { api.engine.listSkills() }
+
+    suspend fun installSkill(uri: Uri) = withContext(Dispatchers.IO) {
+        val application = getApplication<Application>()
+        val temp = File.createTempFile("skill-", ".zip", application.cacheDir)
+        try {
+            val stream = application.contentResolver.openInputStream(uri) ?: throw IOException()
+            stream.use { input ->
+                temp.outputStream().use { output ->
+                    val buffer = ByteArray(8192)
+                    var total = 0
+                    while (true) {
+                        val count = input.read(buffer)
+                        if (count < 0) break
+                        total += count
+                        if (total > 1024 * 1024) throw IOException()
+                        output.write(buffer, 0, count)
+                    }
+                }
+            }
+            api.engine.installSkill(temp.absolutePath)
+            api.engine.listSkills()
+        } finally {
+            temp.delete()
+        }
+    }
+
+    fun applySkill(id: String) = change("Skills") {
+        val current = _ui.value
+        withContext(Dispatchers.IO) { api.engine.applySkill(path, id, current.position, current.selected) }
+        api.get(path)
+    }
+
     suspend fun browseGifs(key: String, customer: String, locale: String, query: String, stickers: Boolean, page: Int) =
         withContext(Dispatchers.IO) { api.engine.browseGifs(key, customer, locale, query, stickers, page) }
 
