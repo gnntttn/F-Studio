@@ -232,6 +232,20 @@ jobs:
           - تحسّنت جودة التصدير عند تكبير المقاطع حتى دقة الملف الأصلي.
           NOTES
           fi
+          if [[ "$VERSION" == "0.2.22" ]]; then
+            cat >> "$RUNNER_TEMP/notes.md" <<'NOTES'
+
+          - Copy and paste clip settings, trim multiple clips together, and undo a drag in one step on Windows.
+          - Generate captions for all clips with sound in one pass on Windows.
+          - Improve Windows microphone detection and export bitrate control, and align Android's file-size estimate with the encoder bitrate.
+          - Preserve 10-bit SDR detail when the export encoder supports it.
+
+          ### الجديد
+
+          - نسخ ولصق إعدادات المقاطع، وتقليم عدة مقاطع معًا، وتوليد الترجمة دفعة واحدة على ويندوز.
+          - تحسينات للميكروفون والتصدير على ويندوز وتقدير حجم التصدير على أندرويد.
+          NOTES
+          fi
           publish_flags=(--latest)
           if [[ -n "$ANDROID_RUN" ]]; then
             publish_flags=(--draft)
