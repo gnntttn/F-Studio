@@ -32,7 +32,13 @@ internal fun SkillsPanel(model: EditorViewModel, onClose: () -> Unit) {
     val fallback = stringResource(R.string.phoneEditor_didNotWork, "Skills")
     val scope = rememberCoroutineScope()
     LaunchedEffect(model) {
-        skills = model.listSkills()
+        try {
+            skills = model.listSkills()
+        } catch (failure: CancellationException) {
+            throw failure
+        } catch (failure: Exception) {
+            error = failure.message ?: fallback
+        }
     }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null && !importing) scope.launch {
@@ -57,7 +63,7 @@ internal fun SkillsPanel(model: EditorViewModel, onClose: () -> Unit) {
             modifier = Modifier.fillMaxWidth(),
             enabled = !importing,
             onClick = { picker.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream")) },
-        ) { Text("＋ ZIP") }
+        ) { Text(stringResource(R.string.lib_importMedia) + " · ZIP") }
         error?.let { Text(it) }
         for (skill in skills) {
             OutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = { selected = skill.id }) {
@@ -71,7 +77,7 @@ internal fun SkillsPanel(model: EditorViewModel, onClose: () -> Unit) {
                         model.applySkill(skill.id)
                         onClose()
                     },
-                ) { Text("✓") }
+                ) { Text(stringResource(R.string.common_apply)) }
             }
         }
     }
