@@ -76,6 +76,25 @@ class NativeEngineBridge(context: Context) : EngineBridge {
         }
     }
 
+    override fun browseGifs(key: String, customer: String, locale: String, query: String, stickers: Boolean, page: Int): GifPage {
+        try {
+            val result = api.browseGifs(key, customer, locale, query, stickers, page)
+            return GifPage(result.items.map { OnlineGif(it.title, it.url, it.poster) }, result.more)
+        } catch (error: MobileException.Failed) {
+            throw GifLibraryException(error.reason)
+        }
+    }
+
+    override fun gifPoster(url: String): ByteArray? = api.gifPoster(url)
+
+    override fun downloadGif(url: String): ByteArray {
+        try {
+            return api.downloadGif(url)
+        } catch (error: MobileException.Failed) {
+            throw GifLibraryException(error.reason)
+        }
+    }
+
     override fun preview(projectPath: String): PreviewBridge = NativePreview(api.preview(projectPath))
 }
 

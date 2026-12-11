@@ -38,7 +38,6 @@ use crate::ui::{ModelData, SettingsData, ShortcutData};
 /// Everything that can happen to the settings sheet.
 #[derive(Clone, Debug)]
 pub enum SettingsMsg {
-    AiRequest(super::ai_edit::Request),
     AiReply(super::ai_edit::Reply),
     AiApply,
     AiToggle(i32),
@@ -326,7 +325,6 @@ impl SettingsPane {
     /// this runs the studio's copy of the pane is a blank it must not read.
     pub fn update(&mut self, msg: SettingsMsg, studio: &mut Studio) {
         match msg {
-            SettingsMsg::AiRequest(request) => self.assistant.request(studio, request),
             SettingsMsg::AiReply(reply) => self.assistant.reply(studio, reply),
             SettingsMsg::AiToggle(index) => self.assistant.toggle(index),
             SettingsMsg::AiSilence(ripple) => self.assistant.analyze_silence(studio, ripple),

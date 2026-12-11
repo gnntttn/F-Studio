@@ -155,8 +155,8 @@ pub fn poster(url: &str) -> Option<Vec<u8>> {
     cdn(url).then(|| get(url, 4 * 1024 * 1024).ok()).flatten()
 }
 
-/// Downloads a GIF to its project file, after checking the type and size.
-pub fn download(url: &str, file: &Path) -> Result<crate::media::MediaSummary, Error> {
+/// Downloads a GIF after checking its source, type and size.
+pub fn gif_bytes(url: &str) -> Result<Vec<u8>, Error> {
     if !cdn(url) {
         return Err(Error::Unavailable);
     }
@@ -164,6 +164,12 @@ pub fn download(url: &str, file: &Path) -> Result<crate::media::MediaSummary, Er
     if !bytes.starts_with(b"GIF89a") && !bytes.starts_with(b"GIF87a") {
         return Err(Error::Unavailable);
     }
+    Ok(bytes)
+}
+
+/// Downloads and probes a GIF as a project asset.
+pub fn download(url: &str, file: &Path) -> Result<crate::media::MediaSummary, Error> {
+    let bytes = gif_bytes(url)?;
     let parent = file.parent().ok_or(Error::Unavailable)?;
     std::fs::create_dir_all(parent).map_err(|_| Error::Unavailable)?;
     if std::fs::write(file, bytes).is_err() {

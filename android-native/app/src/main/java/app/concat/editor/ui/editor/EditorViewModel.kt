@@ -4,6 +4,7 @@
 package app.concat.editor.ui.editor
 
 import android.app.Application
+import app.concat.editor.engine.GifLibraryException
 import androidx.annotation.StringRes
 import app.concat.editor.R
 import android.graphics.Bitmap
@@ -713,17 +714,35 @@ class EditorViewModel(application: Application, val path: String) : AndroidViewM
 
     fun placeGeneratedImage(bytes: ByteArray, extension: String) {
         if (extension !in setOf("png", "jpg", "webp")) return
+        val label = t(R.string.aiImage_image)
+        addOnlineOverlay(extension, label) { bytes }
+    }
+
+    suspend fun browseGifs(key: String, customer: String, locale: String, query: String, stickers: Boolean, page: Int) =
+        withContext(Dispatchers.IO) { api.engine.browseGifs(key, customer, locale, query, stickers, page) }
+
+    suspend fun gifPoster(url: String): ByteArray? =
+        withContext(Dispatchers.IO) { api.engine.gifPoster(url) }
+
+    fun placeLibraryGif(url: String, title: String) =
+        addOnlineOverlay("gif", title.ifBlank { "GIF" }) { api.engine.downloadGif(url) }
+
+    private fun addOnlineOverlay(extension: String, label: String, load: () -> ByteArray) {
         val timeline = _ui.value.view?.timelineId ?: return
         val at = _ui.value.position
-        change(t(R.string.aiImage_image)) {
+        change(label) {
             if (_ui.value.view?.timelineId != timeline) return@change null
             val file = withContext(Dispatchers.IO) {
-                val target = File(app.mediaDir, "${t(R.string.aiImage_image)}-${java.util.UUID.randomUUID()}.$extension")
+                val name = label.take(40).replace('/', '_').replace('\\', '_')
+                val target = File(app.mediaDir, "${name}-${java.util.UUID.randomUUID()}.$extension")
                 try {
-                    target.writeBytes(bytes)
+                    target.writeBytes(load())
                     target
-                } catch (error: IOException) {
+                } catch (error: Exception) {
                     target.delete()
+                    if (error is GifLibraryException) {
+                        throw IOException(t(R.string.gifLibrary_failed))
+                    }
                     throw error
                 }
             }

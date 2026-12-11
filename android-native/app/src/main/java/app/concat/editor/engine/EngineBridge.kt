@@ -34,9 +34,20 @@ interface EngineBridge {
     fun generateImage(key: String, model: String, prompt: String, ratio: String): ByteArray =
         throw ImageGenerationException()
 
+    fun browseGifs(key: String, customer: String, locale: String, query: String, stickers: Boolean, page: Int): GifPage =
+        throw GifLibraryException()
+
+    fun gifPoster(url: String): ByteArray? = null
+
+    fun downloadGif(url: String): ByteArray = throw GifLibraryException()
+
     /** The picture and sound of an open project. */
     fun preview(projectPath: String): PreviewBridge
 }
+
+data class OnlineGif(val title: String, val url: String, val poster: String?)
+data class GifPage(val items: List<OnlineGif>, val more: Boolean)
+class GifLibraryException(val reason: String = "") : RuntimeException()
 
 /** A provider failure with no prompt, key or response body. */
 class ImageGenerationException(val status: Int? = null, val network: Boolean = false) : RuntimeException()

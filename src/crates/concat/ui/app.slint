@@ -402,7 +402,6 @@ export component App inherits Window {
     callback export-again();
 
     callback settings-closed();
-    callback settings-ai-request(int, string, string, string);
     callback settings-ai-apply();
     callback settings-ai-toggle(int);
     callback settings-ai-silence(bool);
@@ -987,7 +986,6 @@ export component App inherits Window {
         // where the keymap listens and what the bindings above live on.
         focus-keys => { keys.focus(); }
         closed => { root.settings-closed(); }
-        ai-request(provider, model, key, prompt) => { root.settings-ai-request(provider, model, key, prompt); }
         ai-apply => { root.settings-ai-apply(); }
         ai-toggle(index) => { root.settings-ai-toggle(index); }
         ai-silence(ripple) => { root.settings-ai-silence(ripple); }

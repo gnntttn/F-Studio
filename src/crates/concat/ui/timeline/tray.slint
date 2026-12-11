@@ -344,9 +344,9 @@ export component TimelineTray inherits Rectangle {
 
         if root.shows(3): TrayButton {
             glyph: Glyph.sparkle;
-            label: I18n.t("ai.title");
+            label: I18n.t("paneSwitcher.timeline");
             icon-size: 16px;
-            clicked => { Editor.open-ai-editing(); }
+            clicked => { Editor.open-timeline-tools(); }
         }
 
         if root.shows(3): Divider { }

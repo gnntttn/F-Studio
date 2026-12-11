@@ -6,29 +6,16 @@ use std::num::NonZeroU32;
 use concat_doc::commands::{self, CaptionEdit, ClipMove, Command, Edge, ItemPatch, MIN_LEN};
 use concat_doc::document::{Document, Origin};
 use concat_doc::model::{ItemId, LaneId, MediaId, Model, Title};
-use concat_host::ai::{self, Error, Provider};
+use concat_host::ai::Error;
 use serde::Deserialize;
-use serde_json::{Value, json};
+#[cfg(test)]
+use serde_json::json;
 
 use crate::doc_view as view;
 use crate::host::spawn_long;
 use crate::i18n::{t, tf};
 use crate::panes::{Msg, settings::SettingsMsg};
 use crate::studio::Studio;
-
-#[derive(Clone)]
-pub struct Request {
-    pub provider: i32,
-    pub model: String,
-    pub key: String,
-    pub prompt: String,
-}
-
-impl std::fmt::Debug for Request {
-    fn fmt(&self, out: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        out.write_str("AI edit request")
-    }
-}
 
 #[derive(Clone)]
 pub struct Reply {
@@ -152,9 +139,7 @@ pub struct Assistant {
 enum State {
     #[default]
     Idle,
-    Invalid,
     NeedsClip,
-    NeedsGif,
     Rejected,
     Error(Error),
     Stale,
@@ -244,119 +229,17 @@ impl Assistant {
         }
         match &self.state {
             State::Idle => String::new(),
-            State::Invalid | State::Error(Error::Invalid) => t("ai.invalid"),
+            State::Error(Error::Invalid) => t("ai.invalid"),
             State::Error(Error::Response) => t("ai.invalidPlan"),
             State::Error(Error::Network) => t("ai.network"),
             State::Error(Error::Status(code)) => tf("ai.providerError", &[code]),
             State::NeedsClip => t("ai.selectClip"),
-            State::NeedsGif => t("ai.selectGif"),
             State::Rejected => t("ai.rejected"),
             State::Stale => t("ai.stale"),
             State::Empty => t("ai.noEdits"),
             State::Applied => t("ai.applied"),
             State::Preview { .. } => String::new(),
         }
-    }
-
-    pub fn request(&mut self, studio: &mut Studio, request: Request) {
-        if self.busy {
-            return;
-        }
-        let provider = match request.provider {
-            0 => Provider::OpenRouter,
-            1 => Provider::OpenAi,
-            2 => Provider::Gemini,
-            3 => Provider::Claude,
-            _ => return,
-        };
-        let prompt = request.prompt.trim();
-        if studio.session.is_none() || prompt.is_empty() || prompt.len() > 8000 {
-            self.state = State::Invalid;
-            return;
-        }
-        studio.flush_commit();
-        let snapshot = studio.document_snapshot();
-        let Some(sequence) = view::sequence(&snapshot) else {
-            self.state = State::Invalid;
-            return;
-        };
-        let mut items = view::items(&snapshot);
-        items.sort_by_key(|(_, item)| {
-            (item.start, std::cmp::Reverse(studio.row_of_lane(item.lane)))
-        });
-        if items.len() > 500 {
-            self.state = State::Invalid;
-            return;
-        }
-        let mut clips = Vec::with_capacity(items.len());
-        let timeline: Vec<Value> = items.iter().enumerate().map(|(index, (id, item))| {
-            clips.push(*id);
-            let caption = view::lane(&snapshot, item.lane)
-                .filter(|lane| lane.captions.is_some())
-                .and_then(|_| view::title(item));
-            json!({
-                "clip": index + 1,
-                "lane": studio.row_of_lane(item.lane) + 1,
-                "kind": format!("{:?}", view::kind(&snapshot, item)),
-                "start": view::secs(item.start),
-                "end": view::secs(view::end(item)),
-                "locked": studio.lane_locked(item.lane),
-                "selected": studio.selection.iter().any(|selected| selected == &id.to_string()),
-                "caption": caption.map(|title| title.content.chars().take(500).collect::<String>()),
-            })
-        }).collect();
-
-        let gifs = gif_ids(&snapshot);
-        let gif_assets: Vec<_> = gifs
-            .iter()
-            .enumerate()
-            .map(|(index, id)| {
-                json!({"asset": index + 1, "seconds": view::media(&snapshot, *id)
-                .and_then(|media| media.length).map(view::len_secs)})
-            })
-            .collect();
-
-        if let Some(edit) = explicit_gif(prompt, gifs.len()) {
-            self.reply(
-                studio,
-                Reply {
-                    snapshot,
-                    clips,
-                    gifs,
-                    plan: Ok(Plan { edits: vec![edit] }),
-                },
-            );
-            return;
-        }
-
-        if gifs.len() > 1
-            && ["أضفها عند", "اضفها عند", "حطها عند", "add it at"]
-                .iter()
-                .any(|prefix| prompt.to_lowercase().starts_with(prefix))
-        {
-            self.state = State::NeedsGif;
-            return;
-        }
-
-        let input = json!({
-            "request":prompt, "width":sequence.frame.width.get(), "height":sequence.frame.height.get(),
-            "playhead":studio.playhead, "timeline":timeline, "gif_assets":gif_assets
-        });
-        self.state = State::Idle;
-        self.busy = true;
-        spawn_long(
-            move || {
-                let plan = ai::propose(provider, &request.model, &request.key, &input)
-                    .and_then(|value| serde_json::from_value(value).map_err(|_| Error::Response));
-                Reply {
-                    snapshot,
-                    clips,
-                    gifs,
-                    plan,
-                }
-            },
-            |studio, _, _, reply| studio.handle(Msg::Settings(SettingsMsg::AiReply(reply))),
-        );
     }
 
     pub fn preview_gif(&mut self, studio: &mut Studio, index: i32, repeat: i32) {
@@ -988,58 +871,6 @@ fn one_repeat() -> u8 {
     1
 }
 
-fn explicit_gif(prompt: &str, assets: usize) -> Option<Edit> {
-    let lowercase = prompt.to_lowercase();
-    let lowercase: String = lowercase
-        .chars()
-        .map(|ch| match ch {
-            '٠'..='٩' => char::from(b'0' + (ch as u32 - '٠' as u32) as u8),
-            '۰'..='۹' => char::from(b'0' + (ch as u32 - '۰' as u32) as u8),
-            _ => ch,
-        })
-        .collect();
-    if assets == 1
-        && let Some(time) = lowercase
-            .strip_prefix("أضفها عند")
-            .or_else(|| lowercase.strip_prefix("اضفها عند"))
-            .or_else(|| lowercase.strip_prefix("حطها عند"))
-        && let Ok(at) = time
-            .trim()
-            .strip_prefix("الثانية ")
-            .unwrap_or(time.trim())
-            .trim_end_matches(['.', '،', '。'])
-            .parse()
-        && valid_time(at)
-    {
-        return Some(Edit::Gif {
-            asset: 1,
-            at,
-            repeat: 1,
-        });
-    }
-    let rest = lowercase
-        .strip_prefix("أضف gif ")
-        .or_else(|| lowercase.strip_prefix("اضف gif "))
-        .or_else(|| lowercase.strip_prefix("حط gif "))
-        .or_else(|| lowercase.strip_prefix("add gif "))?;
-    let (asset, time) = rest
-        .split_once(" عند الثانية ")
-        .or_else(|| rest.split_once(" عند "))
-        .or_else(|| rest.split_once(" at "))?;
-    let asset: usize = asset.trim().parse().ok()?;
-    let at = time
-        .trim()
-        .trim_end_matches(['.', '،', '。'])
-        .trim_end_matches(" seconds")
-        .parse()
-        .ok()?;
-    ((1..=assets).contains(&asset) && valid_time(at)).then_some(Edit::Gif {
-        asset,
-        at,
-        repeat: 1,
-    })
-}
-
 fn valid_time(time: f64) -> bool {
     (0.0..=86_400.0).contains(&time)
 }
@@ -1245,21 +1076,6 @@ mod tests {
                 .iter()
                 .any(|(_, item)| view::media_id(item) == Some(gif))
         );
-    }
-
-    #[test]
-    fn places_one_gif_from_arabic_without_a_provider() {
-        assert!(matches!(
-            explicit_gif("اضفها عند٤", 1),
-            Some(Edit::Gif {
-                asset: 1,
-                at: 4.0,
-                repeat: 1
-            })
-        ));
-        assert!(explicit_gif("اضفها عند٤", 2).is_none());
-        assert!(explicit_gif("أضف GIF 2 عند الثانية ٥", 2).is_some());
-        assert!(explicit_gif("أضف GIF 3 عند الثانية ٥", 2).is_none());
     }
 
     #[test]

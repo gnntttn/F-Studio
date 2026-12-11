@@ -2488,19 +2488,7 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
             text.to_string(),
         )));
     }));
-    app.on_settings_ai_request(on_window!(
-        |state, provider: i32, model: SharedString, key: SharedString, prompt: SharedString| {
-            state.handle(Msg::Settings(SettingsMsg::AiRequest(
-                panes::ai_edit::Request {
-                    provider,
-                    model: model.to_string(),
-                    key: key.to_string(),
-                    prompt: prompt.to_string(),
-                },
-            )));
-        }
-    ));
-    editor.on_open_ai_editing(on_window!(|state| {
+    editor.on_open_timeline_tools(on_window!(|state| {
         state.handle(Msg::Settings(SettingsMsg::Open));
         state.handle(Msg::Settings(SettingsMsg::PageChanged(8)));
     }));

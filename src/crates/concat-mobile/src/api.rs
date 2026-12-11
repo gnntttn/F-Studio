@@ -74,6 +74,38 @@ pub fn set_keep_awake(hook: Box<dyn KeepAwake>) {
     concat_host::awake::install(Box::new(move |on| hook.stay_awake(on)));
 }
 
+/// One sticker or animated GIF returned by the library.
+#[derive(uniffi::Record)]
+pub struct OnlineGif {
+    /// Display name supplied by the library.
+    pub title: String,
+    /// URL of the GIF.
+    pub url: String,
+    /// Optional URL for the preview.
+    pub poster: Option<String>,
+}
+
+/// One page of animated items.
+#[derive(uniffi::Record)]
+pub struct GifPage {
+    /// Items in provider order.
+    pub items: Vec<OnlineGif>,
+    /// Whether there are more pages.
+    pub more: bool,
+}
+
+fn gif_error(error: concat_host::online_gifs::Error) -> crate::MobileError {
+    use concat_host::online_gifs::Error;
+    let reason = match error {
+        Error::Key => "key",
+        Error::Limit => "limit",
+        Error::Unavailable => "unavailable",
+    };
+    crate::MobileError::Failed {
+        reason: reason.into(),
+    }
+}
+
 /// The editor's API, as the phone app holds it: one per process.
 #[derive(uniffi::Object)]
 pub struct EditorApi {
@@ -133,6 +165,49 @@ impl EditorApi {
                 crate::MobileError::Failed { reason }
             },
         )
+    }
+
+    /// Lists GIFs and stickers without locking the project.
+    pub fn browse_gifs(
+        &self,
+        key: String,
+        customer: String,
+        locale: String,
+        query: String,
+        stickers: bool,
+        page: i32,
+    ) -> Result<GifPage, crate::MobileError> {
+        let reply = concat_host::online_gifs::browse(
+            key.trim(),
+            &customer,
+            &locale,
+            query.trim(),
+            stickers,
+            page.max(1) as u32,
+        )
+        .map_err(gif_error)?;
+        Ok(GifPage {
+            items: reply
+                .items
+                .into_iter()
+                .map(|item| OnlineGif {
+                    title: item.title,
+                    url: item.gif,
+                    poster: item.poster,
+                })
+                .collect(),
+            more: reply.more,
+        })
+    }
+
+    /// Fetches a preview from the library's media server.
+    pub fn gif_poster(&self, url: String) -> Option<Vec<u8>> {
+        concat_host::online_gifs::poster(&url)
+    }
+
+    /// Downloads a GIF from the library's media server.
+    pub fn download_gif(&self, url: String) -> Result<Vec<u8>, crate::MobileError> {
+        concat_host::online_gifs::gif_bytes(&url).map_err(gif_error)
     }
 
     /// The picture and sound of `project_path`, which must be open here
