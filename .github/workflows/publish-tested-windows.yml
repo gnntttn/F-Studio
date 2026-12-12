@@ -136,7 +136,7 @@ jobs:
             exit 1
           fi
           cat > "$RUNNER_TEMP/notes.md" <<NOTES
-          F Studio $VERSION for **Windows x64**.
+          Cutzi $VERSION for **Windows x64**.
 
           - **Setup EXE** for a standard installation.
           - **MSI** for managed installations.
@@ -153,7 +153,7 @@ jobs:
 
           Open **Settings → AI editing** in a project. Choose OpenRouter, OpenAI, Google AI Studio (Gemini), or Anthropic (Claude), then enter your model ID and API key. OpenRouter accepts both free and paid model IDs. Gemini availability and pricing depend on your API plan.
 
-          Describe the edit you want and select **Preview edits**. You can apply the proposed cuts, trims, moves, removals, edits to existing captions, and frame size changes as one undoable step. The feature is available in all 27 app languages. Your chosen provider receives the prompt, timeline metadata and existing captions. F Studio clears the API key when you close Settings.
+          Describe the edit you want and select **Preview edits**. You can apply the proposed cuts, trims, moves, removals, edits to existing captions, and frame size changes as one undoable step. The feature is available in all 27 app languages. Your chosen provider receives the prompt, timeline metadata and existing captions. Cutzi clears the API key when you close Settings.
           NOTES
           fi
           if [[ "$VERSION" == "0.2.16" ]]; then
@@ -165,7 +165,7 @@ jobs:
           - Add an editable text overlay and apply Noir, Vintage, or Vignette from AI editing.
           - Import an animated GIF from the AI editing page and ask the assistant to put it on the timeline.
           - OpenRouter starts with the `openrouter/free` model router.
-          - The launch screen now opens the new F Studio Discord invite.
+          - The launch screen now opens the new Cutzi Discord invite.
           NOTES
           fi
           if [[ "$VERSION" == "0.2.17" ]]; then
@@ -251,7 +251,7 @@ jobs:
             publish_flags=(--draft)
           fi
           gh release create "$tag" bundles/* --repo "$GITHUB_REPOSITORY" \
-            --target "$TESTED_SHA" --title "F Studio $VERSION" --notes-file "$RUNNER_TEMP/notes.md" "${publish_flags[@]}"
+            --target "$TESTED_SHA" --title "Cutzi $VERSION" --notes-file "$RUNNER_TEMP/notes.md" "${publish_flags[@]}"
           gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json url,isDraft,isPrerelease,assets
 
   android:

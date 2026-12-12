@@ -25,7 +25,7 @@
 
     <application
         android:name=".ConcatApplication"
-        android:label="F Studio"
+        android:label="Cutzi"
         android:icon="@mipmap/ic_launcher"
         android:localeConfig="@xml/locales_config"
         android:theme="@android:style/Theme.Material.NoActionBar">

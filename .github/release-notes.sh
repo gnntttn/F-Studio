@@ -92,7 +92,7 @@ fi
 cat <<'MD'
 ### Download
 
-Self-contained F Studio installers for Windows x64.
+Self-contained Cutzi installers for Windows x64.
 
 | Platform | Packages |
 |---|---|

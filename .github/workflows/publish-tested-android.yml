@@ -136,7 +136,7 @@ jobs:
           PY
           cat >> notes.md <<NOTES
 
-          ### F Studio for Android
+          ### Cutzi for Android
 
           Download the APK for ARM64 phones running Android 8 or later. To install future updates, open **Settings → About → Check for updates**, then confirm installation in Android.
 

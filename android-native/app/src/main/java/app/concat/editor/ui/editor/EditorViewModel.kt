@@ -837,7 +837,7 @@ class EditorViewModel(application: Application, val path: String) : AndroidViewM
             } catch (error: Exception) {
                 Log.w(TAG, "save before export failed", error)
             }
-            exports.start(path, view.name.ifBlank { "F Studio" }, view.width, view.height, choice, view.fps)
+            exports.start(path, view.name.ifBlank { "Cutzi" }, view.width, view.height, choice, view.fps)
                 .onFailure { say(it.message ?: t(R.string.phoneEditor_exportNotStarted)) }
         }
     }

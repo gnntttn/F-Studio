@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  F Studio's Windows Installer package, the .msi beside the Inno Setup .exe.
+  Cutzi's Windows Installer package, the .msi beside the Inno Setup .exe.
 
   Built by build-app.yml with WiX from the staged folder the .exe is made
   of, so the two installers ship the same files. The .exe is the
@@ -8,9 +8,9 @@
   Group Policy, Intune, winget - and it installs for the machine, into
   Program Files, with a Start menu entry and a clean uninstall. Handed in:
 
-    wix build -arch x64 -d Version=0.2.13 -d Root=C:\...\F Studio
-              -d Stage=C:\...\stage\F Studio-0.2.13-windows-x86_64
-              -o stage\F Studio-0.2.13-windows-x86_64.msi assets\windows\concat.wxs
+    wix build -arch x64 -d Version=0.2.13 -d Root=C:\...\Cutzi
+              -d Stage=C:\...\stage\Cutzi-0.2.13-windows-x86_64
+              -o stage\Cutzi-0.2.13-windows-x86_64.msi assets\windows\concat.wxs
 
   Root is the repository: WiX resolves a source path against where it is
   run from, not against this file.
@@ -18,13 +18,13 @@
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
   <!-- One upgrade code for the life of the product, so a newer .msi
        replaces an older one rather than sitting beside it. -->
-  <Package Name="F Studio"
-           Manufacturer="F Studio contributors"
+  <Package Name="Cutzi"
+           Manufacturer="Cutzi contributors"
            Version="$(var.Version)"
            UpgradeCode="F6751E20-A1B5-4C08-BD9A-CDA3A716C21C"
            Scope="perMachine"
            Language="1033">
-    <MajorUpgrade DowngradeErrorMessage="A newer version of F Studio is already installed." />
+    <MajorUpgrade DowngradeErrorMessage="A newer version of Cutzi is already installed." />
     <MediaTemplate EmbedCab="yes" />
 
     <Icon Id="concat.ico" SourceFile="$(var.Root)\assets\icons\concat.ico" />
@@ -35,10 +35,10 @@
       <Directory Id="INSTALLFOLDER" Name="F Studio" />
     </StandardDirectory>
     <StandardDirectory Id="ProgramMenuFolder">
-      <Directory Id="ShortcutFolder" Name="F Studio" />
+      <Directory Id="ShortcutFolder" Name="Cutzi" />
     </StandardDirectory>
 
-    <Feature Id="Main" Title="F Studio" Level="1">
+    <Feature Id="Main" Title="Cutzi" Level="1">
       <ComponentGroupRef Id="Program" />
       <ComponentRef Id="StartMenu" />
     </Feature>
@@ -50,7 +50,7 @@
 
     <Component Id="StartMenu" Directory="ShortcutFolder" Guid="22B6F5D8-2FE1-4BE3-923C-6CC7D2981BF9">
       <Shortcut Id="StartMenuShortcut"
-                Name="F Studio"
+                Name="Cutzi"
                 Description="Video editor"
                 Target="[INSTALLFOLDER]concat.exe"
                 WorkingDirectory="INSTALLFOLDER"
@@ -59,8 +59,8 @@
            squares: it turns off Settings > General > Draw on the GPU,
            which that window hides. -->
       <Shortcut Id="SafeGraphicsShortcut"
-                Name="F Studio (safe graphics)"
-                Description="F Studio, drawn in software"
+                Name="Cutzi (safe graphics)"
+                Description="Cutzi, drawn in software"
                 Target="[INSTALLFOLDER]concat.exe"
                 Arguments="--software"
                 WorkingDirectory="INSTALLFOLDER"

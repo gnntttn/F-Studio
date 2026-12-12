@@ -1,4 +1,4 @@
-# F Studio Skills
+# Cutzi Skills
 
 Skills are reusable editing recipes. Open **Settings → Skills** on Windows or
 **Skills** in the Android editor toolbar. Choose a recipe, review its steps, and

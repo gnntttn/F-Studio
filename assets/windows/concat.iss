@@ -1,12 +1,12 @@
-; F Studio's Windows installer.
+; Cutzi's Windows installer.
 ;
 ; Built by build-app.yml with Inno Setup from the staged folder the .msi
 ; is also made of, so the two ship the same files; this is the one a
-; person double-clicks, and it puts F Studio in the Start menu and can take
+; person double-clicks, and it puts Cutzi in the Start menu and can take
 ; it out again. Everything it needs is handed in on the command line:
 ;
 ;   iscc /DVersion=0.2.13 /DArch=x64compatible /DSuffix=x86_64 ^
-;        /DStage=C:\...\stage\F Studio-0.2.13-windows-x86_64 /DOut=C:\...\stage ^
+;        /DStage=C:\...\stage\Cutzi-0.2.13-windows-x86_64 /DOut=C:\...\stage ^
 ;        assets\windows\concat.iss
 ;
 ; Arch is Inno's own word for the machine: x64compatible for the x86_64
@@ -33,22 +33,22 @@
 ; One id for the life of the product, so an install over an older one is
 ; an upgrade and not a second copy.
 AppId={{1714FBE4-9140-4927-A2BD-DCC26A8F7D62}
-AppName=F Studio
+AppName=Cutzi
 AppVersion={#Version}
-AppVerName=F Studio {#Version}
-AppPublisher=F Studio contributors
+AppVerName=Cutzi {#Version}
+AppPublisher=Cutzi contributors
 AppPublisherURL=https://github.com/gnntttn/F-Studio
 AppSupportURL=https://github.com/gnntttn/F-Studio/issues
 AppUpdatesURL=https://github.com/gnntttn/F-Studio/releases
 DefaultDirName={autopf}\F Studio
-DefaultGroupName=F Studio
+DefaultGroupName=Cutzi
 DisableProgramGroupPage=yes
 LicenseFile=..\..\LICENSE
 OutputDir={#Out}
 OutputBaseFilename=Concat-{#Version}-windows-{#Suffix}-setup
 SetupIconFile=..\icons\concat.ico
 UninstallDisplayIcon={app}\concat.ico
-UninstallDisplayName=F Studio
+UninstallDisplayName=Cutzi
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
@@ -108,20 +108,25 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 Source: "{#Stage}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\icons\concat.ico"; DestDir: "{app}"; Flags: ignoreversion
 
+[InstallDelete]
+Type: files; Name: "{autoprograms}\F Studio.lnk"
+Type: files; Name: "{autoprograms}\F Studio (safe graphics).lnk"
+Type: files; Name: "{autodesktop}\F Studio.lnk"; Tasks: desktopicon
+
 [Icons]
-Name: "{autoprograms}\F Studio"; Filename: "{app}\concat.exe"; IconFilename: "{app}\concat.ico"
+Name: "{autoprograms}\Cutzi"; Filename: "{app}\concat.exe"; IconFilename: "{app}\concat.ico"
 ; The way in when a graphics driver draws the window as coloured squares:
 ; it turns off Settings > General > Draw on the GPU, which that window hides.
-Name: "{autoprograms}\F Studio (safe graphics)"; Filename: "{app}\concat.exe"; Parameters: "--software"; IconFilename: "{app}\concat.ico"
-Name: "{autodesktop}\F Studio"; Filename: "{app}\concat.exe"; IconFilename: "{app}\concat.ico"; Tasks: desktopicon
+Name: "{autoprograms}\Cutzi (safe graphics)"; Filename: "{app}\concat.exe"; Parameters: "--software"; IconFilename: "{app}\concat.ico"
+Name: "{autodesktop}\Cutzi"; Filename: "{app}\concat.exe"; IconFilename: "{app}\concat.ico"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\concat.exe"; Description: "{cm:LaunchProgram,F Studio}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\concat.exe"; Description: "{cm:LaunchProgram,Cutzi}"; Flags: nowait postinstall skipifsilent
 
 [CustomMessages]
 ; In English for every language: the vendored translations stay verbatim.
-RemoveLocalData=Remove F Studio's downloaded models, caches and logs as well?%n%n%1%n%nYour settings are kept.
-RemoveLocalDataFailed=Could not remove all of F Studio's local data:%n%n%1%n%nSome files may be in use. You can delete this folder manually.
+RemoveLocalData=Remove Cutzi's downloaded models, caches and logs as well?%n%n%1%n%nYour settings are kept.
+RemoveLocalDataFailed=Could not remove all of Cutzi's local data:%n%n%1%n%nSome files may be in use. You can delete this folder manually.
 
 [Code]
 // The models, caches and logs live in %LOCALAPPDATA%\app.fstudio.editor

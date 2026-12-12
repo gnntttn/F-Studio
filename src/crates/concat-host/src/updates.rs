@@ -179,7 +179,7 @@ fn github_message(value: &serde_json::Value) -> String {
 
 /// Asks GitHub for the releases; see [`releases_from_json`].
 pub fn fetch_releases() -> Result<Vec<Release>, String> {
-    let repo = release_repo().ok_or("F Studio has no release repository configured")?;
+    let repo = release_repo().ok_or("Cutzi has no release repository configured")?;
     releases_from_json(&get_text(&format!(
         "https://api.github.com/repos/{repo}/releases?per_page=100"
     ))?)
@@ -428,7 +428,7 @@ pub fn manifest_url(repo: &str, tag: &str) -> String {
 
 /// The package of `kind` for this machine in `release`, from its manifest.
 pub fn fetch_package(release: &Release, kind: PackageKind) -> Result<Package, String> {
-    let repo = release_repo().ok_or("F Studio has no release repository configured")?;
+    let repo = release_repo().ok_or("Cutzi has no release repository configured")?;
     let package = package_from_manifest(
         &get_text(&manifest_url(repo, &release.tag))?,
         std::env::consts::OS,

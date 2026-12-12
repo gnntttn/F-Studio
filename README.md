@@ -1,17 +1,17 @@
-<p align="center"><img src="assets/icons/concat_logo_128.png" alt="F Studio icon" width="100"></p>
+<p align="center"><img src="assets/icons/concat_logo_128.png" alt="Cutzi icon" width="100"></p>
 
-<h1 align="center">F Studio</h1>
+<h1 align="center">Cutzi</h1>
 
-F Studio is an independent video editor for Windows x64. It is
+Cutzi is an independent video editor for Windows x64. It is
 based on [Concat](https://github.com/jub0t/Concat), by Jareer Abdullah and its
 contributors, and is distributed under [AGPL-3.0-or-later](LICENSE).
 
 ## Downloads and updates
 
-Published builds will be available from [F Studio Releases](https://github.com/gnntttn/F-Studio/releases).
+Published builds will be available from [Cutzi Releases](https://github.com/gnntttn/F-Studio/releases).
 On Windows, the app checks on startup and lists releases in **Settings → Version**.
 Install there to download and verify the matching setup or MSI.
-F Studio uses its own Windows installer IDs and can be installed alongside Concat.
+Cutzi uses its own Windows installer IDs and can be installed alongside Concat.
 
 ## Development
 
@@ -30,7 +30,7 @@ the `concat-upstream-review` artifact contains the commit list, patch and Git
 bundle. The workflow only reads the repositories. It leaves integration and
 publishing to the release owner.
 
-To review the changes locally, keep the upstream remote separate from F Studio:
+To review the changes locally, keep the upstream remote separate from Cutzi:
 
 ```sh
 git remote add upstream https://github.com/jub0t/Concat.git
@@ -40,7 +40,7 @@ git diff HEAD...upstream/main
 ```
 
 Review and test upstream changes on a separate integration branch before merging
-them. The application reads releases from F Studio's channel, so an upstream
+them. The application reads releases from Cutzi's channel, so an upstream
 publication is never installed directly. Upstream notices and license terms are
 retained.
 

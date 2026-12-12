@@ -93,7 +93,7 @@ jobs:
           pattern: Concat-windows-*
           merge-multiple: true
 
-      - name: Name the F Studio installers
+      - name: Name the Cutzi installers
         env:
           VERSION: ${{ needs.check.outputs.version }}
         run: |
@@ -164,7 +164,7 @@ jobs:
       - uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         with:
           tag_name: ${{ needs.check.outputs.tag }}
-          name: F Studio ${{ needs.check.outputs.tag }}
+          name: Cutzi ${{ needs.check.outputs.tag }}
           draft: true
           prerelease: ${{ contains(needs.check.outputs.tag, '-') }}
           body_path: ${{ runner.temp }}/notes.md
