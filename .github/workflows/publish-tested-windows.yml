@@ -232,6 +232,18 @@ jobs:
           - تحسّنت جودة التصدير عند تكبير المقاطع حتى دقة الملف الأصلي.
           NOTES
           fi
+          if [[ "$VERSION" == "0.2.23" ]]; then
+            cat >> "$RUNNER_TEMP/notes.md" <<'NOTES'
+
+          ### F Studio is now Cutzi
+
+          - Look for the white rabbit on blue. Existing installations can update in place.
+          - Open Skills in Windows Settings or the Android editor toolbar to apply a vertical intro, title card or split at the playhead. [Create and share ZIP recipes](https://github.com/gnntttn/F-Studio/blob/v0.2.23/docs/skills.md).
+          - Generate images with your Gemini API key on Windows and Android.
+          - Search KLIPY GIFs and stickers on Android with your own key.
+          - Prompt-based timeline editing has been removed. Local timeline tools remain available.
+          NOTES
+          fi
           if [[ "$VERSION" == "0.2.22" ]]; then
             cat >> "$RUNNER_TEMP/notes.md" <<'NOTES'
 
