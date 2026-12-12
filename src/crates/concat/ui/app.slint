@@ -13,6 +13,7 @@ import { AiImage } from "dialogs/ai-image.slint";
 // Licensed under the SIL Open Font License; see LICENSE-HankenGrotesk.txt.
 import { GifLibrary, OnlineGif } from "workspace/gif-library.slint";
 import { AiRange } from "timeline/model.slint";
+import { Button as GreetingButton } from "primitives/modal.slint";
 import { I18n } from "i18n.slint";
 import "../../concat-text/fonts/HankenGrotesk-Regular.ttf";
 import "../../concat-text/fonts/HankenGrotesk-Medium.ttf";
@@ -276,6 +277,7 @@ export component App inherits Window {
     // project exists, so nothing behind this is instantiated meanwhile — and
     // the workspace, when it does arrive, arrives with every callback already
     // bound rather than during the window's own construction.
+    in-out property <bool> new-year;
     in property <bool> on-start: true;
     in property <StartData> start;
     in property <[ChipOption]> start-aspects;
@@ -653,6 +655,10 @@ export component App inherits Window {
         // same callback. False lets the key go on up, so Escape still
         // closes a popup and Tab still moves focus.
         key-pressed(event) => {
+            if (root.new-year && root.on-start && !root.sheet-up) {
+                if (event.text == Key.Escape || event.text == Key.Return) { root.new-year = false; }
+                return accept;
+            }
             // Escape closes the sheet on top, as its × does. A sheet busy
             // with a job keeps itself - its × is gone then too - and the
             // key is spent on it, not passed to the editor underneath.
@@ -1131,6 +1137,50 @@ export component App inherits Window {
     // for. Only its card takes events, so covering the window costs the
     // window nothing; and it is under the tooltip layer so the card's own
     // close button can be named over it.
+    if root.new-year && root.on-start && !root.sheet-up: Rectangle {
+        y: root.sheets-top;
+        height: parent.height - self.y;
+        width: parent.width;
+        background: #0009;
+        TouchArea {}
+        Rectangle {
+            width: min(480px, parent.width - 32px);
+            height: min(408px, parent.height - 24px);
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            background: #101931;
+            border-radius: 18px;
+            clip: true;
+            VerticalLayout {
+                spacing: 12px;
+                padding-bottom: 16px;
+                Image {
+                    source: @image-url("assets/new_year.jpg");
+                    image-fit: cover;
+                    vertical-stretch: 1;
+                    min-height: 0px;
+                    min-width: 0px;
+                }
+                Text {
+                    text: I18n.t("season.newYear");
+                    horizontal-alignment: center;
+                    font-size: 22px;
+                    font-weight: 700;
+                    color: #ffdfa2;
+                    wrap: word-wrap;
+                }
+                HorizontalLayout {
+                    alignment: center;
+                    GreetingButton {
+                        primary: true;
+                        label: I18n.t("phoneCommon.ok");
+                        clicked => { root.new-year = false; }
+                    }
+                }
+            }
+        }
+    }
+
     ToastLayer {
         x: 0;
         y: 0;

@@ -114,6 +114,19 @@ class ProjectsViewModel(application: Application) : AndroidViewModel(application
     private val _ui = MutableStateFlow(ProjectsUi())
     val ui: StateFlow<ProjectsUi> = _ui
 
+    private val greeting = MutableStateFlow(false)
+    val showGreeting: StateFlow<Boolean> = greeting
+
+    init {
+        viewModelScope.launch {
+            greeting.value = withContext(Dispatchers.IO) { app.api.engine.newYearActive() }
+        }
+    }
+
+    fun dismissGreeting() {
+        greeting.value = false
+    }
+
     fun reload() {
         viewModelScope.launch {
             try {
@@ -368,6 +381,26 @@ fun ProjectsScreen(
             model.reload()
             onOpen(path, null)
         })
+    }
+    val greeting by model.showGreeting.collectAsStateWithLifecycle()
+    if (greeting && !searching && creating == null && !templates && renaming == null &&
+        deleting == null && ui.message == null
+    ) {
+        AlertDialog(
+            onDismissRequest = model::dismissGreeting,
+            containerColor = ConcatColors.launchRaised,
+            title = { Text(stringResource(R.string.season_newYear), color = ConcatColors.fg) },
+            text = {
+                Image(
+                    painter = androidx.compose.ui.res.painterResource(R.drawable.new_year),
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = model::dismissGreeting) { Text(stringResource(R.string.phoneCommon_ok)) }
+            },
+        )
     }
     ui.message?.let { message ->
         AlertDialog(

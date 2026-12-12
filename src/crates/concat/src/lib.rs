@@ -2496,6 +2496,12 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
         let configured = shell.studio.borrow().prefs.klipy_key.is_some();
         panes::gif_library::bind(&app, configured);
         panes::ai_image::bind(&app);
+        host::spawn_long(
+            concat_host::greeting::new_year_active,
+            |studio, app, _, active| {
+                app.set_new_year(active && studio.on_start);
+            },
+        );
         panes::skills::bind(&app, &shell.studio.borrow().host.dirs.config);
     });
     editor.on_import_gif(import_gif);

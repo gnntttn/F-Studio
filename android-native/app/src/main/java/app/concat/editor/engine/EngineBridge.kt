@@ -41,6 +41,8 @@ interface EngineBridge {
 
     fun downloadGif(url: String): ByteArray = throw GifLibraryException()
 
+    fun newYearActive(): Boolean = false
+
     fun listSkills(): List<SkillInfo> = emptyList()
     fun installSkill(path: String): Unit = error("Skills unavailable")
     fun applySkill(path: String, id: String, seconds: Double, selected: String?): Unit = error("Skills unavailable")

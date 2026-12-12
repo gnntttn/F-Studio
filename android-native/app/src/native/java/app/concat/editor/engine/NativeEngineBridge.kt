@@ -76,6 +76,8 @@ class NativeEngineBridge(context: Context) : EngineBridge {
         }
     }
 
+    override fun newYearActive() = api.newYearActive()
+
     override fun listSkills() = api.listSkills().map { SkillInfo(it.id, it.name, it.summary) }
 
     override fun installSkill(path: String) {

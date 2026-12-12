@@ -1323,5 +1323,6 @@
   "fstudio.updates.install.failed": "Could not verify or install the update. Try again.",
   "fstudio.updates.later": "Later",
   "fstudio.updates.permission": "Allow Cutzi to install this update in Android settings, then return and tap Install.",
-  "fstudio.updates.title": "Cutzi updates"
+  "fstudio.updates.title": "Cutzi updates",
+  "season.newYear": "Feliz Ano Novo!"
 }

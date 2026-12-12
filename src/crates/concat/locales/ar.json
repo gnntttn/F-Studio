@@ -1323,5 +1323,6 @@
   "fstudio.updates.install.failed": "تعذّر التحقق من التحديث أو تثبيته. جرّب مرة أخرى.",
   "fstudio.updates.later": "لاحقاً",
   "fstudio.updates.permission": "اسمح لـ Cutzi بتثبيت التحديث في إعدادات Android، ثم ارجع واضغط تثبيت.",
-  "fstudio.updates.title": "تحديثات Cutzi"
+  "fstudio.updates.title": "تحديثات Cutzi",
+  "season.newYear": "سنة جديدة سعيدة!"
 }

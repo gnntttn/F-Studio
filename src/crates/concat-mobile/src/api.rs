@@ -161,6 +161,11 @@ impl EditorApi {
         call_with(&self.api, &request)
     }
 
+    /// Checks the seasonal card switch on the calling worker thread.
+    pub fn new_year_active(&self) -> bool {
+        concat_host::greeting::new_year_active()
+    }
+
     /// Lists stock and installed recipes.
     pub fn list_skills(&self) -> Vec<SkillInfo> {
         let config = self.api.lock().unwrap().dirs().config.clone();
