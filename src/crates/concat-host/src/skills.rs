@@ -43,29 +43,46 @@ pub struct Skill {
 #[serde(tag = "type", rename_all = "camelCase", deny_unknown_fields)]
 pub enum Step {
     /// Set frame size while retaining color space and frame rate.
-    Frame { width: u32, height: u32 },
+    Frame {
+        /// Output width in pixels.
+        width: u32,
+        /// Output height in pixels.
+        height: u32,
+    },
     /// Add a styled title at the playhead.
     Title {
+        /// Words displayed on the timeline.
         text: String,
+        /// Duration of the overlay in seconds.
         seconds: f64,
+        /// Fill colour in #RRGGBB format.
         color: String,
+        /// Font size as a fraction of frame height.
         size: f64,
     },
     /// Add a colored shape at the playhead.
     Shape {
+        /// Figure to draw.
         kind: Figure,
+        /// Duration of the overlay in seconds.
         seconds: f64,
+        /// Fill colour in #RRGGBB format.
         color: String,
+        /// Width relative to frame height.
         width: f64,
+        /// Height relative to frame height.
         height: f64,
     },
     /// Split the chosen clip at the playhead.
     Split,
     /// Remove an interior range relative to the chosen clip's start.
     Cut {
+        /// Start in seconds from the beginning of the clip.
         from: f64,
+        /// End in seconds from the beginning of the clip.
         to: f64,
         #[serde(default)]
+        /// Close the gap after removing this range.
         ripple: bool,
     },
 }
