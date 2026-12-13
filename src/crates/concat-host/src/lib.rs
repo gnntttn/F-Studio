@@ -19,6 +19,7 @@
 //! Nothing here knows about a window. Long work reports through callbacks
 //! and cancels through flags, and the caller decides which thread it runs on.
 
+pub mod account;
 pub mod ai;
 pub mod awake;
 pub mod brush;
@@ -45,7 +46,6 @@ pub mod memory;
 pub mod models;
 pub mod net;
 pub mod online_gifs;
-pub mod account;
 pub mod packs;
 pub mod playback;
 pub mod preview;

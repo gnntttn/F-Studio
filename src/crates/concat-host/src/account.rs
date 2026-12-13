@@ -40,7 +40,6 @@ impl Hub {
     pub(crate) fn base(&self) -> &str {
         &self.base
     }
-
 }
 
 /// Client identifier for library requests.
