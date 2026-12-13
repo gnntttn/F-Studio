@@ -72,6 +72,7 @@ android {
     sourceSets {
         getByName("main") {
             assets.srcDir(rootProject.file("../src/crates/concat/cards"))
+            assets.srcDir(rootProject.file("../assets/effect-names"))
             if (hasEngineBindings) java.srcDir("src/native/java")
         }
     }

@@ -242,6 +242,7 @@ fun PackagePanel(
     val clip = editorUi.view?.clip(editorUi.selected)
     val kinds = shelf.kinds(clip)
     LaunchedEffect(Unit) { catalogue.load() }
+    val labels = effectLabels()
     val offered = state.packages.filter { it.kind in kinds }
     // The chain's links this shelf owns, as (field, index, link).
     val links = clip?.let { c ->
@@ -285,7 +286,7 @@ fun PackagePanel(
             }
             items(offered, key = { it.id }) { pkg ->
                 PackageTileSmall(
-                    name = pkg.name,
+                    name = labels[pkg.id] ?: pkg.name,
                     pkg = pkg,
                     selected = pkg.id in applied,
                     enabled = clip != null || shelf == Shelf.Transitions,
@@ -314,12 +315,13 @@ private fun LinkStrength(
     editor: EditorViewModel,
 ) {
     var value by remember(clip.id, field, index, link.id) { mutableFloatStateOf((link.params[knob.key] ?: knob.default).toFloat()) }
+    val effectName = effectLabels()[pkg.id] ?: pkg.name
     val low = knob.min.toFloat()
     val high = knob.max.toFloat().coerceAtLeast(low + 1e-3f)
     Column(Modifier.padding(horizontal = Spacing.lg)) {
         ValueSlider(
             // The effect's name says what its strength is; another knob is named after it.
-            if (knob.key == pkg.intensity) pkg.name else "${pkg.name} ${knob.label.lowercase()}",
+            if (knob.key == pkg.intensity) effectName else "$effectName ${knob.label.lowercase()}",
             value,
             low..high,
             { if (knob.type == "int" || knob.step >= 1) "%.0f%s".format(it, knob.unit) else "%.2f%s".format(it, knob.unit) },

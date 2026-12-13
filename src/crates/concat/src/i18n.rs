@@ -231,6 +231,21 @@ pub fn select(code: &str, dirs: &AppDirs) {
     }
 }
 
+/// Keep project identifiers stable while translating catalogue labels.
+pub(crate) fn effect_name(id: &str, original: &str) -> String {
+    static ARABIC: OnceLock<HashMap<String, String>> = OnceLock::new();
+    if current() == "ar" {
+        let names = ARABIC.get_or_init(|| {
+            serde_json::from_str(include_str!("../../../../assets/effect-names/ar.json"))
+                .expect("bundled Arabic effect names")
+        });
+        if let Some(name) = names.get(id) {
+            return name.clone();
+        }
+    }
+    original.to_owned()
+}
+
 /// The code of the language the interface is in.
 pub fn current() -> String {
     active()

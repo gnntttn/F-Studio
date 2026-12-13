@@ -75,6 +75,18 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 
+@Composable
+internal fun effectLabels(): Map<String, String> {
+    val language = androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language
+    val assets = androidx.compose.ui.platform.LocalContext.current.assets
+    return remember(language, assets) {
+        if (language == "ar") {
+            val names = JSONObject(assets.open("ar.json").bufferedReader().use { it.readText() })
+            names.keys().asSequence().associateWith { names.getString(it) }
+        } else emptyMap()
+    }
+}
+
 data class CatalogueUi(val packages: List<PackageInfo> = emptyList(), val loaded: Boolean = false, val error: String? = null)
 
 /** Every package the build knows (`catalogue.list`), read once per editor. */
@@ -136,10 +148,11 @@ fun CatalogueSheet(shelf: Shelf, catalogue: CatalogueViewModel, editor: EditorVi
     var category by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(Unit) { catalogue.load() }
 
+    val labels = effectLabels()
     val offered = state.packages.filter { it.kind in kinds }
     val shown = offered.filter { pkg ->
         (category == null || pkg.category == category) &&
-            (query.isBlank() || listOf(pkg.name, pkg.category, pkg.description).any { it.contains(query.trim(), ignoreCase = true) })
+            (query.isBlank() || listOf(labels[pkg.id].orEmpty(), pkg.name, pkg.category, pkg.description).any { it.contains(query.trim(), ignoreCase = true) })
     }
     val categories = offered.map { it.category }.distinct().sorted()
 
@@ -177,7 +190,7 @@ fun CatalogueSheet(shelf: Shelf, catalogue: CatalogueViewModel, editor: EditorVi
                             Text(group, color = Palette.muted, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 6.dp))
                         }
                         items(packages, key = { it.id }) { pkg ->
-                            PackageTile(pkg, enabled = clip != null || shelf == Shelf.Transitions) {
+                            PackageTile(pkg, labels[pkg.id] ?: pkg.name, enabled = clip != null || shelf == Shelf.Transitions) {
                                 editor.applyPackage(pkg.kind, pkg.id, pkg.name)
                                 if (pkg.params.any { it.sliderable }) tab = 1
                             }
@@ -193,7 +206,7 @@ fun CatalogueSheet(shelf: Shelf, catalogue: CatalogueViewModel, editor: EditorVi
 }
 
 @Composable
-private fun PackageTile(pkg: PackageInfo, enabled: Boolean, onClick: () -> Unit) {
+private fun PackageTile(pkg: PackageInfo, label: String, enabled: Boolean, onClick: () -> Unit) {
     Column(
         Modifier.clip(RoundedCornerShape(10.dp)).clickable(enabled = enabled, onClick = onClick).padding(4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -205,7 +218,7 @@ private fun PackageTile(pkg: PackageInfo, enabled: Boolean, onClick: () -> Unit)
             PackagePreview(pkg)
         }
         Spacer(Modifier.height(4.dp))
-        Text(pkg.name, color = Palette.text, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+        Text(label, color = Palette.text, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
     }
 }
 
@@ -262,7 +275,7 @@ private fun LinkCard(clip: Clip, field: String, index: Int, link: AppliedEffect,
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(pkg?.name ?: link.id, color = Palette.text, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+            Text(effectLabels()[link.id] ?: pkg?.name ?: link.id, color = Palette.text, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
             if (adjustable) {
                 Switch(checked = enabled, onCheckedChange = {
                     enabled = it
