@@ -232,6 +232,11 @@ jobs:
           - تحسّنت جودة التصدير عند تكبير المقاطع حتى دقة الملف الأصلي.
           NOTES
           fi
+          if [[ "$VERSION" == "0.2.25" ]]; then
+            echo "New effects library, Page Curl transition, preview cropping, Arabic effect names and improved thumbnails. Includes caption fixes and improved HLG playback on Android." >> "$RUNNER_TEMP/notes.md"
+            echo >> "$RUNNER_TEMP/notes.md"
+            echo "مكتبة تأثيرات جديدة، وانتقال تقليب الصفحة، وقص من المعاينة، وأسماء عربية للمؤثرات، وتحسين صور المعاينة والترجمة وألوان فيديوهات HLG على أندرويد." >> "$RUNNER_TEMP/notes.md"
+          fi
           if [[ "$VERSION" == "0.2.24" ]]; then
             echo "Happy New Year! Cutzi now shows a seasonal greeting in 27 languages at startup on Windows and Android when online. The greeting can be switched on or off remotely and expires on January 8, 2027 UTC." >> "$RUNNER_TEMP/notes.md"
           fi
