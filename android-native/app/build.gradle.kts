@@ -71,6 +71,7 @@ android {
 
     sourceSets {
         getByName("main") {
+            assets.srcDir(rootProject.file("../src/crates/concat/cards"))
             if (hasEngineBindings) java.srcDir("src/native/java")
         }
     }
