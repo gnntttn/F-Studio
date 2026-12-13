@@ -374,7 +374,7 @@ mod tests {
     }
 
     /// Words land timed from their caption's start at the clip's speed,
-    /// and a corrected word loses its times while the rest keep theirs.
+    /// including a word corrected in place.
     #[test]
     fn words_are_timed_from_their_caption_at_the_clips_speed() {
         let word = |start: f64, end: f64, text: &str| HeardWord {
@@ -407,7 +407,8 @@ mod tests {
         };
         let cues = heard_cues(&[corrected], None, 10.0, 2.0);
         let kept: Vec<(u32, u32)> = cues[0].times.iter().map(|w| (w.from, w.to)).collect();
-        assert_eq!(kept, [(0, 2), (10, 15)]);
+        assert_eq!(kept, [(0, 2), (3, 9), (10, 15)]);
+        assert_eq!((cues[0].times[1].start, cues[0].times[1].end), (0.5, 0.75));
     }
 
     #[test]

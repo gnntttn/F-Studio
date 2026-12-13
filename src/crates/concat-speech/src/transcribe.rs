@@ -608,6 +608,39 @@ impl<'a> SpeechReel<'a> {
 /// The rate whisper hears at.
 const SAMPLE_RATE: u32 = 16_000;
 
+/// Keep independent Whisper clocks anchored to actual PCM samples. Never
+/// force a cut through continuous speech. Look for 300 ms at least 18 dB
+/// below the preceding speech, with enough context left on both sides.
+fn speech_windows(samples: &[f32]) -> Vec<std::ops::Range<usize>> {
+    const RATE: usize = SAMPLE_RATE as usize;
+    const STEP: usize = RATE / 20;
+    let mut windows = Vec::new();
+    let mut start = 0;
+    let mut peak = 0.0_f32;
+    let mut quiet = 0;
+    for (index, block) in samples.chunks_exact(STEP).enumerate() {
+        let at = index * STEP;
+        if at + 8 * RATE >= samples.len() {
+            break;
+        }
+        let energy = block.iter().map(|x| x * x).sum::<f32>();
+        peak = energy.max(peak * 0.995);
+        if energy * 64.0 < peak {
+            quiet += 1;
+        } else {
+            quiet = 0;
+        }
+        let middle = at.saturating_sub(2 * STEP);
+        if quiet == 6 && middle >= start + 10 * RATE {
+            windows.push(start..middle);
+            start = middle;
+            peak = 0.0;
+        }
+    }
+    windows.push(start..samples.len());
+    windows
+}
+
 /// A caption's span drawn in to the speech it covers. Whisper starts a
 /// caption where the one before it ended, so the silence between two lines
 /// went to the second, which came up seconds before it was said (#438); the
@@ -1250,157 +1283,173 @@ impl Transcriber {
             .create_state()
             .map_err(|error| format!("could not start transcribing: {error}"))?;
 
-        // Whisper calls back as it starts each window, with how far into
-        // the sound it is; the window it starts reads thirty seconds more.
-        let window = (30.0 / reel.seconds()).min(1.0) as f32;
-        progress(JobStage::Working {
-            done: 0.0,
-            next: window,
-        });
-
-        let language: &'static str = if !context.is_multilingual() {
-            "en"
+        let windows = if recipe.speech_only {
+            speech_windows(&reel.samples)
         } else {
-            language.unwrap_or("auto")
+            std::iter::once(0..reel.samples.len()).collect()
         };
-
-        let strategy = if recipe.beam > 1 {
-            SamplingStrategy::BeamSearch {
-                beam_size: recipe.beam,
-                // Whisper's default: no patience factor.
-                patience: -1.0,
-            }
-        } else {
-            SamplingStrategy::Greedy {
-                best_of: recipe.best_of,
-            }
-        };
-        let mut params = FullParams::new(strategy);
-        params.set_n_threads(threads as i32);
-        params.set_language(Some(language));
-        params.set_print_special(false);
-        params.set_print_progress(false);
-        params.set_print_realtime(false);
-        params.set_print_timestamps(false);
-        // Each token timed in what whisper heard, so its words are: what
-        // lays whisper's captions the way every other recogniser's are.
-        params.set_token_timestamps(true);
-        params.set_suppress_blank(true);
-        // Non-speech tokens are left to whisper: "[Music]", "(tepuk
-        // tangan)" and "♪" are how it says what it hears is not words,
-        // and `keep_segment` drops those lines. Suppressed
-        // (`set_suppress_nst`), they leave it nothing to say over music
-        // but words: in the measurement it captioned a music intro
-        // "KEMBATAN PIRAMIDANIYA DALAM GELAP".
-        //
-        // The temperature fallback is whisper's own and kept: a window
-        // whose best reading is unsure (log probability under -1) or loops
-        // (compression past 2.4) is read again a little less greedily,
-        // and a window it takes for silence (no-speech over 0.6) with an
-        // unsure reading is dropped. These are whisper's defaults, set
-        // here so they hold if whisper's change.
-        params.set_temperature(0.0);
-        params.set_temperature_inc(0.2);
-        params.set_logprob_thold(LOGPROB_THOLD);
-        params.set_no_speech_thold(NO_SPEECH_THOLD);
-        params.set_entropy_thold(2.4);
-        // The raw hooks, not `set_abort_callback_safe`. whisper-rs 0.16's
-        // safe one hands whisper a pointer to a boxed trait object with a
-        // trampoline typed for the closure itself, so whisper reads the
-        // box's two words as the closure and the answer is whatever byte
-        // sits there: true, as a rule, and every encode was aborted before
-        // it began - "failed to encode", error -6, on the first clip. The
-        // flag itself is what whisper is given here, and it outlives the
-        // call: `cancel` is held to the end of this function.
-        // SAFETY: `abort_when_set` reads `user_data` as the `AtomicBool`
-        // inside `cancel`, which lives until `full` has returned.
-        unsafe {
-            params.set_abort_callback(Some(abort_when_set));
-            params.set_abort_callback_user_data(Arc::as_ptr(&cancel) as *mut std::ffi::c_void);
-        }
-        params.set_progress_callback_safe(move |percent: i32| {
-            let done = (percent as f32 / 100.0).clamp(0.0, 1.0);
-            progress(JobStage::Working {
-                done,
-                next: (done + window).min(1.0),
-            });
-        });
-
-        let run = state.full(params, &reel.samples);
-
-        // An abort ends whisper's run as an error of its own - "failed to
-        // encode", -6 - so a Cancel read as a failure, and the person was
-        // told transcription failed when they had stopped it (#388).
-        if let Err(error) = run {
+        let progress = Arc::new(Mutex::new(progress));
+        let mut collected = Vec::new();
+        for range in windows {
             if cancel.load(Ordering::Relaxed) {
                 return Err(Halt::Cancelled);
             }
-            return Err(format!("transcription failed: {error}").into());
-        }
-        if cancel.load(Ordering::Relaxed) {
-            return Err(Halt::Cancelled);
-        }
+            let rate = f64::from(SAMPLE_RATE);
+            let base = range.start as f64 / rate;
+            let limit = range.end as f64 / rate;
+            let clock = |seconds: f64| (base + seconds).clamp(base, limit);
+            let total = reel.seconds();
+            let report = Arc::clone(&progress);
+            let update = move |percent: i32| {
+                let fraction = (f64::from(percent) / 100.0).clamp(0.0, 1.0);
+                let position = base + (limit - base) * fraction;
+                if let Ok(mut callback) = report.lock() {
+                    callback(JobStage::Working {
+                        done: (position / total) as f32,
+                        next: ((position + 30.0).min(limit) / total) as f32,
+                    });
+                }
+            };
+            update(0);
 
-        let eot = context.token_eot();
-        let lines = state.as_iter().filter_map(|segment| {
-            if recipe.prune && made_up(&segment, eot) {
-                log::debug!(
-                    "transcribe: dropped as made up of silence: {:?}",
-                    segment.to_str_lossy().unwrap_or_default()
-                );
-                return None;
+            let language: &'static str = if !context.is_multilingual() {
+                "en"
+            } else {
+                language.unwrap_or("auto")
+            };
+
+            let strategy = if recipe.beam > 1 {
+                SamplingStrategy::BeamSearch {
+                    beam_size: recipe.beam,
+                    // Whisper's default: no patience factor.
+                    patience: -1.0,
+                }
+            } else {
+                SamplingStrategy::Greedy {
+                    best_of: recipe.best_of,
+                }
+            };
+            let mut params = FullParams::new(strategy);
+            params.set_n_threads(threads as i32);
+            params.set_language(Some(language));
+            params.set_print_special(false);
+            params.set_print_progress(false);
+            params.set_print_realtime(false);
+            params.set_print_timestamps(false);
+            // Each token timed in what whisper heard, so its words are: what
+            // lays whisper's captions the way every other recogniser's are.
+            params.set_token_timestamps(true);
+            params.set_suppress_blank(true);
+            // Non-speech tokens are left to whisper: "[Music]", "(tepuk
+            // tangan)" and "♪" are how it says what it hears is not words,
+            // and `keep_segment` drops those lines. Suppressed
+            // (`set_suppress_nst`), they leave it nothing to say over music
+            // but words: in the measurement it captioned a music intro
+            // "KEMBATAN PIRAMIDANIYA DALAM GELAP".
+            //
+            // The temperature fallback is whisper's own and kept: a window
+            // whose best reading is unsure (log probability under -1) or loops
+            // (compression past 2.4) is read again a little less greedily,
+            // and a window it takes for silence (no-speech over 0.6) with an
+            // unsure reading is dropped. These are whisper's defaults, set
+            // here so they hold if whisper's change.
+            params.set_temperature(0.0);
+            params.set_temperature_inc(0.2);
+            params.set_logprob_thold(LOGPROB_THOLD);
+            params.set_no_speech_thold(NO_SPEECH_THOLD);
+            params.set_entropy_thold(2.4);
+            // The raw hooks, not `set_abort_callback_safe`. whisper-rs 0.16's
+            // safe one hands whisper a pointer to a boxed trait object with a
+            // trampoline typed for the closure itself, so whisper reads the
+            // box's two words as the closure and the answer is whatever byte
+            // sits there: true, as a rule, and every encode was aborted before
+            // it began - "failed to encode", error -6, on the first clip. The
+            // flag itself is what whisper is given here, and it outlives the
+            // call: `cancel` is held to the end of this function.
+            // SAFETY: `abort_when_set` reads `user_data` as the `AtomicBool`
+            // inside `cancel`, which lives until `full` has returned.
+            unsafe {
+                params.set_abort_callback(Some(abort_when_set));
+                params.set_abort_callback_user_data(Arc::as_ptr(&cancel) as *mut std::ffi::c_void);
             }
-            // Whisper's timestamps are centiseconds, in what it heard.
-            let start = reel.source_time(segment.start_timestamp() as f64 / 100.0, true);
-            let end = reel.to_source(segment.end_timestamp() as f64 / 100.0);
-            let (start, end) = on_speech(start, end, &speech);
-            let text = segment.to_str_lossy().ok()?.trim().to_owned();
-            // Its words, timed by whisper's own tokens; the special ones
-            // (timestamps and the rest) sit past end-of-text.
-            let tokens: Vec<HeardToken> = (0..segment.n_tokens())
-                .filter_map(|index| segment.get_token(index))
-                .filter_map(|token| {
-                    let data = token.token_data();
-                    (data.id < eot).then_some(HeardToken {
-                        bytes: token.to_bytes().ok()?.to_vec(),
-                        t0: data.t0,
-                        t1: data.t1,
-                        p: data.p,
+            params.set_progress_callback_safe(update);
+            let run = state.full(params, &reel.samples[range]);
+
+            // An abort ends whisper's run as an error of its own - "failed to
+            // encode", -6 - so a Cancel read as a failure, and the person was
+            // told transcription failed when they had stopped it (#388).
+            if let Err(error) = run {
+                if cancel.load(Ordering::Relaxed) {
+                    return Err(Halt::Cancelled);
+                }
+                return Err(format!("transcription failed: {error}").into());
+            }
+            if cancel.load(Ordering::Relaxed) {
+                return Err(Halt::Cancelled);
+            }
+
+            let eot = context.token_eot();
+            let lines = state.as_iter().filter_map(|segment| {
+                if recipe.prune && made_up(&segment, eot) {
+                    log::debug!(
+                        "transcribe: dropped as made up of silence: {:?}",
+                        segment.to_str_lossy().unwrap_or_default()
+                    );
+                    return None;
+                }
+                // Whisper's timestamps are centiseconds, in what it heard.
+                let start = reel.source_time(clock(segment.start_timestamp() as f64 / 100.0), true);
+                let end = reel.to_source(clock(segment.end_timestamp() as f64 / 100.0));
+                let (start, end) = on_speech(start, end, &speech);
+                let text = segment.to_str_lossy().ok()?.trim().to_owned();
+                // Its words, timed by whisper's own tokens; the special ones
+                // (timestamps and the rest) sit past end-of-text.
+                let tokens: Vec<HeardToken> = (0..segment.n_tokens())
+                    .filter_map(|index| segment.get_token(index))
+                    .filter_map(|token| {
+                        let data = token.token_data();
+                        (data.id < eot).then_some(HeardToken {
+                            bytes: token.to_bytes().ok()?.to_vec(),
+                            t0: data.t0,
+                            t1: data.t1,
+                            p: data.p,
+                        })
                     })
-                })
-                .collect();
-            let mut heard: Vec<Word> = token_words(&tokens)
-                .into_iter()
-                .map(|word| {
-                    let from = reel
-                        .source_time(word.start, true)
-                        .clamp(start, end.max(start));
-                    let to = reel.to_source(word.end).clamp(from, end.max(from));
-                    Word {
-                        start: from,
-                        end: to,
-                        ..word
-                    }
-                })
-                .collect();
-            let unlooped = if recipe.prune {
-                unloop(&text)
-            } else {
-                text.clone()
-            };
-            let mut line = keep_segment(start, end, unlooped)?;
-            repair_missing(&mut heard, start, end, &speech);
-            line.words = if line.text == text && timed_well(&heard, &line.text) {
-                heard
-            } else {
-                // Whisper's token times are missing, out of order, or for
-                // words a loop taken out no longer has: the line's time is
-                // spread over its words by their length instead.
-                spread_on_speech(line.start, line.end, &line.text, &speech)
-            };
-            Some(line)
-        });
-        let lines: Vec<Segment> = lines.collect();
+                    .collect();
+                let mut heard: Vec<Word> = token_words(&tokens)
+                    .into_iter()
+                    .map(|word| {
+                        let from = reel
+                            .source_time(clock(word.start), true)
+                            .clamp(start, end.max(start));
+                        let to = reel.to_source(clock(word.end)).clamp(from, end.max(from));
+                        Word {
+                            start: from,
+                            end: to,
+                            ..word
+                        }
+                    })
+                    .collect();
+                let unlooped = if recipe.prune {
+                    unloop(&text)
+                } else {
+                    text.clone()
+                };
+                let mut line = keep_segment(start, end, unlooped)?;
+                repair_missing(&mut heard, start, end, &speech);
+                line.words = if line.text == text && timed_well(&heard, &line.text) {
+                    heard
+                } else {
+                    // Whisper's token times are missing, out of order, or for
+                    // words a loop taken out no longer has: the line's time is
+                    // spread over its words by their length instead.
+                    spread_on_speech(line.start, line.end, &line.text, &speech)
+                };
+                Some(line)
+            });
+            collected.extend(lines);
+        }
+        let lines = collected;
         let lines = if recipe.prune {
             drop_repeats(lines)
         } else {
@@ -2079,6 +2128,24 @@ mod tests {
         repair_missing(&mut words, 0.0, 3.0, &[(1.25, 1.75)]);
         assert_eq!((words[1].start, words[1].end), (1.25, 1.75));
         assert_eq!((words[0].end, words[2].start), (1.0, 2.0));
+    }
+
+    #[test]
+    fn pauses_anchor_windows_without_dropping_samples() {
+        let rate = SAMPLE_RATE as usize;
+        let mut pcm = vec![0.4; 39 * rate];
+        assert_eq!(speech_windows(&pcm).len(), 1);
+        for at in [11, 22, 36] {
+            pcm[at * rate..at * rate + rate / 2].fill(0.0);
+        }
+        let ranges = speech_windows(&pcm);
+        assert_eq!(ranges.len(), 3);
+        assert_eq!(ranges[0].start, 0);
+        assert_eq!(ranges[2].end, pcm.len());
+        for (pair, at) in ranges.windows(2).zip([11, 22]) {
+            assert_eq!(pair[0].end, pair[1].start);
+            assert!((at * rate..at * rate + rate / 2).contains(&pair[1].start));
+        }
     }
 
     #[test]

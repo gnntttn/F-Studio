@@ -3308,7 +3308,7 @@ mod tests {
     /// Heard words are laid into captions afresh in the style's layout or
     /// the one asked for over it, each caption holding its words timed
     /// from its own start and the style's word looks; a word corrected
-    /// since is timed between its neighbours. An unknown style or a layout
+    /// since keeps its original timing. An unknown style or a layout
     /// out of reason is refused.
     #[test]
     fn heard_words_are_laid_out_and_styled_as_asked() {
@@ -3402,7 +3402,7 @@ mod tests {
         assert!((at - 2.0).abs() < 1e-6);
         assert_eq!(caption.content, "one two tree four");
         let times: Vec<(f64, u32)> = caption.words.iter().map(|w| (w.start, w.from)).collect();
-        assert_eq!(times, [(0.0, 0), (0.625, 4), (1.125, 8), (1.875, 13)]);
+        assert_eq!(times, [(0.0, 0), (0.625, 4), (1.25, 8), (1.875, 13)]);
         assert!(caption.word_looks.is_none(), "classic has none");
         assert!(caption.stroke_width > 0.0, "classic is outlined");
 
