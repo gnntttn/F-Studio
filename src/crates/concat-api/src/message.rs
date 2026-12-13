@@ -231,6 +231,9 @@ pub enum Request {
     /// corrected first. One transcription runs at a time.
     #[serde(rename = "captions.transcribe")]
     CaptionsTranscribe {
+        /// Optional caption setting supplied by the editor.
+        #[serde(default)]
+        high_accuracy: bool,
         /// The project folder.
         path: String,
         /// The clip whose sound is heard: a video or a sound clip.
@@ -250,6 +253,9 @@ pub enum Request {
     /// are.
     #[serde(rename = "captions.place")]
     CaptionsPlace {
+        /// Optional caption setting supplied by the editor.
+        #[serde(default)]
+        offset_ms: i32,
         /// The project folder.
         path: String,
         /// The clip the words were heard in.

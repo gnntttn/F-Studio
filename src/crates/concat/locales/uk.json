@@ -3,6 +3,8 @@
   "aiImage.prompt": "Опишіть бажане зображення",
   "aiImage.image": "Створене зображення",
   "aiImage.failed": "Не вдалося створити або додати зображення. Перевірте модель і ключ та спробуйте ще раз.",
+  "captions.highAccuracy": "Висока точність (повільніше)",
+  "captions.timeShift": "Зсув субтитрів",
   "gifLibrary.title": "Бібліотека GIF",
   "gifLibrary.connect": "Підключити KLIPY",
   "gifLibrary.help": "Введіть ключ API KLIPY, щоб переглядати GIF та анімовані наліпки. Ключ зберігається на цьому пристрої.",

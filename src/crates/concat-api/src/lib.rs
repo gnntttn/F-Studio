@@ -529,14 +529,20 @@ impl Api {
             }
             Request::ExportRun { path, spec } => Ok(Reply::Started(self.export(&path, &spec)?)),
             Request::CaptionsTranscribe {
+                high_accuracy,
                 path,
                 clip_id,
                 model,
                 language,
-            } => Ok(Reply::Started(
-                self.transcribe(&path, &clip_id, model, language)?,
-            )),
+            } => Ok(Reply::Started(self.transcribe(
+                &path,
+                &clip_id,
+                model,
+                language,
+                high_accuracy,
+            )?)),
             Request::CaptionsPlace {
+                offset_ms,
                 path,
                 clip_id,
                 segments,
@@ -549,6 +555,7 @@ impl Api {
                 &clip_id,
                 &segments,
                 CaptionLayout {
+                    offset_ms,
                     placement: placement.as_deref(),
                     size: size.as_deref(),
                     style: style.as_deref(),
@@ -1205,6 +1212,7 @@ impl Api {
         clip_id: &str,
         model: String,
         language: Option<String>,
+        high_accuracy: bool,
     ) -> Result<Started, ApiError> {
         let (request, project_path) = {
             let session = self.session(path)?;
@@ -1214,6 +1222,7 @@ impl Api {
                 .as_ref()
                 .ok_or_else(|| ApiError::invalid(format!("clip {clip_id} has no file to hear")))?;
             let request = concat_speech::transcribe::TranscribeRequest {
+                high_accuracy,
                 path: media.path.clone(),
                 audio_stream: clip.stream,
                 source_start: clip.source_start,
@@ -1299,7 +1308,7 @@ impl Api {
         segments: &[CaptionSegment],
         layout: CaptionLayout<'_>,
     ) -> Result<EditorView, ApiError> {
-        use concat_host::captions::{Heard, HeardWord, heard_cues, place_captions};
+        use concat_host::captions::{Heard, HeardWord, place_captions, shifted_cues};
         let (offset, font_size) = caption_look(layout.placement, layout.size)?;
         let style = match layout.style {
             None => concat_host::caption_styles::classic().clone(),
@@ -1337,9 +1346,11 @@ impl Api {
             })
             .collect();
         let look = (offset, font_size * style.size);
-        let Some(command) =
-            place_captions(heard_cues(&heard, clip, start, speed), look, Some(&base))
-        else {
+        let Some(command) = place_captions(
+            shifted_cues(&heard, clip, start, speed, layout.offset_ms),
+            look,
+            Some(&base),
+        ) else {
             return Err(ApiError::invalid("there are no words to place"));
         };
         self.apply_doc(path, command)
@@ -2292,6 +2303,7 @@ struct Facts {
 
 /// How [`Request::CaptionsPlace`] lays its captions out, as asked.
 struct CaptionLayout<'a> {
+    offset_ms: i32,
     placement: Option<&'a str>,
     size: Option<&'a str>,
     style: Option<&'a str>,
@@ -3148,6 +3160,7 @@ mod tests {
                 .all(|(_, clip)| !matches!(clip.content, dm::Content::Title(_)))
         );
         err(api.dispatch(Request::CaptionsPlace {
+            offset_ms: 0,
             path: path.clone(),
             clip_id: clip_id.clone(),
             segments: Vec::new(),
@@ -3157,6 +3170,7 @@ mod tests {
             layout: None,
         }));
         err(api.dispatch(Request::CaptionsPlace {
+            offset_ms: 0,
             path,
             clip_id: "no-such-clip".to_owned(),
             segments: vec![CaptionSegment {
@@ -3418,6 +3432,7 @@ mod tests {
         ];
         for (style, layout) in layouts {
             err(api.dispatch(Request::CaptionsPlace {
+                offset_ms: 0,
                 path: path.clone(),
                 clip_id: clip_id.clone(),
                 segments: vec![CaptionSegment {

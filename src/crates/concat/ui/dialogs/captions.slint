@@ -451,6 +451,9 @@ export struct CaptionsSheetData {
     language: int,
     /// The model hears only English: the list is that, and not a choice.
     language-fixed: bool,
+    accuracy-available: bool,
+    high-accuracy: bool,
+    offset-ms: int,
     /// How heard words are cut: 0 a short line, 1 two lines, 2 one word.
     split: int,
     running: bool,
@@ -490,6 +493,8 @@ export component CaptionsForm inherits VerticalLayout {
     callback text-edited(text: string);
     callback model-changed(index: int);
     callback language-changed(index: int);
+    callback accuracy-changed(index: bool);
+    callback offset-changed(index: int);
     callback split-changed(index: int);
     callback begin();
     callback cancel();
@@ -608,6 +613,32 @@ export component CaptionsForm inherits VerticalLayout {
                     current: root.data.language;
                     enabled: !root.data.language-fixed && root.languages.length > 1;
                     changed(index) => { root.language-changed(index); }
+                }
+            }
+
+            if root.data.accuracy-available: Button {
+                label: (root.data.high-accuracy ? "✓ " : "") + I18n.t("captions.highAccuracy");
+                ghost: !root.data.high-accuracy;
+                clicked => { root.accuracy-changed(!root.data.high-accuracy); }
+            }
+
+            DialogRow {
+                label: I18n.t("captions.timeShift");
+                HorizontalLayout {
+                    spacing: 4px;
+                    Button {
+                        label: "−100";
+                        clicked => { root.offset-changed(root.data.offset-ms - 100); }
+                    }
+                    Button {
+                        label: "\{root.data.offset-ms} ms";
+                        ghost: true;
+                        clicked => { root.offset-changed(0); }
+                    }
+                    Button {
+                        label: "+100";
+                        clicked => { root.offset-changed(root.data.offset-ms + 100); }
+                    }
                 }
             }
 
@@ -775,6 +806,8 @@ export component CaptionsDialog inherits Modal {
     callback text-edited(text: string);
     callback model-changed(index: int);
     callback language-changed(index: int);
+    callback accuracy-changed(index: bool);
+    callback offset-changed(index: int);
     callback split-changed(index: int);
     callback begin();
     callback cancel();
@@ -796,6 +829,8 @@ export component CaptionsDialog inherits Modal {
         text-edited(text) => { root.text-edited(text); }
         model-changed(index) => { root.model-changed(index); }
         language-changed(index) => { root.language-changed(index); }
+        accuracy-changed(index) => { root.accuracy-changed(index); }
+        offset-changed(index) => { root.offset-changed(index); }
         split-changed(index) => { root.split-changed(index); }
         begin => { root.begin(); }
         cancel => { root.cancel(); }

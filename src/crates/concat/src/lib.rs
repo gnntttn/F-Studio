@@ -2692,6 +2692,12 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
     app.on_captions_model_changed(on_window!(|state, index: i32| {
         state.handle(Msg::Captions(CaptionsMsg::ModelChanged(index)));
     }));
+    app.on_captions_accuracy_changed(on_window!(|state, value: bool| {
+        state.handle(Msg::Captions(CaptionsMsg::AccuracyChanged(value)));
+    }));
+    app.on_captions_offset_changed(on_window!(|state, value: i32| {
+        state.handle(Msg::Captions(CaptionsMsg::OffsetChanged(value)));
+    }));
     app.on_captions_language_changed(on_window!(|state, index: i32| {
         state.handle(Msg::Captions(CaptionsMsg::LanguageChanged(index)));
     }));
@@ -2725,6 +2731,12 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
     }));
     editor.on_captions_model_changed(on_window!(|state, index: i32| {
         state.handle(Msg::Captions(CaptionsMsg::ModelChanged(index)));
+    }));
+    editor.on_captions_accuracy_changed(on_window!(|state, value: bool| {
+        state.handle(Msg::Captions(CaptionsMsg::AccuracyChanged(value)));
+    }));
+    editor.on_captions_offset_changed(on_window!(|state, value: i32| {
+        state.handle(Msg::Captions(CaptionsMsg::OffsetChanged(value)));
     }));
     editor.on_captions_language_changed(on_window!(|state, index: i32| {
         state.handle(Msg::Captions(CaptionsMsg::LanguageChanged(index)));

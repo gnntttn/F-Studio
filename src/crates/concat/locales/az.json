@@ -3,6 +3,8 @@
   "aiImage.prompt": "İstədiyiniz şəkli təsvir edin",
   "aiImage.image": "Yaradılmış şəkil",
   "aiImage.failed": "Şəkli yaratmaq və ya əlavə etmək mümkün olmadı. Modeli və açarı yoxlayıb yenidən cəhd edin.",
+  "captions.highAccuracy": "Yüksək dəqiqlik (daha yavaş)",
+  "captions.timeShift": "Altyazı vaxtı",
   "gifLibrary.title": "GIF kitabxanası",
   "gifLibrary.connect": "KLIPY-yə qoşul",
   "gifLibrary.help": "GIF və animasiyalı stikerlərə baxmaq üçün KLIPY API açarınızı daxil edin. Açar bu cihazda saxlanılır.",

@@ -909,6 +909,9 @@ pub struct Segment {
 #[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
 pub struct TranscribeRequest {
+    /// Prefer a wider Whisper search over speed.
+    #[serde(default)]
+    pub high_accuracy: bool,
     /// The media file to transcribe.
     pub path: String,
     /// Which of the file's audio streams, by index; `None` is the first -
@@ -1263,7 +1266,7 @@ impl Transcriber {
             }
         }
 
-        if fast_hears(dirs, fast_chosen, language) {
+        if (!request.high_accuracy || fast_chosen) && fast_hears(dirs, fast_chosen, language) {
             drop(loaded);
             return run_fast(dirs, &reel, &speech, language, &cancel, &mut progress);
         }
@@ -1318,9 +1321,14 @@ impl Transcriber {
                 language.unwrap_or("auto")
             };
 
-            let strategy = if recipe.beam > 1 {
+            let beam = if request.high_accuracy {
+                3
+            } else {
+                recipe.beam
+            };
+            let strategy = if beam > 1 {
                 SamplingStrategy::BeamSearch {
-                    beam_size: recipe.beam,
+                    beam_size: beam,
                     // Whisper's default: no patience factor.
                     patience: -1.0,
                 }
@@ -2201,6 +2209,7 @@ mod tests {
             .transcribe(
                 &dirs,
                 &TranscribeRequest {
+                    high_accuracy: false,
                     path,
                     audio_stream: None,
                     source_start: 0.0,
@@ -2304,6 +2313,7 @@ mod tests {
         )
         .expect("the stand-in");
         let request = TranscribeRequest {
+            high_accuracy: false,
             path: scratch
                 .join("cancelled")
                 .join("take.wav")
@@ -2769,6 +2779,7 @@ mod accuracy {
                 for (name, recipe, language) in runs {
                     eprintln!("{model} / {} / {name}", if gpu { "GPU" } else { "CPU" });
                     let request = TranscribeRequest {
+                        high_accuracy: false,
                         path: audio.clone(),
                         audio_stream: None,
                         source_start: 0.0,
@@ -2864,6 +2875,7 @@ mod real_audio {
         let dirs = AppDirs::locate().expect("the app's directories");
         let transcriber = Transcriber::new();
         let request = TranscribeRequest {
+            high_accuracy: false,
             path: audio,
             audio_stream: None,
             source_start: 0.0,

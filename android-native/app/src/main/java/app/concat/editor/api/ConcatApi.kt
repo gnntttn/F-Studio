@@ -214,8 +214,8 @@ class ConcatApi(val engine: EngineBridge) {
     // -- captions --
 
     /** Starts hearing [clipId]; the job's name. Its words come in `captions.done`. */
-    suspend fun captionsTranscribe(path: String, clipId: String, model: String, language: String?): String {
-        val request = method("captions.transcribe").put("path", path).put("clipId", clipId).put("model", model)
+    suspend fun captionsTranscribe(path: String, clipId: String, model: String, language: String?, highAccuracy: Boolean = false): String {
+        val request = method("captions.transcribe").put("highAccuracy", highAccuracy).put("path", path).put("clipId", clipId).put("model", model)
         if (!language.isNullOrBlank()) request.put("language", language)
         return (request(request) as JSONObject).getString("job")
     }
@@ -223,9 +223,9 @@ class ConcatApi(val engine: EngineBridge) {
     /** Puts [segments] over [clipId] as titles, one undo step. */
     /** [style]: one of `captions.styles`' ids; [layout]: words on screen over the style's own, or null for the style's. */
     suspend fun captionsPlace(
-        path: String, clipId: String, segments: List<CaptionSegment>, placement: String, size: String, style: String, layout: JSONObject?,
+        path: String, clipId: String, segments: List<CaptionSegment>, placement: String, size: String, style: String, layout: JSONObject?, offsetMs: Int = 0,
     ) = view(
-        method("captions.place").put("path", path).put("clipId", clipId)
+        method("captions.place").put("offsetMs", offsetMs).put("path", path).put("clipId", clipId)
             .put("segments", JSONArray().apply { segments.forEach { put(it.toJson()) } })
             .put("placement", placement).put("size", size).put("style", style)
             .apply { if (layout != null) put("layout", layout) },

@@ -119,6 +119,8 @@ data class CaptionsUi(
     val clipId: String? = null,
     val model: String? = null,
     val language: String? = null,
+    val highAccuracy: Boolean = false,
+    val offsetMs: Int = 0,
     val layout: String = "style",
     val style: String = "concat.classic",
     val styles: List<CaptionStyleCard> = emptyList(),
@@ -174,6 +176,8 @@ class CaptionsViewModel(application: Application, private val path: String) : An
 
     fun chooseClip(id: String) = _ui.update { if (it.step == CaptionsStep.Setup) it.copy(clipId = id) else it }
     fun chooseModel(id: String) = _ui.update { it.copy(model = id) }
+    fun toggleAccuracy() = _ui.update { it.copy(highAccuracy = !it.highAccuracy) }
+    fun shift(ms: Int) = _ui.update { it.copy(offsetMs = ms.coerceIn(-15000, 15000)) }
     fun chooseLanguage(code: String?) = _ui.update { it.copy(language = code) }
     fun chooseLayout(value: String) = _ui.update { it.copy(layout = value) }
     fun chooseStyle(value: String) = _ui.update { it.copy(style = value) }
@@ -187,7 +191,7 @@ class CaptionsViewModel(application: Application, private val path: String) : An
         tracker.expect()
         viewModelScope.launch {
             try {
-                tracker.start(api.captionsTranscribe(path, clip, model, now.language))
+                tracker.start(api.captionsTranscribe(path, clip, model, now.language, now.highAccuracy && !model.startsWith("parakeet-")))
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
@@ -226,7 +230,7 @@ class CaptionsViewModel(application: Application, private val path: String) : An
         val clip = now.clipId ?: return
         val segments = now.segments.filter { it.text.isNotBlank() }
         if (segments.isEmpty()) return
-        editor.edit(t(R.string.captions_captions)) { api.captionsPlace(path, clip, segments, "bottom", "medium", now.style, captionLayout(now.layout)) }
+        editor.edit(t(R.string.captions_captions)) { api.captionsPlace(path, clip, segments, "bottom", "medium", now.style, captionLayout(now.layout), now.offsetMs) }
         _ui.update { it.copy(step = CaptionsStep.Setup, segments = emptyList()) }
         done()
     }
@@ -289,6 +293,11 @@ fun CaptionsSheet(captions: CaptionsViewModel, editor: EditorViewModel, preferCl
                             captions.chooseLanguage(it.first)
                         }
                     }
+                    if (ui.model?.startsWith("parakeet-") != true) {
+                        OutlinedButton(onClick = captions::toggleAccuracy) {
+                            Text((if (ui.highAccuracy) "✓ " else "") + stringResource(R.string.captions_highAccuracy))
+                        }
+                    }
                     SectionLabel(stringResource(R.string.textPanel_style))
                     CaptionStyleCards(ui.styles, ui.style, captions::chooseStyle)
                     SectionLabel(stringResource(R.string.captions_wordsOnScreen))
@@ -310,6 +319,12 @@ fun CaptionsSheet(captions: CaptionsViewModel, editor: EditorViewModel, preferCl
                 }
                 CaptionsStep.Review -> {
                     SectionLabel(if (ui.segments.size == 1) stringResource(R.string.phoneCaptions_oneLineHeard) else stringResource(R.string.phoneCaptions_linesHeard, ui.segments.size))
+                    SectionLabel(stringResource(R.string.captions_timeShift))
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        OutlinedButton(onClick = { captions.shift(ui.offsetMs - 100) }) { Text("−100") }
+                        OutlinedButton(onClick = { captions.shift(0) }) { Text("${ui.offsetMs} ms") }
+                        OutlinedButton(onClick = { captions.shift(ui.offsetMs + 100) }) { Text("+100") }
+                    }
                     // Weighted: the list takes the room the panel has left, so Place
                     // and Discard below it are always on screen (#949).
                     LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false).heightIn(max = 380.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -3,6 +3,8 @@
   "aiImage.prompt": "İstediğiniz görseli tarif edin",
   "aiImage.image": "Oluşturulan görsel",
   "aiImage.failed": "Görsel oluşturulamadı veya eklenemedi. Modeli ve anahtarı kontrol edip tekrar deneyin.",
+  "captions.highAccuracy": "Yüksek doğruluk (daha yavaş)",
+  "captions.timeShift": "Altyazı kayması",
   "gifLibrary.title": "GIF kitaplığı",
   "gifLibrary.connect": "KLIPY’ye bağlan",
   "gifLibrary.help": "GIF’lere ve hareketli çıkartmalara göz atmak için KLIPY API anahtarını gir. Anahtar bu cihazda saklanır.",

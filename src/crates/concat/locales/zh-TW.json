@@ -3,6 +3,8 @@
   "aiImage.prompt": "描述你想要的圖片",
   "aiImage.image": "產生的圖片",
   "aiImage.failed": "無法產生或加入圖片。請檢查模型和金鑰後再試一次。",
+  "captions.highAccuracy": "高精度（較慢）",
+  "captions.timeShift": "字幕偏移",
   "gifLibrary.title": "GIF 素材庫",
   "gifLibrary.connect": "連線至 KLIPY",
   "gifLibrary.help": "輸入 KLIPY API 金鑰即可瀏覽 GIF 與動態貼圖。金鑰儲存在此裝置上。",

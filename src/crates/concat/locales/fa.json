@@ -3,6 +3,8 @@
   "aiImage.prompt": "تصویر دلخواهتان را توصیف کنید",
   "aiImage.image": "تصویر تولیدشده",
   "aiImage.failed": "تولید یا افزودن تصویر ممکن نشد. مدل و کلید را بررسی کنید و دوباره تلاش کنید.",
+  "captions.highAccuracy": "دقت بالا (کندتر)",
+  "captions.timeShift": "جابجایی زیرنویس",
   "gifLibrary.title": "کتابخانهٔ GIF",
   "gifLibrary.connect": "اتصال به KLIPY",
   "gifLibrary.help": "برای مرور GIFها و برچسب‌های متحرک، کلید API سرویس KLIPY را وارد کنید. کلید در این دستگاه ذخیره می‌شود.",

@@ -232,6 +232,11 @@ jobs:
           - تحسّنت جودة التصدير عند تكبير المقاطع حتى دقة الملف الأصلي.
           NOTES
           fi
+          if [[ "$VERSION" == "0.2.26" ]]; then
+            echo "Captions on Windows and Android: optional high accuracy Whisper decoding, caption offset in 100 ms steps, pause-aware timing, Arabic punctuation and preserved timing for single-word corrections." >> "$RUNNER_TEMP/notes.md"
+            echo >> "$RUNNER_TEMP/notes.md"
+            echo "ترجمة ويندوز وأندرويد — وضع دقة عالية اختياري مع Whisper، وضبط التوقيت بخطوات ١٠٠ مللي ثانية، ومراعاة الوقفات وعلامات الترقيم العربية، والحفاظ على التوقيت عند تصحيح كلمة." >> "$RUNNER_TEMP/notes.md"
+          fi
           if [[ "$VERSION" == "0.2.25" ]]; then
             echo "New effects library, Page Curl transition, preview cropping, Arabic effect names and improved thumbnails. Includes caption fixes and improved HLG playback on Android." >> "$RUNNER_TEMP/notes.md"
             echo >> "$RUNNER_TEMP/notes.md"

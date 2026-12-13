@@ -26,8 +26,8 @@ use concat_core::Halt;
 use concat_doc::commands::{CaptionEdit, Command, Cue};
 use concat_doc::model::{ItemId, LaneId, Title};
 use concat_host::captions::{
-    CAPTION_OFFSETS, CAPTION_SIZES, CaptionRow, Heard, HeardWord, caption_rows, heard_cues,
-    place_captions,
+    CAPTION_OFFSETS, CAPTION_SIZES, CaptionRow, Heard, HeardWord, caption_rows, place_captions,
+    shifted_cues,
 };
 
 use crate::doc_view::{self, Kind};
@@ -71,6 +71,8 @@ pub enum CaptionsMsg {
     /// Row in the language list: 0 is "Auto-detect", then
     /// [`concat_speech::transcribe::LANGUAGES`] in its order.
     LanguageChanged(i32),
+    AccuracyChanged(bool),
+    OffsetChanged(i32),
     /// Row in the words-on-screen choice: see [`CaptionsPane::split`].
     SplitChanged(i32),
     /// Run the pass the sheet describes.
@@ -200,6 +202,8 @@ pub struct CaptionsPane {
     /// `Preferences::caption_language`, so a person who captions in
     /// Indonesian says so once. An English-only model ignores it.
     pub language: Option<String>,
+    high_accuracy: bool,
+    offset_ms: i32,
     /// How heard words are laid on screen: 0 as the style lays them, 1 a
     /// short line, 2 two lines, 3 one word.
     pub split: usize,
@@ -308,6 +312,8 @@ impl CaptionsPane {
             }
             CaptionsMsg::TextEdited(text) => self.text = text,
             CaptionsMsg::ModelChanged(index) => self.model = index.max(0) as usize,
+            CaptionsMsg::AccuracyChanged(value) => self.high_accuracy = value,
+            CaptionsMsg::OffsetChanged(ms) => self.offset_ms = ms.clamp(-15000, 15000),
             CaptionsMsg::LanguageChanged(index) => {
                 self.language = language_at(index);
                 studio.prefs.caption_language = self.language.clone();
@@ -363,7 +369,13 @@ impl CaptionsPane {
                                     .collect(),
                             })
                             .collect();
-                        let cues = heard_cues(&heard, subject.clip, subject.start, subject.speed);
+                        let cues = shifted_cues(
+                            &heard,
+                            subject.clip,
+                            subject.start,
+                            subject.speed,
+                            self.offset_ms,
+                        );
                         log::info!(
                             "captions: heard {} captions in the clip at {:.2} s",
                             cues.len(),
@@ -931,6 +943,7 @@ impl CaptionsPane {
             return Err(t("captions.downloadTranscriberModelFirst"));
         };
         let request = concat_speech::transcribe::TranscribeRequest {
+            high_accuracy: self.high_accuracy && !model.starts_with("parakeet-"),
             path: media.path.clone(),
             audio_stream: stream,
             source_start: doc_view::in_point_s(&clip),
@@ -1077,6 +1090,11 @@ impl CaptionsPane {
                 language_row(self.language.as_deref()) as i32
             },
             language_fixed: english_only,
+            high_accuracy: self.high_accuracy,
+            offset_ms: self.offset_ms,
+            accuracy_available: installed(&studio.settings.transcribers)
+                .get(self.model)
+                .is_some_and(|m| !m.id.starts_with("parakeet-")),
             split: self.split as i32,
             running: self.running,
             progress: before + share * self.pace.floor,

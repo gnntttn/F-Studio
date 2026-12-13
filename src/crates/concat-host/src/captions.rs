@@ -157,7 +157,27 @@ pub struct HeardWord {
 /// in it. Each cue is heard in `clip`, when it is named, so it stays with
 /// the clip as the clip is edited.
 pub fn heard_cues(heard: &[Heard], clip: Option<ItemId>, clip_start: f64, speed: f64) -> Vec<Cue> {
+    shifted_cues(heard, clip, clip_start, speed, 0)
+}
+
+/// Shift a whole batch in timeline milliseconds. Limit advances at zero
+/// as a group so early captions cannot collapse on top of each other.
+pub fn shifted_cues(
+    heard: &[Heard],
+    clip: Option<ItemId>,
+    clip_start: f64,
+    speed: f64,
+    offset_ms: i32,
+) -> Vec<Cue> {
     let speed = if speed > 0.0 { speed } else { 1.0 };
+    let first = heard
+        .iter()
+        .filter(|h| !h.text.trim().is_empty() && h.start.is_finite())
+        .map(|h| clip_start + h.start / speed)
+        .reduce(f64::min)
+        .unwrap_or(0.0);
+    let clip_start =
+        clip_start + (f64::from(offset_ms.clamp(-15000, 15000)) / 1000.0).max(-first.max(0.0));
     heard
         .iter()
         .filter(|stretch| !stretch.text.trim().is_empty())
@@ -409,6 +429,16 @@ mod tests {
         let kept: Vec<(u32, u32)> = cues[0].times.iter().map(|w| (w.from, w.to)).collect();
         assert_eq!(kept, [(0, 2), (3, 9), (10, 15)]);
         assert_eq!((cues[0].times[1].start, cues[0].times[1].end), (0.5, 0.75));
+    }
+
+    #[test]
+    fn offset_is_timeline_time_and_preserves_spacing() {
+        let lines = [heard(0.4, 1.0, "one"), heard(2.4, 3.0, "two")];
+        for (ms, expected) in [(-2000, 0.0), (300, 0.5)] {
+            let cues = shifted_cues(&lines, None, 0.0, 2.0, ms);
+            assert!((cues[0].start.display_seconds() - expected).abs() < 1e-6);
+            assert!((cues[1].start.display_seconds() - expected - 1.0).abs() < 1e-6);
+        }
     }
 
     #[test]
