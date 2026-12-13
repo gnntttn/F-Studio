@@ -581,11 +581,19 @@ impl<'a> SpeechReel<'a> {
     /// Seconds into the reel as seconds into the sound. Past the end is
     /// the end of the last piece.
     fn to_source(&self, seconds: f64) -> f64 {
+        self.source_time(seconds, false)
+    }
+
+    // At a splice the same sample boundary ends one piece and starts the next.
+    fn source_time(&self, seconds: f64, is_start: bool) -> f64 {
         let rate = f64::from(SAMPLE_RATE);
         let at = (seconds.max(0.0) * rate).round() as usize;
         self.pieces
             .iter()
-            .find(|piece| at <= piece.at + piece.len)
+            .find(|piece| {
+                let end = piece.at + piece.len;
+                at < end || (!is_start && at == end)
+            })
             .or(self.pieces.last())
             .map_or(seconds, |piece| {
                 (piece.from + at.clamp(piece.at, piece.at + piece.len) - piece.at) as f64 / rate
@@ -1343,7 +1351,7 @@ impl Transcriber {
                 return None;
             }
             // Whisper's timestamps are centiseconds, in what it heard.
-            let start = reel.to_source(segment.start_timestamp() as f64 / 100.0);
+            let start = reel.source_time(segment.start_timestamp() as f64 / 100.0, true);
             let end = reel.to_source(segment.end_timestamp() as f64 / 100.0);
             let (start, end) = on_speech(start, end, &speech);
             let text = segment.to_str_lossy().ok()?.trim().to_owned();
@@ -1361,10 +1369,12 @@ impl Transcriber {
                     })
                 })
                 .collect();
-            let heard: Vec<Word> = token_words(&tokens)
+            let mut heard: Vec<Word> = token_words(&tokens)
                 .into_iter()
                 .map(|word| {
-                    let from = reel.to_source(word.start).clamp(start, end.max(start));
+                    let from = reel
+                        .source_time(word.start, true)
+                        .clamp(start, end.max(start));
                     let to = reel.to_source(word.end).clamp(from, end.max(from));
                     Word {
                         start: from,
@@ -1379,13 +1389,14 @@ impl Transcriber {
                 text.clone()
             };
             let mut line = keep_segment(start, end, unlooped)?;
+            repair_missing(&mut heard, start, end, &speech);
             line.words = if line.text == text && timed_well(&heard, &line.text) {
                 heard
             } else {
                 // Whisper's token times are missing, out of order, or for
                 // words a loop taken out no longer has: the line's time is
                 // spread over its words by their length instead.
-                spread(line.start, line.end, &line.text)
+                spread_on_speech(line.start, line.end, &line.text, &speech)
             };
             Some(line)
         });
@@ -1599,7 +1610,7 @@ fn run_fast(
     let mut words: Vec<Word> = words
         .into_iter()
         .map(|word| {
-            let start = reel.to_source(word.start);
+            let start = reel.source_time(word.start, true);
             let end = reel.to_source(word.end).max(start);
             Word { start, end, ..word }
         })
@@ -1700,7 +1711,75 @@ fn timed_well(words: &[Word], line: &str) -> bool {
         (Some(first), Some(last)) => last.end > first.start,
         _ => false,
     };
-    same && ordered && spread
+    same && ordered && spread && words.iter().all(|word| word.end > word.start)
+}
+
+// Keep valid anchors on both sides of missing token times.
+fn repair_missing(words: &mut [Word], start: f64, end: f64, speech: &[(f64, f64)]) {
+    let mut at = 0;
+    while at < words.len() {
+        if words[at].end > words[at].start {
+            at += 1;
+            continue;
+        }
+        let first = at;
+        at += 1;
+        while at < words.len() && words[at].end <= words[at].start {
+            at += 1;
+        }
+        let left = if first == 0 {
+            start
+        } else {
+            words[first - 1].end
+        };
+        let right = words.get(at).map_or(end, |word| word.start);
+        if left >= right {
+            continue;
+        }
+        let missing = &mut words[first..at];
+        let text = missing
+            .iter()
+            .map(|w| w.text.as_str())
+            .collect::<Vec<_>>()
+            .join(" ");
+        let estimates = spread_on_speech(left, right, &text, speech);
+        if estimates.len() == missing.len() {
+            for (word, estimate) in missing.iter_mut().zip(estimates) {
+                word.start = estimate.start;
+                word.end = estimate.end;
+            }
+        }
+    }
+}
+
+// Estimate only over voiced time. A word straddling a pause belongs to
+// the side containing its midpoint, never across the whole silence.
+fn spread_on_speech(start: f64, end: f64, text: &str, speech: &[(f64, f64)]) -> Vec<Word> {
+    let mut total = 0.0;
+    let mut spans = Vec::new();
+    for &(from, to) in speech {
+        let left = from.max(start);
+        let right = to.min(end);
+        if right > left {
+            spans.push((total, left, right));
+            total += right - left;
+        }
+    }
+    if spans.is_empty() {
+        return spread(start, end, text);
+    }
+    let mut words = spread(0.0, total, text);
+    let mut i = 0;
+    for word in &mut words {
+        let mid = f64::midpoint(word.start, word.end);
+        while i + 1 < spans.len() && mid >= spans[i + 1].0 {
+            i += 1;
+        }
+        let (offset, left, right) = spans[i];
+        word.start = (left + (word.start - offset)).clamp(left, right);
+        word.end = (left + (word.end - offset)).clamp(word.start, right);
+    }
+    words
 }
 
 /// A line's words timed by guess: `start` to `end` shared out among them
@@ -1993,6 +2072,25 @@ mod tests {
         assert!(token_words(&[]).is_empty());
     }
 
+    #[test]
+    fn missing_time_preserves_neighbouring_anchors() {
+        let mut words = spread(0.0, 3.0, "يا رب يا");
+        words[1].end = words[1].start;
+        repair_missing(&mut words, 0.0, 3.0, &[(1.25, 1.75)]);
+        assert_eq!((words[1].start, words[1].end), (1.25, 1.75));
+        assert_eq!((words[0].end, words[2].start), (1.0, 2.0));
+    }
+
+    #[test]
+    fn estimated_arabic_words_skip_silence() {
+        let words = spread_on_speech(0.0, 10.0, "أهل بيت", &[(0.0, 1.0), (9.0, 10.0)]);
+        assert_eq!((words[0].start, words[0].end), (0.0, 1.0));
+        assert_eq!((words[1].start, words[1].end), (9.0, 10.0));
+        let mut partial = words;
+        partial[0].end = 0.0;
+        assert!(!timed_well(&partial, "أهل بيت"));
+    }
+
     /// A line whisper did not time has its time shared out by length.
     #[test]
     fn an_untimed_line_is_spread_over_its_words() {
@@ -2273,6 +2371,9 @@ mod tests {
         let close = |a: f64, b: f64| (a - b).abs() < 1e-3;
         assert!(close(reel.to_source(0.0), 2.0 - LEAD_IN));
         assert!(close(reel.to_source(1.0), 3.0 - LEAD_IN));
+        let seam = second.at as f64 / rate;
+        assert!(close(reel.source_time(seam, true), 12.0 - LEAD_IN));
+        assert!(close(reel.to_source(seam), 5.0 + TAIL));
         let into_second = second.at as f64 / rate + 0.5;
         assert!(close(reel.to_source(into_second), 12.0 - LEAD_IN + 0.5));
         // Past the end is the end of the last piece.

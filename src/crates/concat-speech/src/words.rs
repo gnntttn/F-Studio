@@ -124,10 +124,10 @@ fn leans(word: &str) -> bool {
 }
 
 /// Whether `word` ends a clause: a comma, semicolon or colon after it,
-/// Latin or CJK.
+/// Latin, Arabic or CJK.
 fn ends_clause(word: &str) -> bool {
     let trimmed = word.trim_end_matches(['"', '\'', '”', '’', ')', ']', '»']);
-    trimmed.ends_with([',', ';', ':', '，', '、', '；', '：'])
+    trimmed.ends_with([',', ';', ':', '،', '؛', '，', '、', '；', '：'])
 }
 
 /// Whether `word` ends a sentence: a full stop, a question or an
@@ -135,7 +135,7 @@ fn ends_clause(word: &str) -> bool {
 /// bracket after it.
 fn ends_sentence(word: &str) -> bool {
     let trimmed = word.trim_end_matches(['"', '\'', '”', '’', ')', ']', '»', '」', '』']);
-    trimmed.ends_with(['.', '!', '?', '…', '。', '！', '？'])
+    trimmed.ends_with(['.', '!', '?', '…', '؟', '。', '！', '？'])
 }
 
 /// Characters of a line, as a reader counts them.
@@ -764,6 +764,8 @@ mod tests {
     fn closing_quotes_and_cjk_stops_end_sentences() {
         assert!(ends_sentence("said.\""));
         assert!(ends_sentence("好。"));
+        assert!(ends_sentence("كيف؟"));
+        assert!(ends_clause("نعم،"));
         assert!(ends_sentence("why?)"));
         assert!(!ends_sentence("Mr"));
         assert!(!ends_sentence("well,"));

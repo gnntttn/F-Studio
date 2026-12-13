@@ -402,7 +402,7 @@ fn mix(seed: u64) -> u64 {
 
 /// `words`, timed in `old`, moved onto `new`: a word whose text is still
 /// there, in the same order among the others kept, keeps its times on its
-/// new characters; a word changed or gone loses them, and a word added has
+/// new characters. A single in-place correction retains its time. New words have
 /// none. Words are what whitespace parts; a timed word is matched by its
 /// own characters in `old`.
 pub fn realign_words(old: &str, words: &[TimedWord], new: &str) -> Vec<TimedWord> {
@@ -422,6 +422,21 @@ pub fn realign_words(old: &str, words: &[TimedWord], new: &str) -> Vec<TimedWord
     // The longest run of the old words found in order among the new: a
     // table of how many match from each pair on.
     let (n, m) = (said.len(), now.len());
+    // Only transfer a correction by position when every old word was
+    // timed and all other words still match. Insertions use the LCS below.
+    if n == m
+        && said.iter().zip(&now).filter(|(a, b)| **a != b.0).count() == 1
+        && word_spans(old)
+            .iter()
+            .map(|w| (w.1, w.2))
+            .eq(words.iter().map(|w| (w.from, w.to)))
+    {
+        return words
+            .iter()
+            .zip(now)
+            .map(|(word, (_, from, to))| TimedWord { from, to, ..*word })
+            .collect();
+    }
     let mut longest = vec![0u32; (n + 1) * (m + 1)];
     let at = |i: usize, j: usize| i * (m + 1) + j;
     for i in (0..n).rev() {
@@ -833,6 +848,13 @@ mod tests {
                 keyword: false,
             })
             .collect()
+    }
+
+    #[test]
+    fn arabic_correction_keeps_timing_and_updates_character_ranges() {
+        let old = "أنا حب المونتاج";
+        let new = "أنا أحبّ المونتاج";
+        assert_eq!(realign_words(old, &timed(old), new), timed(new));
     }
 
     #[test]
