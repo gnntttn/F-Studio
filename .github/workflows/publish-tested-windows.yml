@@ -232,6 +232,20 @@ jobs:
           - تحسّنت جودة التصدير عند تكبير المقاطع حتى دقة الملف الأصلي.
           NOTES
           fi
+          if [[ "$VERSION" == "0.2.27" ]]; then
+            cat >> "$RUNNER_TEMP/notes.md" <<'NOTES'
+          ### Windows & Android
+          - Bokeh, Corner Pin, green/blue key and zone saturation, plus Amber Print and Polar Print.
+          - Four transitions including Halftone Wipe and Diamond Wave.
+          - 50/60 Hz hum removal, three-band EQ and dialogue cleanup.
+          - Two Skills for smooth zoom and variable speed.
+
+          ### ويندوز وأندرويد
+          - بوكيه، وتثبيت الزوايا، وعزل الخلفية الخضراء أو الزرقاء، وضبط التشبع حسب الإضاءة، وفلتران للألوان.
+          - أربعة انتقالات جديدة، وأدوات لإزالة الطنين وضبط الترددات وتنقية الحوار.
+          - مهارتان للتكبير السلس وتغيير السرعة تلقائيًا.
+          NOTES
+          fi
           if [[ "$VERSION" == "0.2.26" ]]; then
             echo "Captions on Windows and Android: optional high accuracy Whisper decoding, caption offset in 100 ms steps, pause-aware timing, Arabic punctuation and preserved timing for single-word corrections." >> "$RUNNER_TEMP/notes.md"
             echo >> "$RUNNER_TEMP/notes.md"
