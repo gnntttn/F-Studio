@@ -16,6 +16,7 @@
 
 pub mod ai_edit;
 pub(crate) mod ai_image;
+pub mod blog;
 pub mod captions;
 pub mod export;
 pub(crate) mod gif_library;
@@ -29,7 +30,6 @@ pub mod settings;
 pub(crate) mod skills;
 pub mod sounds;
 pub mod speech;
-pub mod blog;
 pub mod start;
 pub mod timeline;
 pub mod voiceover;
