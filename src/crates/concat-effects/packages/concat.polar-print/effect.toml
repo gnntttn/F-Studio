@@ -1,0 +1,21 @@
+format = 2
+
+[effect]
+id = "concat.polar-print"
+name = "Polar Print"
+kind = "filter"
+category = "Cinematic"
+order = 156
+description = "Tint the midtones while protecting blacks and bright whites."
+intensity = "amount"
+
+[[param]]
+key = "amount"
+label = "Amount"
+min = 0
+max = 100
+default = 65
+step = 1
+
+[wgsl]
+entry = "effect.wgsl"

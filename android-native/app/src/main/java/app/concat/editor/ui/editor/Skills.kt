@@ -67,7 +67,11 @@ internal fun SkillsPanel(model: EditorViewModel, onClose: () -> Unit) {
         error?.let { Text(it) }
         for (skill in skills) {
             OutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = { selected = skill.id }) {
-                Text(skill.name)
+                Text(when (skill.id) {
+                    "builtin-push-in" -> stringResource(R.string.cinema_pushIn)
+                    "builtin-speed-dip" -> stringResource(R.string.cinema_speedDip)
+                    else -> skill.name
+                })
             }
             if (selected == skill.id) {
                 Text(skill.summary)

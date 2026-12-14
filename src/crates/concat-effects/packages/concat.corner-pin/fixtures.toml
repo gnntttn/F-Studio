@@ -1,0 +1,16 @@
+[[probe]]
+name = "default"
+input = [0.25, 0.25, 0.25, 1]
+expect = [0.25, 0.25, 0.25, 1]
+
+[[probe]]
+name = "min"
+at = "min"
+input = [0.25, 0.25, 0.25, 1]
+expect = [0.25, 0.25, 0.25, 1]
+
+[[probe]]
+name = "max"
+at = "max"
+input = [0.25, 0.25, 0.25, 1]
+expect = [0.25, 0.25, 0.25, 1]

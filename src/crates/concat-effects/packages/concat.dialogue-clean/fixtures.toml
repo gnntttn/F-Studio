@@ -1,0 +1,13 @@
+[[case]]
+name = "default"
+chain = "highpass=f=85,afftdn=nr=10.0:nf=-35,acompressor=threshold=0.18:ratio=2:attack=15:release=180:makeup=1.4"
+
+[[case]]
+name = "min"
+at = "min"
+chain = "highpass=f=85,afftdn=nr=1.0:nf=-35,acompressor=threshold=0.18:ratio=2:attack=15:release=180:makeup=1.4"
+
+[[case]]
+name = "max"
+at = "max"
+chain = "highpass=f=85,afftdn=nr=24.0:nf=-35,acompressor=threshold=0.18:ratio=2:attack=15:release=180:makeup=1.4"

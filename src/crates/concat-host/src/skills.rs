@@ -11,8 +11,10 @@ use std::{
 
 use concat_doc::{
     Tick, TickDur, TickLen,
-    commands::{Command, MIN_LEN},
-    model::{Color, Content, ItemId, ShapeKind, ShapeStyle, Title},
+    commands::{Command, KeyProperty, MIN_LEN},
+    model::{
+        Color, Content, Ease, ItemId, ShapeKind, ShapeStyle, Speed, SpeedPoint, TimeMap, Title,
+    },
 };
 use serde::{Deserialize, Serialize};
 
@@ -72,6 +74,16 @@ pub enum Step {
         width: f64,
         /// Height relative to frame height.
         height: f64,
+    },
+    /// Animate scale over the visible clip from its current value.
+    PushIn {
+        /// Final scale relative to the starting scale.
+        factor: f64,
+    },
+    /// Slow the middle while compensating at the ends.
+    SpeedDip {
+        /// Playback speed at the middle of the clip.
+        minimum: f64,
     },
     /// Split the chosen clip at the playhead.
     Split,
@@ -158,6 +170,8 @@ fn decode(bytes: &[u8]) -> Result<Skill, String> {
                 && colour(color).is_some()
                 && (0.01..=3.0).contains(width)
                 && (0.01..=3.0).contains(height) => {}
+            Step::PushIn { factor } if (1.01..=2.0).contains(factor) => {}
+            Step::SpeedDip { minimum } if (0.25..=0.95).contains(minimum) => {}
             Step::Split => cuts += 1,
             Step::Cut { from, to, .. } if (0.0..*to).contains(from) && *to <= 86_400.0 => cuts += 1,
             _ => return Err("Invalid skill step".into()),
@@ -176,6 +190,8 @@ pub fn list(config: &Path) -> Vec<Skill> {
         decode(QUICK_CUT.as_bytes()).expect("stock cut recipe"),
         decode(DESIGN.as_bytes()).expect("stock title card"),
     ];
+    skills.push(decode(br#"{"version":1,"id":"builtin-push-in","name":"Smooth push-in","steps":[{"type":"pushIn","factor":1.2}]}"#).expect("stock push-in"));
+    skills.push(decode(br#"{"version":1,"id":"builtin-speed-dip","name":"Speed dip","steps":[{"type":"speedDip","minimum":0.5}]}"#).expect("stock speed dip"));
     let mut installed = Vec::new();
     if let Ok(files) = fs::read_dir(config.join("skills")) {
         for entry in files.flatten() {
@@ -330,6 +346,45 @@ pub fn plan(
                 lane: None,
                 above: true,
             },
+            Step::PushIn { factor } => {
+                let (item, clip) = clip()?;
+                let scale = &clip.picture.scale;
+                if scale.is_keyed() || scale.value * factor > 8.0 {
+                    return Err("Choose a clip without scale keys and with room to zoom".into());
+                }
+                let key = |at, value| Command::SetClipKey {
+                    item,
+                    property: KeyProperty::Scale,
+                    at,
+                    value,
+                    ease: Ease::Bezier {
+                        x1: 0.42,
+                        y1: 0.0,
+                        x2: 0.58,
+                        y2: 1.0,
+                    },
+                };
+                Command::Batch {
+                    commands: vec![
+                        key(clip.offset, scale.value),
+                        key(clip.offset + clip.len, scale.value * factor),
+                    ],
+                }
+            }
+            Step::SpeedDip { minimum } => {
+                let (item, clip) = clip()?;
+                let Content::Media(media) = &clip.content else {
+                    unreachable!()
+                };
+                if !matches!(&media.time, TimeMap::Linear {speed,..} if *speed == Speed::NORMAL) {
+                    return Err("Choose a normal speed clip without a speed curve".into());
+                }
+                Command::SetClipSpeedCurve {
+                    item,
+                    ripple: false,
+                    curve: Some(dip(*minimum)),
+                }
+            }
             Step::Split => {
                 let (item, clip) = clip()?;
                 if at < clip.start + MIN_LEN || at > clip.start + clip.len - MIN_LEN {
@@ -364,6 +419,18 @@ pub fn plan(
     Ok(Command::Batch { commands })
 }
 
+// The two symmetric cubic segments average 1x, preserving clip duration.
+fn dip(minimum: f64) -> Vec<SpeedPoint> {
+    [(0.0, 2.0 - minimum), (0.5, minimum), (1.0, 2.0 - minimum)]
+        .into_iter()
+        .map(|(at, speed)| SpeedPoint {
+            at,
+            speed,
+            slope: Some(0.0),
+        })
+        .collect()
+}
+
 impl Skill {
     /// Compact preview of the values that the recipe will use.
     pub fn summary(&self) -> String {
@@ -391,6 +458,10 @@ impl Skill {
                     };
                     format!("{icon} · {seconds}s · {color}")
                 }
+                Step::PushIn { factor } => format!("100% → {:.0}%", factor * 100.0),
+                Step::SpeedDip { minimum } => {
+                    format!("{:.2}× → {minimum}× → {:.2}×", 2.0 - minimum, 2.0 - minimum)
+                }
                 Step::Split => "✂ ↕".into(),
                 Step::Cut { from, to, ripple } => {
                     format!("✂ {from}–{to}s{}", if *ripple { " ↤" } else { "" })
@@ -405,6 +476,19 @@ impl Skill {
 mod tests {
     use super::*;
     use zip::{ZipWriter, write::SimpleFileOptions};
+
+    #[test]
+    fn rejects_invalid_motion_and_limits_the_speed_dip() {
+        for step in [
+            r#"{"type":"pushIn","factor":3}"#,
+            r#"{"type":"speedDip","minimum":0}"#,
+        ] {
+            assert!(decode(QUICK_CUT.replace(r#"{"type":"split"}"#, step).as_bytes()).is_err());
+        }
+        let points = dip(0.5);
+        assert_eq!(points[0].speed + points[1].speed, 2.0);
+        assert_eq!(points[2].speed, points[0].speed);
+    }
 
     fn package(path: &Path, entries: &[(&str, &str)]) {
         let mut zip = ZipWriter::new(fs::File::create(path).unwrap());

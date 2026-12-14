@@ -1,0 +1,13 @@
+[[case]]
+name = "default"
+chain = "bandreject=f=60:t=h:w=3.0,bandreject=f=120:t=h:w=3.0,bandreject=f=180:t=h:w=3.0"
+
+[[case]]
+name = "min"
+at = "min"
+chain = "bandreject=f=60:t=h:w=1.0,bandreject=f=120:t=h:w=1.0,bandreject=f=180:t=h:w=1.0"
+
+[[case]]
+name = "max"
+at = "max"
+chain = "bandreject=f=60:t=h:w=10.0,bandreject=f=120:t=h:w=10.0,bandreject=f=180:t=h:w=10.0"

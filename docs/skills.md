@@ -31,3 +31,8 @@ Skills. Use a unique lowercase ID made up of letters, numbers, and hyphens.
 
 Version 1 accepts up to 16 steps with at most one split or cut per ZIP. The
 archive contains only the recipe, and recipes run locally with editor commands.
+
+### Motion recipes
+
+- `{"type":"pushIn","factor":1.2}` adds two eased scale keys over the visible clip. The factor ranges from 1.01 to 2. Existing scale keys are protected.
+- `{"type":"speedDip","minimum":0.5}` slows the middle of a normal-speed clip and compensates at both ends. The minimum ranges from 0.25 to 0.95. Existing speed curves are protected.

@@ -1,0 +1,31 @@
+format = 2
+
+[effect]
+id = "concat.iris-bokeh"
+name = "Bokeh"
+kind = "effect"
+category = "Blur"
+order = 151
+description = "Disc blur with adjustable highlight weighting and a fixed mobile sampling budget."
+intensity = "radius"
+
+[[param]]
+key = "radius"
+label = "Radius"
+min = 0
+max = 36
+default = 13
+step = 1
+animate = true
+
+[[param]]
+key = "shine"
+label = "Highlights"
+min = 0
+max = 100
+default = 60
+step = 1
+animate = true
+
+[wgsl]
+entry = "effect.wgsl"

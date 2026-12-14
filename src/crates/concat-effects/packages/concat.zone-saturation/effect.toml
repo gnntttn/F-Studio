@@ -1,0 +1,40 @@
+format = 2
+
+[effect]
+id = "concat.zone-saturation"
+name = "Zone Saturation"
+kind = "effect"
+category = "Color"
+order = 154
+description = "Control chroma independently in shadows, midtones and highlights."
+intensity = "shadows"
+
+[[param]]
+key = "shadows"
+label = "Shadows"
+min = -100
+max = 100
+default = -45
+step = 1
+animate = true
+
+[[param]]
+key = "mid"
+label = "Midtones"
+min = -100
+max = 100
+default = 32
+step = 1
+animate = true
+
+[[param]]
+key = "lights"
+label = "Highlights"
+min = -100
+max = 100
+default = -18
+step = 1
+animate = true
+
+[wgsl]
+entry = "effect.wgsl"

@@ -1,0 +1,19 @@
+[effect]
+id = "concat.hum-50"
+name = "DeHum 50 Hz"
+kind = "audio"
+category = "Clean"
+order = 161
+description = "Notch the mains frequency and its next two harmonics."
+intensity = "width"
+
+[[param]]
+key = "width"
+label = "Width"
+min = 1
+max = 10
+default = 3
+step = 1
+
+[ffmpeg]
+chain = "bandreject=f=50:t=h:w={fixed(width, 1)},bandreject=f=100:t=h:w={fixed(width, 1)},bandreject=f=150:t=h:w={fixed(width, 1)}"

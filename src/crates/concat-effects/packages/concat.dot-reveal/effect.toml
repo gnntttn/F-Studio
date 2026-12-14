@@ -1,0 +1,21 @@
+format = 2
+
+[effect]
+id = "concat.dot-reveal"
+name = "Halftone Wipe"
+kind = "transition"
+category = "Wipe"
+order = 157
+description = "A travelling patterned reveal with adjustable cell size."
+
+[[param]]
+key = "cells"
+label = "Rows"
+min = 3
+max = 48
+default = 13
+step = 1
+
+[transition]
+fallback = "cross-fade"
+entry = "effect.wgsl"

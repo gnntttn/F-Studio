@@ -1,0 +1,21 @@
+format = 2
+
+[effect]
+id = "concat.diamond-wave"
+name = "Diamond Wave"
+kind = "transition"
+category = "Wipe"
+order = 158
+description = "A travelling patterned reveal with adjustable cell size."
+
+[[param]]
+key = "cells"
+label = "Rows"
+min = 3
+max = 48
+default = 13
+step = 1
+
+[transition]
+fallback = "cross-fade"
+entry = "effect.wgsl"

@@ -233,6 +233,25 @@ pub fn select(code: &str, dirs: &AppDirs) {
 
 /// Keep project identifiers stable while translating catalogue labels.
 pub(crate) fn effect_name(id: &str, original: &str) -> String {
+    match id {
+        "concat.iris-bokeh" => return t("cinema.bokeh"),
+        "concat.corner-pin" => return t("cinema.cornerPin"),
+        "concat.screen-key" => return t("cinema.screenKey"),
+        "concat.zone-saturation" => return t("cinema.zoneSaturation"),
+        "concat.amber-print" => return t("cinema.amberPrint"),
+        "concat.polar-print" => return t("cinema.polarPrint"),
+        "concat.dot-reveal" => return t("cinema.dotReveal"),
+        "concat.diamond-wave" => return t("cinema.diamondWave"),
+        "concat.vertical-streak" => return t("cinema.verticalBlur"),
+        "concat.horizontal-streak" => return t("cinema.horizontalBlur"),
+        "concat.hum-50" => return t("cinema.humLow"),
+        "concat.hum-60" => return t("cinema.humHigh"),
+        "concat.studio-eq" => return t("cinema.studioEq"),
+        "concat.dialogue-clean" => return t("cinema.dialogueClean"),
+        "builtin-push-in" => return t("cinema.pushIn"),
+        "builtin-speed-dip" => return t("cinema.speedDip"),
+        _ => {}
+    }
     static ARABIC: OnceLock<HashMap<String, String>> = OnceLock::new();
     if current() == "ar" {
         let names = ARABIC.get_or_init(|| {

@@ -1,0 +1,13 @@
+[[case]]
+name = "default"
+chain = "bass=g=-2.0:f=120,equalizer=f=1500:t=q:w=1:g=3.0,treble=g=2.0:f=8000,alimiter=limit=0.95:level=0:latency=1"
+
+[[case]]
+name = "min"
+at = "min"
+chain = "bass=g=-12.0:f=120,equalizer=f=1500:t=q:w=1:g=-12.0,treble=g=-12.0:f=8000,alimiter=limit=0.95:level=0:latency=1"
+
+[[case]]
+name = "max"
+at = "max"
+chain = "bass=g=12.0:f=120,equalizer=f=1500:t=q:w=1:g=12.0,treble=g=12.0:f=8000,alimiter=limit=0.95:level=0:latency=1"

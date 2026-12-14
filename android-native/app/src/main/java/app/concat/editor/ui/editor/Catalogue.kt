@@ -79,11 +79,29 @@ import org.json.JSONObject
 internal fun effectLabels(): Map<String, String> {
     val language = androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language
     val assets = androidx.compose.ui.platform.LocalContext.current.assets
-    return remember(language, assets) {
+    val resources = androidx.compose.ui.platform.LocalContext.current.resources
+    val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
+    return remember(locale, assets) {
+        val stock = mapOf(
+            "concat.iris-bokeh" to resources.getString(R.string.cinema_bokeh),
+            "concat.corner-pin" to resources.getString(R.string.cinema_cornerPin),
+            "concat.screen-key" to resources.getString(R.string.cinema_screenKey),
+            "concat.zone-saturation" to resources.getString(R.string.cinema_zoneSaturation),
+            "concat.amber-print" to resources.getString(R.string.cinema_amberPrint),
+            "concat.polar-print" to resources.getString(R.string.cinema_polarPrint),
+            "concat.dot-reveal" to resources.getString(R.string.cinema_dotReveal),
+            "concat.diamond-wave" to resources.getString(R.string.cinema_diamondWave),
+            "concat.vertical-streak" to resources.getString(R.string.cinema_verticalBlur),
+            "concat.horizontal-streak" to resources.getString(R.string.cinema_horizontalBlur),
+            "concat.hum-50" to resources.getString(R.string.cinema_humLow),
+            "concat.hum-60" to resources.getString(R.string.cinema_humHigh),
+            "concat.studio-eq" to resources.getString(R.string.cinema_studioEq),
+            "concat.dialogue-clean" to resources.getString(R.string.cinema_dialogueClean),
+        )
         if (language == "ar") {
             val names = JSONObject(assets.open("ar.json").bufferedReader().use { it.readText() })
-            names.keys().asSequence().associateWith { names.getString(it) }
-        } else emptyMap()
+            names.keys().asSequence().associateWith { names.getString(it) } + stock
+        } else stock
     }
 }
 

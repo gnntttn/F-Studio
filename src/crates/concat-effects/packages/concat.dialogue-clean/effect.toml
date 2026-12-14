@@ -1,0 +1,19 @@
+[effect]
+id = "concat.dialogue-clean"
+name = "Dialogue Clean"
+kind = "audio"
+category = "Clean"
+order = 164
+description = "Filter rumble and broadband noise, then level speech peaks."
+intensity = "strength"
+
+[[param]]
+key = "strength"
+label = "Noise reduction"
+min = 1
+max = 24
+default = 10
+step = 1
+
+[ffmpeg]
+chain = "highpass=f=85,afftdn=nr={fixed(strength, 1)}:nf=-35,acompressor=threshold=0.18:ratio=2:attack=15:release=180:makeup=1.4"

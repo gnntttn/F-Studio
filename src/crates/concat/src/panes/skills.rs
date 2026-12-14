@@ -12,7 +12,10 @@ use crate::{
 };
 
 fn refresh(app: &App, config: &Path) {
-    let list = skills::list(config);
+    let mut list = skills::list(config);
+    for skill in &mut list {
+        skill.name = crate::i18n::effect_name(&skill.id, &skill.name);
+    }
     let names = list
         .iter()
         .map(|skill| SharedString::from(skill.name.as_str()))

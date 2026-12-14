@@ -1,0 +1,21 @@
+format = 2
+
+[effect]
+id = "concat.vertical-streak"
+name = "Vertical Blur"
+kind = "transition"
+category = "Blur"
+order = 159
+description = "Directional smearing peaks at the cut and clears on landing."
+
+[[param]]
+key = "amount"
+label = "Amount"
+min = 0
+max = 100
+default = 65
+step = 1
+
+[transition]
+fallback = "cross-fade"
+entry = "effect.wgsl"

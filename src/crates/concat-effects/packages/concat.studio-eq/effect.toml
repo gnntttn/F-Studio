@@ -1,0 +1,35 @@
+[effect]
+id = "concat.studio-eq"
+name = "Three Band EQ"
+kind = "audio"
+category = "Tone"
+order = 163
+description = "Low, mid and high bands with a protective limiter."
+intensity = "bass"
+
+[[param]]
+key = "bass"
+label = "Bass"
+min = -12
+max = 12
+default = -2
+step = 1
+
+[[param]]
+key = "mid"
+label = "Mid"
+min = -12
+max = 12
+default = 3
+step = 1
+
+[[param]]
+key = "high"
+label = "Treble"
+min = -12
+max = 12
+default = 2
+step = 1
+
+[ffmpeg]
+chain = "bass=g={fixed(bass, 1)}:f=120,equalizer=f=1500:t=q:w=1:g={fixed(mid, 1)},treble=g={fixed(high, 1)}:f=8000,alimiter=limit=0.95:level=0:latency=1"

@@ -1,0 +1,19 @@
+[effect]
+id = "concat.hum-60"
+name = "DeHum 60 Hz"
+kind = "audio"
+category = "Clean"
+order = 162
+description = "Notch the mains frequency and its next two harmonics."
+intensity = "width"
+
+[[param]]
+key = "width"
+label = "Width"
+min = 1
+max = 10
+default = 3
+step = 1
+
+[ffmpeg]
+chain = "bandreject=f=60:t=h:w={fixed(width, 1)},bandreject=f=120:t=h:w={fixed(width, 1)},bandreject=f=180:t=h:w={fixed(width, 1)}"

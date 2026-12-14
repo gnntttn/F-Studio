@@ -1,0 +1,85 @@
+format = 2
+
+[effect]
+id = "concat.corner-pin"
+name = "Corner Pin"
+kind = "effect"
+category = "Distort"
+order = 152
+description = "Fit an overlay to a screen with four independently animated corners."
+intensity = "tl_x"
+
+[[param]]
+key = "tl_x"
+label = "Top left X"
+min = -22
+max = 22
+default = 12
+step = 1
+animate = true
+
+[[param]]
+key = "tl_y"
+label = "Top left Y"
+min = -22
+max = 22
+default = 6
+step = 1
+animate = true
+
+[[param]]
+key = "tr_x"
+label = "Top right X"
+min = -22
+max = 22
+default = -8
+step = 1
+animate = true
+
+[[param]]
+key = "tr_y"
+label = "Top right Y"
+min = -22
+max = 22
+default = 2
+step = 1
+animate = true
+
+[[param]]
+key = "br_x"
+label = "Bottom right X"
+min = -22
+max = 22
+default = 0
+step = 1
+animate = true
+
+[[param]]
+key = "br_y"
+label = "Bottom right Y"
+min = -22
+max = 22
+default = -2
+step = 1
+animate = true
+
+[[param]]
+key = "bl_x"
+label = "Bottom left X"
+min = -22
+max = 22
+default = 0
+step = 1
+animate = true
+
+[[param]]
+key = "bl_y"
+label = "Bottom left Y"
+min = -22
+max = 22
+default = 0
+step = 1
+animate = true
+
+[wgsl]
+entry = "effect.wgsl"
