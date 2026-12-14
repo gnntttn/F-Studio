@@ -1638,8 +1638,98 @@ component EmptyProjects inherits Rectangle {
 
 // The links, and the words on them, in one place: the wide page has them
 // at the foot of its sidebar, the narrow one as a list at its own foot.
+export struct BlogPost {
+    title: string,
+    date: string,
+    body: string,
+    diamond: bool,
+}
+
+export global Blog {
+    in-out property <[BlogPost]> posts;
+    in-out property <bool> loading;
+    in-out property <bool> opened;
+    callback refresh();
+}
+
+component NewsPage inherits Rectangle {
+    background: Theme.launch-page;
+    VerticalLayout {
+        padding: 18px;
+        spacing: 16px;
+        HorizontalLayout {
+            spacing: 12px;
+            Text {
+                text: I18n.t("start.blog");
+                font-size: 22px;
+                font-weight: 700;
+                color: Theme.fg;
+                horizontal-stretch: 1;
+                vertical-alignment: center;
+            }
+            SideButton {
+                width: 130px;
+                glyph: Glyph.close;
+                title: I18n.t("fstudio.updates.close");
+                clicked => { Blog.opened = false; }
+            }
+        }
+        Rectangle {
+            vertical-stretch: 1;
+            clip: true;
+            flick := Flickable {
+                content-width: self.width;
+                content-height: Math.max(self.height, list.preferred-height);
+                interactive: list.preferred-height > self.height;
+                list := VerticalLayout {
+                    width: min(840px, flick.width - 16px);
+                    x: (flick.width - self.width) / 2;
+                    height: self.preferred-height;
+                    spacing: 14px;
+                    if Blog.loading: Text {
+                        text: "•••";
+                        color: Theme.accent;
+                    }
+                    for post in Blog.posts: Rectangle {
+                        background: Theme.launch-panel;
+                        border-radius: 14px;
+                        HorizontalLayout {
+                            padding: 16px;
+                            spacing: 16px;
+                            Image {
+                                width: flick.width < 540px ? 64px : 132px;
+                                height: self.width;
+                                source: post.diamond ? @image-url("../cards/concat.diamond-wave.jpg")
+                                    : @image-url("../cards/concat.iris-bokeh.jpg");
+                                image-fit: cover;
+                            }
+                            VerticalLayout {
+                                horizontal-stretch: 1;
+                                spacing: 8px;
+                                alignment: start;
+                                Text { text: post.date; color: Theme.accent; font-size: Theme.fs; }
+                                Text { text: post.title; color: Theme.fg; font-size: 19px; font-weight: 700; wrap: word-wrap; }
+                                Text { text: post.body; color: Theme.fg; font-size: Theme.fs-lg; wrap: word-wrap; }
+                            }
+                        }
+                    }
+                }
+            }
+            if flick.interactive: ThinScrollbar {
+                x: parent.width - self.width - 3px;
+                height: parent.height;
+                viewport: parent.height;
+                content: flick.content-height;
+                offset: -flick.content-y;
+                scrolled(to) => { flick.content-y = -to; }
+            }
+        }
+    }
+}
+
 global Links {
     out property <[HomeLink]> desk: [
+        { name: "blog", glyph: Glyph.book, external: false, title: I18n.t("start.blog") },
         { name: "shortcuts", glyph: Glyph.keyboard, external: false, title: I18n.t("start.keyboardShortcuts") },
         { name: "discord", glyph: Glyph.discord, external: true, title: "Discord" },
     ];
@@ -2090,7 +2180,8 @@ export component StartScreen inherits Rectangle {
     background: Theme.launch-page;
     clip: true;
 
-    if !root.narrow: WideHome {
+    if Blog.opened: NewsPage { width: 100%; height: 100%; }
+    if !Blog.opened && !root.narrow: WideHome {
         width: root.width;
         height: root.height;
         recents: root.recents;
@@ -2108,10 +2199,13 @@ export component StartScreen inherits Rectangle {
         reveal-recent(path) => { root.reveal-recent(path); }
         search-edited(query) => { root.search-edited(query); }
         sort-changed(sort) => { root.sort-changed(sort); }
-        link(name) => { root.link(name); }
+        link(name) => {
+            if name == "blog" { Blog.opened = true; Blog.refresh(); }
+            else { root.link(name); }
+        }
     }
 
-    if root.narrow: NarrowHome {
+    if !Blog.opened && root.narrow: NarrowHome {
         width: root.width;
         height: root.height;
         recents: root.recents;
@@ -2127,7 +2221,10 @@ export component StartScreen inherits Rectangle {
         open-recent(path) => { root.open-recent(path); }
         forget-recent(path) => { root.forget-recent(path); }
         search-edited(query) => { root.search-edited(query); }
-        link(name) => { root.link(name); }
+        link(name) => {
+            if name == "blog" { Blog.opened = true; Blog.refresh(); }
+            else { root.link(name); }
+        }
     }
 }
 

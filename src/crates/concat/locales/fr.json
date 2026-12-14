@@ -1030,6 +1030,7 @@
   "start.folderMissing": "{0} n'est plus là : son disque est peut-être débranché, ou le dossier a été déplacé ou supprimé.",
   "start.folderNotFound": "Dossier introuvable",
   "start.importCapcut": "Importer depuis CapCut",
+  "start.blog": "Blog Cutzi",
   "start.keyboardShortcuts": "Raccourcis clavier",
   "start.location": "Emplacement",
   "start.newProject": "Nouveau projet",

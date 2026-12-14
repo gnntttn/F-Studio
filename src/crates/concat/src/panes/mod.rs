@@ -29,6 +29,7 @@ pub mod settings;
 pub(crate) mod skills;
 pub mod sounds;
 pub mod speech;
+pub mod blog;
 pub mod start;
 pub mod timeline;
 pub mod voiceover;

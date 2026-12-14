@@ -1030,6 +1030,7 @@
   "start.folderMissing": "{0} ist nicht mehr da: Das Laufwerk ist vielleicht nicht angeschlossen, oder der Ordner wurde verschoben oder gelöscht.",
   "start.folderNotFound": "Ordner nicht gefunden",
   "start.importCapcut": "Aus CapCut importieren",
+  "start.blog": "Cutzi-Blog",
   "start.keyboardShortcuts": "Tastenkürzel",
   "start.location": "Speicherort",
   "start.newProject": "Neues Projekt",

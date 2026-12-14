@@ -1030,6 +1030,7 @@
   "start.folderMissing": "{0} больше нет: возможно, диск отключён, или папку переместили или удалили.",
   "start.folderNotFound": "Папка не найдена",
   "start.importCapcut": "Импорт из CapCut",
+  "start.blog": "Блог Cutzi",
   "start.keyboardShortcuts": "Горячие клавиши",
   "start.location": "Расположение",
   "start.newProject": "Новый проект",

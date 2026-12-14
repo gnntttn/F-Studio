@@ -1030,6 +1030,7 @@
   "start.folderMissing": "{0} ไม่อยู่ที่นั่นแล้ว: ไดรฟ์อาจถูกถอดออก หรือโฟลเดอร์ถูกย้ายหรือลบไปแล้ว",
   "start.folderNotFound": "ไม่พบโฟลเดอร์",
   "start.importCapcut": "นำเข้าจาก CapCut",
+  "start.blog": "บล็อก Cutzi",
   "start.keyboardShortcuts": "แป้นพิมพ์ลัด",
   "start.location": "ตำแหน่ง",
   "start.newProject": "โปรเจกต์ใหม่",

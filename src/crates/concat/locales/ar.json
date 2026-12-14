@@ -1030,6 +1030,7 @@
   "start.folderMissing": "لم يعد {0} موجودًا: ربما فُصل محرك الأقراص، أو نُقل المجلد أو حُذف.",
   "start.folderNotFound": "المجلد غير موجود",
   "start.importCapcut": "استيراد من CapCut",
+  "start.blog": "مدوّنة Cutzi",
   "start.keyboardShortcuts": "اختصارات لوحة المفاتيح",
   "start.location": "الموقع",
   "start.newProject": "مشروع جديد",

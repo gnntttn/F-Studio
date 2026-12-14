@@ -1030,6 +1030,7 @@
   "start.folderMissing": "{0} már nincs ott: lehet, hogy a meghajtója nincs csatlakoztatva, vagy a mappát áthelyezték vagy törölték.",
   "start.folderNotFound": "A mappa nem található",
   "start.importCapcut": "Importálás CapCutból",
+  "start.blog": "Cutzi blog",
   "start.keyboardShortcuts": "Billentyűparancsok",
   "start.location": "Hely",
   "start.newProject": "Új projekt",

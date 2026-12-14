@@ -1030,6 +1030,7 @@
   "start.folderMissing": "{0} 已不在原处：所在驱动器可能已拔出，或文件夹已被移动或删除。",
   "start.folderNotFound": "找不到文件夹",
   "start.importCapcut": "从 CapCut 导入",
+  "start.blog": "Cutzi 博客",
   "start.keyboardShortcuts": "键盘快捷键",
   "start.location": "位置",
   "start.newProject": "新建项目",

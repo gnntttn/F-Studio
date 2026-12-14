@@ -1,0 +1,230 @@
+[
+  {
+    "date": "2026-12-14",
+    "cover": "bokeh",
+    "text": {
+      "ar": [
+        "إطلالة سينمائية مع بوكيه",
+        "في الإصدار 0.2.27، حدّد المقطع وافتح التأثيرات ثم جرّب بوكيه. ابدأ بتمويه خفيف وراقب كيف تتغيّر نقاط الضوء في اللقطة."
+      ],
+      "en": [
+        "Cinematic light with Bokeh",
+        "In 0.2.27, select a clip and open Effects. Try Bokeh with a gentle blur and watch the highlights change shape."
+      ],
+      "fr": [
+        "Une lumière de cinéma",
+        "Dans la version 0.2.27, sélectionnez un clip et ouvrez les effets. Essayez un léger flou Bokeh sur les points lumineux."
+      ],
+      "az": [
+        "Bokeh ilə işıq",
+        "0.2.27-də klipi seçin və effektlərdə Bokeh ilə yüngül bulanıqlıq verin."
+      ],
+      "bn": [
+        "বোকেহ দিয়ে আলোর খেলা",
+        "0.2.27-এ ক্লিপ বেছে ইফেক্ট থেকে হালকা বোকেহ প্রয়োগ করুন।"
+      ],
+      "de": [
+        "Licht mit Bokeh gestalten",
+        "Wähle in 0.2.27 einen Clip und probiere unter Effekte eine leichte Bokeh-Unschärfe aus."
+      ],
+      "es": [
+        "Luces con Bokeh",
+        "En 0.2.27, selecciona un clip y prueba un desenfoque Bokeh suave en Efectos."
+      ],
+      "fa": [
+        "نورپردازی با بوکه",
+        "در نسخه 0.2.27 کلیپ را انتخاب کنید و از بخش جلوه‌ها کمی تاری بوکه اضافه کنید."
+      ],
+      "he": [
+        "תאורה עם בוקה",
+        "בגרסה 0.2.27 בחרו קליפ ונסו טשטוש בוקה עדין באפקטים."
+      ],
+      "hi": [
+        "बोके के साथ रोशनी",
+        "0.2.27 में क्लिप चुनें और इफ़ेक्ट में हल्का बोके ब्लर आज़माएँ।"
+      ],
+      "hr": [
+        "Svjetlo uz Bokeh",
+        "U verziji 0.2.27 odaberite isječak i u efektima isprobajte blago zamućenje Bokeh."
+      ],
+      "hu": [
+        "Fények Bokeh effekttel",
+        "A 0.2.27 verzióban válassz egy klipet, majd próbálj ki enyhe Bokeh elmosást az effektek között."
+      ],
+      "id": [
+        "Cahaya dengan Bokeh",
+        "Di 0.2.27, pilih klip dan coba efek Bokeh dengan tingkat buram rendah."
+      ],
+      "it": [
+        "Luci con Bokeh",
+        "In 0.2.27 seleziona una clip e prova una leggera sfocatura Bokeh negli effetti."
+      ],
+      "ja": [
+        "ボケで光を演出",
+        "0.2.27 でクリップを選び、エフェクトからボケを弱めにかけてみましょう。"
+      ],
+      "ko": [
+        "보케로 빛 표현하기",
+        "0.2.27에서 클립을 선택하고 효과에서 보케를 약하게 적용해 보세요."
+      ],
+      "nl": [
+        "Licht met Bokeh",
+        "Selecteer in 0.2.27 een clip en probeer een lichte Bokeh-vervaging bij Effecten."
+      ],
+      "pl": [
+        "Światło z efektem Bokeh",
+        "W wersji 0.2.27 wybierz klip i wypróbuj delikatne rozmycie Bokeh w efektach."
+      ],
+      "pt-BR": [
+        "Luzes com Bokeh",
+        "Na versão 0.2.27, selecione um clipe e experimente um desfoque Bokeh suave nos efeitos."
+      ],
+      "ru": [
+        "Свет и боке",
+        "В версии 0.2.27 выберите клип и попробуйте лёгкое размытие боке в эффектах."
+      ],
+      "th": [
+        "แสงแบบโบเก้",
+        "ในรุ่น 0.2.27 เลือกคลิปแล้วลองใช้เอฟเฟกต์โบเก้เบา ๆ"
+      ],
+      "tr": [
+        "Bokeh ile ışık",
+        "0.2.27 sürümünde bir klip seçip efektlerden hafif Bokeh bulanıklığı uygulayın."
+      ],
+      "uk": [
+        "Світло й боке",
+        "У версії 0.2.27 виберіть кліп і спробуйте легке розмиття боке в ефектах."
+      ],
+      "ur": [
+        "بوکے سے روشنی",
+        "ورژن 0.2.27 میں کلپ منتخب کریں اور اثرات میں ہلکا بوکے آزمائیں۔"
+      ],
+      "vi": [
+        "Ánh sáng với Bokeh",
+        "Trong bản 0.2.27, chọn một đoạn phim và thử làm mờ nhẹ bằng hiệu ứng Bokeh."
+      ],
+      "zh-Hans": [
+        "用散景塑造光感",
+        "在 0.2.27 中选中片段，在效果中尝试轻微的散景模糊。"
+      ],
+      "zh-TW": [
+        "用散景營造光感",
+        "在 0.2.27 中選取片段，在效果中試試輕微的散景模糊。"
+      ]
+    }
+  },
+  {
+    "date": "2026-12-14",
+    "cover": "diamond",
+    "text": {
+      "ar": [
+        "جرّب الموجة الماسية",
+        "ضع مقطعين متجاورين واسحب انتقال الموجة الماسية فوق نقطة التقائهما. قصّر مدة الانتقال لإيقاع أسرع."
+      ],
+      "en": [
+        "Try Diamond Wave",
+        "Place two clips side by side and drag Diamond Wave over the cut. Shorten the transition for a faster rhythm."
+      ],
+      "fr": [
+        "Essayez Diamond Wave",
+        "Placez deux clips côte à côte et glissez Diamond Wave sur la coupe. Raccourcissez la transition pour accélérer le rythme."
+      ],
+      "az": [
+        "Diamond Wave keçidi",
+        "İki klipi yanaşı qoyun və keçidi birləşmə nöqtəsinə sürükləyin."
+      ],
+      "bn": [
+        "Diamond Wave ব্যবহার করুন",
+        "দুটি ক্লিপ পাশাপাশি রেখে সংযোগস্থলে ট্রানজিশনটি টেনে আনুন।"
+      ],
+      "de": [
+        "Diamond Wave ausprobieren",
+        "Lege zwei Clips nebeneinander und ziehe den Übergang auf die Schnittstelle."
+      ],
+      "es": [
+        "Prueba Diamond Wave",
+        "Coloca dos clips juntos y arrastra la transición al corte."
+      ],
+      "fa": [
+        "موج الماسی",
+        "دو کلیپ را کنار هم قرار دهید و گذار را روی محل اتصال بکشید."
+      ],
+      "he": [
+        "נסו את Diamond Wave",
+        "הצמידו שני קליפים וגררו את המעבר לנקודת החיבור."
+      ],
+      "hi": [
+        "Diamond Wave आज़माएँ",
+        "दो क्लिप साथ रखें और ट्रांज़िशन को उनके जोड़ पर खींचें।"
+      ],
+      "hr": [
+        "Isprobajte Diamond Wave",
+        "Postavite dva isječka jedan uz drugi i povucite prijelaz na spoj."
+      ],
+      "hu": [
+        "Próbáld ki a Diamond Wave átmenetet",
+        "Tegyél két klipet egymás mellé, és húzd az átmenetet a vágáshoz."
+      ],
+      "id": [
+        "Coba Diamond Wave",
+        "Letakkan dua klip bersebelahan dan seret transisi ke titik potong."
+      ],
+      "it": [
+        "Prova Diamond Wave",
+        "Affianca due clip e trascina la transizione sul taglio."
+      ],
+      "ja": [
+        "Diamond Wave を試す",
+        "クリップを2つ並べ、つなぎ目にトランジションをドラッグします。"
+      ],
+      "ko": [
+        "Diamond Wave 사용하기",
+        "클립 두 개를 나란히 놓고 연결 지점에 전환을 드래그하세요."
+      ],
+      "nl": [
+        "Probeer Diamond Wave",
+        "Leg twee clips naast elkaar en sleep de overgang naar de knip."
+      ],
+      "pl": [
+        "Wypróbuj Diamond Wave",
+        "Ułóż dwa klipy obok siebie i przeciągnij przejście na miejsce cięcia."
+      ],
+      "pt-BR": [
+        "Experimente Diamond Wave",
+        "Coloque dois clipes lado a lado e arraste a transição até o corte."
+      ],
+      "ru": [
+        "Попробуйте Diamond Wave",
+        "Поставьте два клипа рядом и перетащите переход на стык."
+      ],
+      "th": [
+        "ลองใช้ Diamond Wave",
+        "วางสองคลิปติดกันแล้วลากเอฟเฟกต์เปลี่ยนฉากไปที่รอยต่อ"
+      ],
+      "tr": [
+        "Diamond Wave deneyin",
+        "İki klibi yan yana koyup geçişi kesme noktasına sürükleyin."
+      ],
+      "uk": [
+        "Спробуйте Diamond Wave",
+        "Розташуйте два кліпи поруч і перетягніть перехід на стик."
+      ],
+      "ur": [
+        "Diamond Wave آزمائیں",
+        "دو کلپ ساتھ رکھیں اور ٹرانزیشن کو جوڑ پر کھینچیں۔"
+      ],
+      "vi": [
+        "Thử Diamond Wave",
+        "Đặt hai đoạn phim cạnh nhau rồi kéo hiệu ứng chuyển cảnh vào điểm cắt."
+      ],
+      "zh-Hans": [
+        "试试菱形波浪",
+        "将两个片段紧挨着放置，把转场拖到剪切点。"
+      ],
+      "zh-TW": [
+        "試試菱形波浪",
+        "將兩個片段緊鄰排列，把轉場拖到剪接點。"
+      ]
+    }
+  }
+]

@@ -1030,6 +1030,7 @@
   "start.folderMissing": "{0} više nije ondje: disk je možda isključen, ili je mapa premještena ili izbrisana.",
   "start.folderNotFound": "Mapa nije pronađena",
   "start.importCapcut": "Uvezi iz CapCuta",
+  "start.blog": "Cutzi blog",
   "start.keyboardShortcuts": "Tipkovnički prečaci",
   "start.location": "Lokacija",
   "start.newProject": "Novi projekt",

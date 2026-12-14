@@ -1030,6 +1030,7 @@
   "start.folderMissing": "{0} não está mais lá: a unidade pode estar desconectada, ou a pasta foi movida ou excluída.",
   "start.folderNotFound": "Pasta não encontrada",
   "start.importCapcut": "Importar do CapCut",
+  "start.blog": "Blog do Cutzi",
   "start.keyboardShortcuts": "Atalhos de teclado",
   "start.location": "Local",
   "start.newProject": "Novo projeto",

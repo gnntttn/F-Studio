@@ -1030,6 +1030,7 @@
   "start.folderMissing": "{0} is not there any more: its drive may be unplugged, or the folder was moved or deleted.",
   "start.folderNotFound": "Folder not found",
   "start.importCapcut": "Import from CapCut",
+  "start.blog": "Cutzi Blog",
   "start.keyboardShortcuts": "Keyboard shortcuts",
   "start.location": "Location",
   "start.newProject": "New project",

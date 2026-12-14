@@ -69,6 +69,7 @@ import {
     NewProjectDialog,
     RecentProjectData,
     StartData,
+    Blog, BlogPost,
     StartScreen,
 } from "start.slint";
 import { TitleBar } from "title-bar.slint";
@@ -119,6 +120,7 @@ import {
 import { SpeedRamp } from "inspector/speed-ramp.slint";
 
 export {
+    Blog, BlogPost,
     GifLibrary,
     AiImage,
     Skills,
@@ -658,6 +660,10 @@ export component App inherits Window {
         // same callback. False lets the key go on up, so Escape still
         // closes a popup and Tab still moves focus.
         key-pressed(event) => {
+            if (Blog.opened && root.on-start && event.text == Key.Escape) {
+                Blog.opened = false;
+                return accept;
+            }
             if (root.new-year && root.on-start && !root.sheet-up) {
                 if (event.text == Key.Escape || event.text == Key.Return) { root.new-year = false; }
                 return accept;
