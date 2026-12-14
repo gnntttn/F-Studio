@@ -3307,7 +3307,9 @@ fn text_edit_shortcut(window: &slint::Window, action: &str) -> bool {
         }
         "paste" => {
             let field = input.as_pin_ref();
-            if field.enabled.get() && !field.read_only.get() {
+            if TextInput::FIELD_OFFSETS.enabled().apply_pin(field).get()
+                && !TextInput::FIELD_OFFSETS.read_only().apply_pin(field).get()
+            {
                 field.paste(&adapter, &item);
             }
             true
