@@ -505,9 +505,10 @@ mod tests {
         let zip = temp.path().join("recipe.zip");
         let manifest = BUILTIN.replace("builtin-vertical", "creator-vertical");
         package(&zip, &[("skill.json", &manifest)]);
+        let before = list(temp.path()).len();
         let installed = install(temp.path(), &zip).unwrap();
         assert_eq!(installed.id, "creator-vertical");
-        assert_eq!(list(temp.path()).len(), 4);
+        assert_eq!(list(temp.path()).len(), before + 1);
         assert!(install(temp.path(), &zip).is_err());
     }
 
