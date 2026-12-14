@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 Jareer Abdullah and Concat contributors
 
+import { EditableText } from "../primitives/editable-text.slint";
 import { ResizeBox } from "../primitives/resize-box.slint";
 import { I18n } from "../i18n.slint";
 import { Theme } from "../theme/theme.slint";
@@ -215,7 +216,7 @@ export component TextPanel inherits VerticalLayout {
                 content-height: body.preferred-height;
                 focused: body.has-focus;
 
-                body := TextInput {
+                body := EditableText {
                     x: 0;
                     y: body-box.pad-y;
                     width: body-box.view-width;

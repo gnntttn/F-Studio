@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 Jareer Abdullah
 
+import { EditableText } from "../primitives/editable-text.slint";
 import { I18n } from "../i18n.slint";
 import { Theme } from "../theme/theme.slint";
 import { Glyph, Icon } from "../icons.slint";
@@ -949,7 +950,7 @@ export component Field inherits Rectangle {
         width: parent.width - 20px;
         clip: true;
 
-        input := TextInput {
+        input := EditableText {
             // Where the text would sit to keep the caret in view; clamped
             // below so a short text stays put and a long one never leaves
             // empty field after its end.

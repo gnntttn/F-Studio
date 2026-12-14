@@ -2169,7 +2169,7 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
             // out of a TextInput the window would otherwise swallow them
             // (#799). Forward them to the focused field instead.
             if action != "save" && (typing(&app) || shell.studio.borrow().sheet_open()) {
-                if typing(&app) && text_edit_shortcut(&app, action) {
+                if typing(&app) && text_edit_shortcut(app.window(), action) {
                     handled = true;
                 }
                 return;
@@ -3288,10 +3288,10 @@ fn typing(app: &App) -> bool {
 /// Runs a text-editing shortcut on the focused [`TextInput`], if any.
 /// Used when Ctrl+C/V/A bubble out of a field and would otherwise be
 /// eaten as timeline clip actions (#799).
-fn text_edit_shortcut(app: &App, action: &str) -> bool {
+fn text_edit_shortcut(window: &slint::Window, action: &str) -> bool {
     use slint::private_unstable_api::re_exports::{TextInput, WindowInner};
 
-    let inner = WindowInner::from_pub(app.window());
+    let inner = WindowInner::from_pub(window);
     let Some(item) = inner.focus_item.borrow().upgrade() else {
         return false;
     };
@@ -3305,7 +3305,10 @@ fn text_edit_shortcut(app: &App, action: &str) -> bool {
             true
         }
         "paste" => {
-            input.as_pin_ref().paste(&adapter, &item);
+            let field = input.as_pin_ref();
+            if field.enabled.get() && !field.read_only.get() {
+                field.paste(&adapter, &item);
+            }
             true
         }
         "select-all" => {

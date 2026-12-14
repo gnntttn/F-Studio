@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 Jareer Abdullah and Concat contributors
 
+import { EditableText } from "../primitives/editable-text.slint";
 import { ResizeBox } from "../primitives/resize-box.slint";
 import { I18n } from "../i18n.slint";
 import { Theme } from "../theme/theme.slint";
@@ -347,7 +348,7 @@ export component SpeechForm inherits VerticalLayout {
             content-height: script.preferred-height;
             focused: script.has-focus;
 
-            script := TextInput {
+            script := EditableText {
                 x: 0;
                 y: script-box.pad-y;
                 width: script-box.view-width;

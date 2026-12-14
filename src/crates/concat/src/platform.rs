@@ -122,6 +122,8 @@ fn reapply_ui_scale(delay: std::time::Duration) {
 /// `drag_resize_window`) before Slint sees it, and the pointer wears the
 /// matching arrow while it is there.
 struct DropHandler {
+    #[cfg(target_os = "windows")]
+    modifiers: slint::winit_030::winit::keyboard::ModifiersState,
     pending: Vec<PathBuf>,
     on_dropped: Box<dyn Fn(Vec<PathBuf>)>,
     /// Paths a Wayland drop delivered, from the listener's thread.
@@ -198,6 +200,8 @@ impl DropHandler {
         on_exiting: impl Fn() + 'static,
     ) -> Self {
         Self {
+            #[cfg(target_os = "windows")]
+            modifiers: Default::default(),
             pending: Vec::new(),
             on_dropped: Box::new(on_dropped),
             arrived: Default::default(),
@@ -277,6 +281,29 @@ impl CustomApplicationHandler for DropHandler {
                 ..
             } => crate::window_touched(),
             _ => {}
+        }
+        // A non-Latin layout can report e.g. ر instead of V. Consume the
+        // physical chord once, only when a text editor owns keyboard focus.
+        #[cfg(target_os = "windows")]
+        {
+            use slint::winit_030::winit::keyboard::{KeyCode, ModifiersState, PhysicalKey};
+            match event {
+                WindowEvent::ModifiersChanged(mods) => self.modifiers = mods.state(),
+                WindowEvent::Focused(false) => self.modifiers = ModifiersState::empty(),
+                WindowEvent::KeyboardInput {
+                    event: key,
+                    is_synthetic: false,
+                    ..
+                } if key.state == ElementState::Pressed
+                    && key.physical_key == PhysicalKey::Code(KeyCode::KeyV)
+                    && self.modifiers == ModifiersState::CONTROL
+                    && slint_window
+                        .is_some_and(|window| crate::text_edit_shortcut(window, "paste")) =>
+                {
+                    return EventResult::PreventDefault;
+                }
+                _ => {}
+            }
         }
         match event {
             WindowEvent::ScaleFactorChanged { .. } => reapply_ui_scale(std::time::Duration::ZERO),

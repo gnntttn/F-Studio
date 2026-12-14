@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 Jareer Abdullah
 
+import { EditableText } from "../primitives/editable-text.slint";
 import { I18n } from "../i18n.slint";
 import { Theme } from "../theme/theme.slint";
 import { Fmt, Focus, Gesture } from "../util.slint";
@@ -776,7 +777,7 @@ export component SearchField inherits Rectangle {
         Rectangle {
             clip: true;
 
-            input := TextInput {
+            input := EditableText {
                 x: 0;
                 y: (parent.height - self.height) / 2;
                 width: parent.width;
@@ -980,7 +981,7 @@ export component ColourField inherits HorizontalLayout {
                         overflow: elide;
                     }
 
-                    input := TextInput {
+                    input := EditableText {
                         x: 8px;
                         y: (parent.height - self.height) / 2;
                         width: parent.width - 16px;
