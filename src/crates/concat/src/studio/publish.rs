@@ -51,7 +51,24 @@ impl Studio {
                 .map(|template| TemplateCardData {
                     path: template.path.clone().into(),
                     name: template.name.clone().into(),
-                    dimensions: format!("{} × {}", template.width, template.height).into(),
+                    preview: template
+                        .path
+                        .strip_prefix("cutzi:")
+                        .and_then(|v| v.split_once(':'))
+                        .map_or("", |v| v.0)
+                        .into(),
+                    dimensions: if template.path.starts_with("cutzi:") {
+                        format!(
+                            "{} × {}  ·  {}  ·  {:.1} s",
+                            template.width,
+                            template.height,
+                            crate::i18n::tf("phoneTemplates.slots", &[&template.slots.len()]),
+                            template.slots.iter().map(|slot| slot.seconds).sum::<f64>()
+                        )
+                        .into()
+                    } else {
+                        format!("{} × {}", template.width, template.height).into()
+                    },
                 })
                 .collect(),
         );

@@ -1729,6 +1729,7 @@ component NewsPage inherits Rectangle {
 
 global Links {
     out property <[HomeLink]> desk: [
+        { name: "templates", glyph: Glyph.slot, external: false, title: I18n.t("mediaPane.templates") },
         { name: "blog", glyph: Glyph.book, external: false, title: I18n.t("start.blog") },
         { name: "shortcuts", glyph: Glyph.keyboard, external: false, title: I18n.t("start.keyboardShortcuts") },
         { name: "discord", glyph: Glyph.discord, external: true, title: "Discord" },

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 Jareer Abdullah and Concat contributors
 
+import { TemplatePreview } from "../template-preview.slint";
 import { GifBrowse, GifLibrary } from "gif-library.slint";
 import { I18n } from "../i18n.slint";
 import { Theme, Fmt, Glyph, Icon, Payload, Tip } from "../primitives/primitives.slint";
@@ -63,6 +64,7 @@ export struct MediaItemData {
 }
 
 export struct TemplateCardData {
+    preview: string,
     path: string,
     name: string,
     dimensions: string,
@@ -2337,7 +2339,7 @@ export component MediaPane inherits Rectangle {
                         }
                         if root.templates-open: CategoryRow {
                             height: 24px;
-                            label: I18n.t("mediaPane.myTemplates");
+                            label: I18n.t("mediaPane.templates");
                             current: true;
                         }
                     }
@@ -2768,7 +2770,13 @@ export component MediaPane inherits Rectangle {
                             padding-right: 12px;
                             spacing: 10px;
 
-                            Icon {
+                            if template.preview != "": TemplatePreview {
+                                kind: template.preview;
+                                playing: touch.has-hover;
+                                width: 48px;
+                                height: 48px;
+                            }
+                            if template.preview == "": Icon {
                                 glyph: Glyph.slot;
                                 size: 16px;
                                 tint: Theme.fg-muted;

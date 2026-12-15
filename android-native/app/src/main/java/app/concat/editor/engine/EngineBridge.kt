@@ -41,6 +41,8 @@ interface EngineBridge {
 
     fun downloadGif(url: String): ByteArray = throw GifLibraryException()
 
+    fun refreshTemplates() {}
+
     fun newYearActive(): Boolean = false
 
     fun listSkills(): List<SkillInfo> = emptyList()

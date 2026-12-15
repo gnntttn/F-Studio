@@ -990,6 +990,12 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
     app.on_start_sort_changed(on_window!(|state, sort: i32| {
         state.handle(Msg::Start(StartMsg::Sort(sort)));
     }));
+    app.on_template_match(|name, query| name.to_lowercase().contains(&query.trim().to_lowercase()));
+    app.on_refresh_templates(|| {
+        host::spawn_long(concat_host::templates::refresh, |studio, _, _, ()| {
+            studio.reload_templates()
+        });
+    });
     app.on_start_link(on_window!(|state, name: SharedString| {
         state.handle(Msg::Start(StartMsg::Link(name.to_string())));
     }));

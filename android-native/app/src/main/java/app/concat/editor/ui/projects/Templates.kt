@@ -10,6 +10,16 @@ import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Canvas
+import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.runtime.saveable.rememberSaveable
+import kotlinx.coroutines.delay
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -81,11 +91,20 @@ class TemplatesViewModel(application: Application) : AndroidViewModel(applicatio
     private val _ui = MutableStateFlow(TemplatesUi())
     val ui: StateFlow<TemplatesUi> = _ui
 
+    private var refreshed = false
+
     fun load() {
         viewModelScope.launch {
             val templates = runCatching { app.api.templates() }
             _ui.update {
                 it.copy(loading = false, templates = templates.getOrDefault(emptyList()), message = templates.exceptionOrNull()?.message)
+            }
+            if (!refreshed && templates.isSuccess) {
+                refreshed = true
+                withContext(Dispatchers.IO) { app.api.engine.refreshTemplates() }
+                runCatching { app.api.templates() }.onSuccess { rows ->
+                    _ui.update { it.copy(templates = rows) }
+                }
             }
         }
     }
@@ -94,7 +113,7 @@ class TemplatesViewModel(application: Application) : AndroidViewModel(applicatio
 
     /** [template] made into a new project with [picked] in its slots, in order; [onOpen] gets the project. */
     fun use(template: TemplateCard, picked: List<Uri>, onOpen: (String) -> Unit) {
-        if (picked.isEmpty()) return
+        if (_ui.value.making != null || (picked.isEmpty() && template.slots.isNotEmpty())) return
         val context = getApplication<Application>()
         if (picked.size != template.slots.size) {
             _ui.update { it.copy(message = context.getString(R.string.phoneTemplates_needsFiles, template.slots.size, picked.size)) }
@@ -125,7 +144,7 @@ class TemplatesViewModel(application: Application) : AndroidViewModel(applicatio
         resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
             if (it.moveToFirst()) name = it.getString(0) ?: name
         }
-        val target = File(app.mediaDir, "${System.currentTimeMillis()}-${name.replace('/', '_')}")
+        val target = File(app.mediaDir, "${java.util.UUID.randomUUID()}-${name.replace('/', '_')}")
         val input = resolver.openInputStream(uri) ?: throw IOException("The provider would not open $uri")
         input.use { stream -> target.outputStream().use { stream.copyTo(it, 1 shl 20) } }
         return target
@@ -137,7 +156,11 @@ class TemplatesViewModel(application: Application) : AndroidViewModel(applicatio
 fun TemplatesSheet(onDismiss: () -> Unit, onOpen: (String) -> Unit, model: TemplatesViewModel = viewModel()) {
     val ui by model.ui.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { model.load() }
-    var using by remember { mutableStateOf<TemplateCard?>(null) }
+    var usingPath by rememberSaveable { mutableStateOf<String?>(null) }
+    var selected by rememberSaveable { mutableStateOf<String?>(null) }
+    var query by rememberSaveable { mutableStateOf("") }
+    val using = ui.templates.find { it.path == usingPath }
+    val visible = ui.templates.filter { it.name.contains(query.trim(), ignoreCase = true) }
     // Pictures for a template of pictures only, any file for one with a sound slot.
     val pickVisual = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(20)) { uris ->
         using?.let { model.use(it, uris, onOpen) }
@@ -152,6 +175,13 @@ fun TemplatesSheet(onDismiss: () -> Unit, onOpen: (String) -> Unit, model: Templ
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = ConcatColors.launchPanel) {
         Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = Spacing.lg)) {
             Text(stringResource(R.string.mediaPane_templates), style = ConcatType.title, color = ConcatColors.fg)
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                label = { Text(stringResource(R.string.phoneCommon_search)) },
+            )
             if (ui.making != null) LinearProgressIndicator(Modifier.fillMaxWidth().padding(vertical = Spacing.sm), color = ConcatColors.accent)
             ui.message?.let {
                 Text(it, style = ConcatType.body, color = ConcatColors.fgMuted, modifier = Modifier.padding(vertical = Spacing.sm).clickable { model.dismissMessage() })
@@ -170,9 +200,10 @@ fun TemplatesSheet(onDismiss: () -> Unit, onOpen: (String) -> Unit, model: Templ
                     horizontalArrangement = Arrangement.spacedBy(Spacing.md),
                     verticalArrangement = Arrangement.spacedBy(Spacing.md),
                 ) {
-                    items(ui.templates, key = { it.path }) { template ->
-                        TemplateTile(template, enabled = ui.making == null) {
-                            using = template
+                    items(visible, key = { it.path }) { template ->
+                        TemplateTile(template, enabled = ui.making == null, active = selected == template.path,
+                            onPreview = { selected = if (selected == template.path) null else template.path }) {
+                            usingPath = template.path
                             val visual = template.slots.all { it.kind == "video" || it.kind == "image" }
                             when {
                                 template.slots.isEmpty() -> model.use(template, emptyList(), onOpen)
@@ -190,16 +221,51 @@ fun TemplatesSheet(onDismiss: () -> Unit, onOpen: (String) -> Unit, model: Templ
 }
 
 @Composable
-private fun TemplateTile(template: TemplateCard, enabled: Boolean, onUse: () -> Unit) {
+private fun TemplateTile(template: TemplateCard, enabled: Boolean, active: Boolean, onPreview: () -> Unit, onUse: () -> Unit) {
+    val kind = template.path.takeIf { it.startsWith("cutzi:") }?.split(':')?.getOrNull(1)
+    val context = LocalContext.current
+    val strip by produceState<ImageBitmap?>(null, kind) {
+        if (kind != null && kind.matches(Regex("[a-z-]+"))) {
+            value = withContext(Dispatchers.IO) {
+                runCatching {
+                    context.assets.open("preview-$kind.jpg").use { BitmapFactory.decodeStream(it)?.asImageBitmap() }
+                }.getOrNull()
+            }
+        }
+    }
+    var cell by remember(kind) { mutableStateOf(5) }
+    LaunchedEffect(active, kind) {
+        if (active && kind != null) {
+            cell = 0
+            while (true) {
+                delay(100)
+                cell = (cell + 1) % 16
+            }
+        } else cell = 5
+    }
     val poster = remember(template.poster) { template.poster?.let { BitmapFactory.decodeFile(it)?.asImageBitmap() } }
-    Column(Modifier.clip(RoundedCornerShape(12.dp)).clickable(enabled = enabled, onClick = onUse)) {
+    Column(Modifier.clip(RoundedCornerShape(12.dp)).clickable(enabled = enabled, onClick = if (kind != null) onPreview else onUse)) {
         val ratio = if (template.width > 0 && template.height > 0) template.width.toFloat() / template.height else 9f / 16f
         val frame = Modifier.fillMaxWidth().aspectRatio(ratio.coerceIn(0.5f, 1.8f)).clip(RoundedCornerShape(12.dp))
             .border(1.dp, ConcatColors.line, RoundedCornerShape(12.dp))
-        if (poster != null) {
+        val image = strip
+        if (kind != null) {
+            Canvas(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(12.dp)).background(ConcatColors.launchRaised)) {
+                if (image != null) {
+                    drawImage(
+                        image, srcOffset = IntOffset(cell % 4 * 160, cell / 4 * 160),
+                        srcSize = IntSize(160, 160), dstSize = IntSize(size.width.toInt(), size.height.toInt()),
+                    )
+                }
+            }
+        } else if (poster != null) {
             Image(poster, contentDescription = null, modifier = frame, contentScale = ContentScale.Crop)
         } else {
             Box(frame.background(ConcatColors.launchRaised), contentAlignment = Alignment.Center) {}
+        }
+        if (kind != null) {
+            val duration = template.slots.sumOf { it.seconds }
+            Text("${template.width} × ${template.height}  ·  ${"%.1f".format(duration)} s", style = ConcatType.caption, color = ConcatColors.fgMuted)
         }
         Text(template.name, style = ConcatType.label, color = ConcatColors.fg, maxLines = 1, modifier = Modifier.padding(top = 6.dp))
         Text(
@@ -208,5 +274,10 @@ private fun TemplateTile(template: TemplateCard, enabled: Boolean, onUse: () -> 
             style = ConcatType.caption,
             color = ConcatColors.fgDim,
         )
+        if (kind != null) {
+            Button(onClick = onUse, enabled = enabled, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.mediaPane_useTemplate))
+            }
+        }
     }
 }

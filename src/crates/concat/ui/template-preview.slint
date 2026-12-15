@@ -1,0 +1,34 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+export component TemplatePreview inherits Rectangle {
+    in property <string> kind;
+    in property <bool> playing;
+    property <int> cell: root.playing ? Math.mod(Math.floor(animation-tick() / 100ms), 16) : 5;
+    clip: true;
+    border-radius: 8px;
+    Image {
+        width: 100%;
+        height: 100%;
+        image-fit: cover;
+        source-clip-width: 160;
+        source-clip-height: 160;
+        source-clip-x: Math.mod(root.cell, 4) * 160;
+        source-clip-y: Math.floor(root.cell / 4) * 160;
+        source: root.kind == "blur-dissolve" ? @image-url("../cards/preview-blur-dissolve.jpg") :
+                root.kind == "clock-wipe" ? @image-url("../cards/preview-clock-wipe.jpg") :
+                root.kind == "diamond-wave" ? @image-url("../cards/preview-diamond-wave.jpg") :
+                root.kind == "dissolve" ? @image-url("../cards/preview-dissolve.jpg") :
+                root.kind == "dot-reveal" ? @image-url("../cards/preview-dot-reveal.jpg") :
+                root.kind == "fade-black" ? @image-url("../cards/preview-fade-black.jpg") :
+                root.kind == "fade-white" ? @image-url("../cards/preview-fade-white.jpg") :
+                root.kind == "horizontal-streak" ? @image-url("../cards/preview-horizontal-streak.jpg") :
+                root.kind == "linear-wipe" ? @image-url("../cards/preview-linear-wipe.jpg") :
+                root.kind == "luma-wipe" ? @image-url("../cards/preview-luma-wipe.jpg") :
+                root.kind == "page-curl" ? @image-url("../cards/preview-page-curl.jpg") :
+                root.kind == "rgb-split-wipe" ? @image-url("../cards/preview-rgb-split-wipe.jpg") :
+                root.kind == "shape-wipe" ? @image-url("../cards/preview-shape-wipe.jpg") :
+                root.kind == "slide" ? @image-url("../cards/preview-slide.jpg") :
+                root.kind == "vertical-streak" ? @image-url("../cards/preview-vertical-streak.jpg") :
+                root.kind == "zoom-blur-transition" ? @image-url("../cards/preview-zoom-blur-transition.jpg") :
+                @image-url("../cards/preview-zoom-transition.jpg");
+    }
+}

@@ -5,6 +5,10 @@
 use super::*;
 
 impl Studio {
+    pub fn reload_templates(&mut self) {
+        self.saved_templates = templates::library(&self.host.dirs.config);
+    }
+
     // ── projects ──
 
     /// Opens a project as the session and leaves the launch screen, or
@@ -87,7 +91,53 @@ impl Studio {
             return;
         }
         let name = next_template_project_name(&info.name, &location);
-        choose_template_slots(info, location, name, 0, Vec::new());
+        if info.path.starts_with("cutzi:") {
+            let count = info.slots.len();
+            let title = format!("{} · {}", info.name, tf("phoneTemplates.slots", &[&count]));
+            crate::host::pick_files_then(title, None, move |studio, _, _, paths| {
+                if paths.is_empty() {
+                    return;
+                }
+                if paths.len() != count {
+                    studio.notify(
+                        &tf("phoneTemplates.needsFiles", &[&count, &paths.len()]),
+                        true,
+                    );
+                    return;
+                }
+                let slots = info.slots.clone();
+                spawn_long(
+                    move || {
+                        slots
+                            .iter()
+                            .zip(paths)
+                            .map(|(slot, path)| {
+                                let summary = media::probe(&path.to_string_lossy())?;
+                                if !matches!(
+                                    summary.kind,
+                                    media::FileKind::Video | media::FileKind::Image
+                                ) {
+                                    return Err(tf("studio.templateSlotWrongKind", &[&slot.name]));
+                                }
+                                Ok(templates::SlotFill {
+                                    media_id: slot
+                                        .media_id
+                                        .parse::<MediaId>()
+                                        .map_err(|e| e.to_string())?,
+                                    item: summary.to_new_media(),
+                                })
+                            })
+                            .collect::<Result<Vec<_>, String>>()
+                    },
+                    move |studio, _, _, result| match result {
+                        Ok(fills) => choose_template_slots(info, location, name, count, fills),
+                        Err(error) => studio.notify(&error, true),
+                    },
+                );
+            });
+        } else {
+            choose_template_slots(info, location, name, 0, Vec::new());
+        }
     }
 
     /// [`Studio::open_project`], which says how it went.
@@ -638,7 +688,6 @@ fn choose_template_slots(
         return;
     };
 
-    let visual = info.path.starts_with("cutzi:");
     let title = tf("studio.chooseTemplateSlot", &[&slot.name]);
     crate::host::pick_files_then(title, None, move |studio, _, _, paths| {
         // A dialog closed without a file ends the new project quietly.
@@ -653,8 +702,7 @@ fn choose_template_slots(
         spawn(
             move || {
                 let summary = media::probe(&file)?;
-                if summary.kind != slot.kind && !(visual && summary.kind == media::FileKind::Video)
-                {
+                if summary.kind != slot.kind {
                     return Err(tf("studio.templateSlotWrongKind", &[&slot.name]));
                 }
                 let media_id = slot

@@ -166,6 +166,11 @@ impl EditorApi {
         concat_host::greeting::new_year_active()
     }
 
+    /// Update the optional template catalog on a worker without locking the project.
+    pub fn refresh_templates(&self) {
+        concat_host::templates::refresh();
+    }
+
     /// Lists stock and installed recipes.
     pub fn list_skills(&self) -> Vec<SkillInfo> {
         let config = self.api.lock().unwrap().dirs().config.clone();

@@ -1,0 +1,100 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import { Editor } from "editor.slint";
+import { Theme } from "theme/theme.slint";
+import { I18n } from "i18n.slint";
+import { Button } from "primitives/modal.slint";
+import { SearchField } from "inspector/controls.slint";
+import { ThinScrollbar } from "primitives/scrollbar.slint";
+import { TemplatePreview } from "template-preview.slint";
+
+export component TemplateGallery inherits Rectangle {
+    callback close();
+    pure callback matches(string, string) -> bool;
+    background: Theme.launch-page;
+    VerticalLayout {
+        padding: 18px;
+        spacing: 14px;
+        HorizontalLayout {
+            spacing: 10px;
+            Button {
+                label: I18n.t("phoneCommon.back");
+                clicked => { root.close(); }
+            }
+            Text {
+                text: I18n.t("mediaPane.templates");
+                color: Theme.fg;
+                font-size: 21px;
+                font-weight: 700;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+            }
+            search := SearchField {
+                max-width: 250px;
+                min-width: 100px;
+                horizontal-stretch: 1;
+                placeholder: I18n.t("phoneCommon.search");
+                edited(_) => { flick.content-y = 0px; }
+            }
+        }
+        Rectangle {
+            vertical-stretch: 1;
+            clip: true;
+            flick := Flickable {
+                content-width: self.width;
+                content-height: max(self.height, list.preferred-height);
+                interactive: list.preferred-height > self.height;
+                list := VerticalLayout {
+                    width: min(860px, flick.width - 14px);
+                    x: (flick.width - self.width) / 2;
+                    height: self.preferred-height;
+                    for row in Editor.templates: Rectangle {
+                        property <bool> match: root.matches(row.name + " " + row.dimensions, search.text);
+                        height: self.match ? 128px : 0px;
+                        clip: true;
+                        if self.match: Rectangle {
+                            height: 118px;
+                            width: 100%;
+                            background: hot.has-hover ? Theme.launch-raised : Theme.launch-panel;
+                            border-radius: 12px;
+                            HorizontalLayout {
+                                padding: 12px;
+                                spacing: 16px;
+                                if row.preview != "": TemplatePreview {
+                                    width: 94px;
+                                    height: 94px;
+                                    kind: row.preview;
+                                    playing: hot.has-hover;
+                                }
+                                VerticalLayout {
+                                    alignment: center;
+                                    spacing: 7px;
+                                    horizontal-stretch: 1;
+                                    Text { text: row.name; color: Theme.fg; font-size: 17px; font-weight: 700; overflow: elide; }
+                                    Text { text: row.dimensions; color: Theme.fg-muted; font-size: Theme.fs; wrap: word-wrap; }
+                                    if root.width < 600px: Text { text: I18n.t("mediaPane.useTemplate"); color: Theme.accent; }
+                                }
+                                if root.width >= 600px: Text {
+                                    text: I18n.t("mediaPane.useTemplate");
+                                    color: Theme.accent;
+                                    vertical-alignment: center;
+                                }
+                            }
+                            hot := TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => { Editor.library-use-template(row.path); }
+                            }
+                        }
+                    }
+                }
+            }
+            if flick.interactive: ThinScrollbar {
+                x: parent.width - self.width - 3px;
+                height: parent.height;
+                viewport: parent.height;
+                content: flick.content-height;
+                offset: -flick.content-y;
+                scrolled(to) => { flick.content-y = -to; }
+            }
+        }
+    }
+}
