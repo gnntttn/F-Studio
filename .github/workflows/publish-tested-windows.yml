@@ -285,6 +285,20 @@ jobs:
           - تحسينات للميكروفون والتصدير على ويندوز وتقدير حجم التصدير على أندرويد.
           NOTES
           fi
+          if [[ "$VERSION" == "0.2.28" ]]; then
+            cat >> "$RUNNER_TEMP/notes.md" <<'NOTES'
+
+          ### What's new in Cutzi 0.2.28
+          - Reduce background music locally while keeping dialogue. Select a clip and choose Remove music under Volume on Android or Voice isolation on Windows. Some music may remain.
+          - Explore 20 editable templates, search and save favorites.
+          - Windows adds the Cutzi news blog and fixes pasting text with Ctrl+V and right-click.
+
+          ### الجديد في إصدار 0.2.28
+          - خفّض الموسيقى مع الحفاظ على الكلام محليًا. حدّد المقطع واضغط «إزالة الموسيقى» من مستوى الصوت على أندرويد أو عزل الصوت على ويندوز. قد تبقى آثار للموسيقى.
+          - جرّب 20 قالبًا قابلًا للتعديل مع البحث والمفضّلة.
+          - أضفنا مدوّنة أخبار Cutzi على ويندوز وأصلحنا لصق النصوص بالاختصار Ctrl+V وزر الفأرة الأيمن.
+          NOTES
+          fi
           publish_flags=(--latest)
           if [[ -n "$ANDROID_RUN" ]]; then
             publish_flags=(--draft)

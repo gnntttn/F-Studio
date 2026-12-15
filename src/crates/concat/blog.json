@@ -1,5 +1,119 @@
 [
   {
+    "date": "2026-12-15",
+    "cover": "diamond",
+    "text": {
+      "ar": [
+        "إزالة الموسيقى و20 قالبًا في Cutzi 0.2.28",
+        "حدّد مقطعًا فيه كلام وموسيقى واضغط «إزالة الموسيقى» من مستوى الصوت على أندرويد أو عزل الصوت على ويندوز. جرّب أيضًا القوالب الجديدة واحفظ المفضّل منها. على ويندوز يمكنك لصق النص باستخدام Ctrl+V أو بزر الفأرة الأيمن."
+      ],
+      "az": [
+        "Cutzi 0.2.28 · Musiqini sil",
+        "Android · Səs → Musiqini sil\nWindows · Səsin ayrılması → Musiqini sil\nŞablonlar × 20"
+      ],
+      "bn": [
+        "Cutzi 0.2.28 · সঙ্গীত সরান",
+        "Android · ভলিউম → সঙ্গীত সরান\nWindows · কণ্ঠ আলাদা করা → সঙ্গীত সরান\nটেমপ্লেট × 20"
+      ],
+      "de": [
+        "Cutzi 0.2.28 · Musik entfernen",
+        "Android · Lautstärke → Musik entfernen\nWindows · Stimme isolieren → Musik entfernen\nVorlagen × 20"
+      ],
+      "en": [
+        "Remove music and explore 20 templates in Cutzi 0.2.28",
+        "Select a clip with dialogue and choose Remove music under Volume on Android or Voice isolation on Windows. Explore the new templates and save favorites. On Windows, paste text with Ctrl+V or a right-click."
+      ],
+      "es": [
+        "Cutzi 0.2.28 · Eliminar música",
+        "Android · Volumen → Eliminar música\nWindows · Aislar la voz → Eliminar música\nPlantillas × 20"
+      ],
+      "fa": [
+        "Cutzi 0.2.28 · حذف موسیقی",
+        "Android · بلندی صدا → حذف موسیقی\nWindows · جداسازی صدا → حذف موسیقی\nقالب‌ها × 20"
+      ],
+      "fr": [
+        "Cutzi 0.2.28 · Supprimer la musique",
+        "Android · Volume → Supprimer la musique\nWindows · Isoler la voix → Supprimer la musique\nModèles × 20"
+      ],
+      "he": [
+        "Cutzi 0.2.28 · הסרת מוזיקה",
+        "Android · עוצמה → הסרת מוזיקה\nWindows · בידוד קול → הסרת מוזיקה\nתבניות × 20"
+      ],
+      "hi": [
+        "Cutzi 0.2.28 · संगीत हटाएँ",
+        "Android · वॉल्यूम → संगीत हटाएँ\nWindows · आवाज़ अलग करें → संगीत हटाएँ\nटेम्पलेट × 20"
+      ],
+      "hr": [
+        "Cutzi 0.2.28 · Ukloni glazbu",
+        "Android · Glasnoća → Ukloni glazbu\nWindows · Izdvajanje glasa → Ukloni glazbu\nPredlošci × 20"
+      ],
+      "hu": [
+        "Cutzi 0.2.28 · Zene eltávolítása",
+        "Android · Hangerő → Zene eltávolítása\nWindows · Hangleválasztás → Zene eltávolítása\nSablonok × 20"
+      ],
+      "id": [
+        "Cutzi 0.2.28 · Hapus musik",
+        "Android · Volume → Hapus musik\nWindows · Isolasi suara → Hapus musik\nTemplate × 20"
+      ],
+      "it": [
+        "Cutzi 0.2.28 · Rimuovi musica",
+        "Android · Volume → Rimuovi musica\nWindows · Isola la voce → Rimuovi musica\nModelli × 20"
+      ],
+      "ja": [
+        "Cutzi 0.2.28 · 音楽を除去",
+        "Android · 音量 → 音楽を除去\nWindows · 声の分離 → 音楽を除去\nテンプレート × 20"
+      ],
+      "ko": [
+        "Cutzi 0.2.28 · 음악 제거",
+        "Android · 볼륨 → 음악 제거\nWindows · 음성 분리 → 음악 제거\n템플릿 × 20"
+      ],
+      "nl": [
+        "Cutzi 0.2.28 · Muziek verwijderen",
+        "Android · Volume → Muziek verwijderen\nWindows · Stem isoleren → Muziek verwijderen\nSjablonen × 20"
+      ],
+      "pl": [
+        "Cutzi 0.2.28 · Usuń muzykę",
+        "Android · Głośność → Usuń muzykę\nWindows · Izolacja głosu → Usuń muzykę\nSzablony × 20"
+      ],
+      "pt-BR": [
+        "Cutzi 0.2.28 · Remover música",
+        "Android · Volume → Remover música\nWindows · Isolar voz → Remover música\nModelos × 20"
+      ],
+      "ru": [
+        "Cutzi 0.2.28 · Убрать музыку",
+        "Android · Громкость → Убрать музыку\nWindows · Изоляция голоса → Убрать музыку\nШаблоны × 20"
+      ],
+      "th": [
+        "Cutzi 0.2.28 · ลบเพลง",
+        "Android · ระดับเสียง → ลบเพลง\nWindows · แยกเสียงพูด → ลบเพลง\nเทมเพลต × 20"
+      ],
+      "tr": [
+        "Cutzi 0.2.28 · Müziği kaldır",
+        "Android · Ses düzeyi → Müziği kaldır\nWindows · Sesi ayır → Müziği kaldır\nŞablonlar × 20"
+      ],
+      "uk": [
+        "Cutzi 0.2.28 · Прибрати музику",
+        "Android · Гучність → Прибрати музику\nWindows · Ізоляція голосу → Прибрати музику\nШаблони × 20"
+      ],
+      "ur": [
+        "Cutzi 0.2.28 · موسیقی ہٹائیں",
+        "Android · آواز → موسیقی ہٹائیں\nWindows · آواز الگ کریں → موسیقی ہٹائیں\nٹیمپلیٹس × 20"
+      ],
+      "vi": [
+        "Cutzi 0.2.28 · Xóa nhạc",
+        "Android · Âm lượng → Xóa nhạc\nWindows · Tách giọng → Xóa nhạc\nMẫu × 20"
+      ],
+      "zh-Hans": [
+        "Cutzi 0.2.28 · 移除音乐",
+        "Android · 音量 → 移除音乐\nWindows · 人声分离 → 移除音乐\n模板 × 20"
+      ],
+      "zh-TW": [
+        "Cutzi 0.2.28 · 移除音樂",
+        "Android · 音量 → 移除音樂\nWindows · 人聲分離 → 移除音樂\n範本 × 20"
+      ]
+    }
+  },
+  {
     "date": "2026-12-14",
     "cover": "bokeh",
     "text": {
