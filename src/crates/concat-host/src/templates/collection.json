@@ -1,0 +1,22 @@
+[
+  {"id": "cinematic-memories", "name": "Cinematic Memories", "format": "wide", "transition": "dissolve", "motion": "alternate", "zoom": 114, "blend": 800, "beats": [2800, 2400, 2600, 2200, 2800, 2400, 2400, 3200]},
+  {"id": "beat-sync", "name": "Beat Sync", "format": "reel", "transition": "dot-reveal", "motion": "pulse", "zoom": 120, "blend": 160, "beats": [1000, 500, 500, 1000, 500, 500, 1000, 500, 500, 500, 500, 1000]},
+  {"id": "match-day", "name": "Match Day", "format": "reel", "transition": "zoom-transition", "motion": "push", "zoom": 122, "blend": 300, "beats": [1700, 1200, 1000, 1200, 2200]},
+  {"id": "arcade-rush", "name": "Arcade Rush", "format": "wide", "transition": "rgb-split-wipe", "motion": "pulse", "zoom": 115, "blend": 240, "beats": [1400, 800, 800, 1200, 800, 1600]},
+  {"id": "love-story", "name": "Love Story", "format": "reel", "transition": "blur-dissolve", "motion": "alternate", "zoom": 110, "blend": 650, "beats": [2300, 2100, 2100, 2100, 2100, 2100, 2100, 2100, 2100, 2700]},
+  {"id": "midnight", "name": "Midnight", "format": "wide", "transition": "fade-black", "motion": "pull", "zoom": 125, "blend": 900, "beats": [3400, 3000, 3000, 3800]},
+  {"id": "birthday-pop", "name": "Birthday Pop", "format": "square", "transition": "diamond-wave", "motion": "pulse", "zoom": 116, "blend": 360, "beats": [2000, 1200, 1200, 1200, 1200, 1200, 1200, 2400]},
+  {"id": "postcards", "name": "Postcards", "format": "wide", "transition": "page-curl", "motion": "drift", "zoom": 116, "blend": 900, "beats": [3200, 2800, 2800, 3000, 3200]},
+  {"id": "city-lights", "name": "City Lights", "format": "reel", "transition": "vertical-streak", "motion": "push", "zoom": 124, "blend": 300, "beats": [1800, 1200, 1200, 1000, 1000, 1800]},
+  {"id": "before-and-after", "name": "Before and After", "format": "square", "transition": "linear-wipe", "motion": "push", "zoom": 102, "blend": 1000, "beats": [3000, 3000]},
+  {"id": "runway", "name": "Runway", "format": "reel", "transition": "slide", "motion": "alternate", "zoom": 112, "blend": 320, "beats": [1600, 1500, 1400, 1300, 1200, 1100, 2000]},
+  {"id": "golden-hour", "name": "Golden Hour", "format": "wide", "transition": "luma-wipe", "motion": "drift", "zoom": 118, "blend": 700, "beats": [4000, 3300, 3300, 4000]},
+  {"id": "road-trip", "name": "Road Trip", "format": "wide", "transition": "horizontal-streak", "motion": "alternate", "zoom": 116, "blend": 420, "beats": [2200, 1600, 1600, 1600, 1600, 2200]},
+  {"id": "time-capsule", "name": "Time Capsule", "format": "square", "transition": "clock-wipe", "motion": "pull", "zoom": 120, "blend": 800, "beats": [3000, 3000, 3000, 3000]},
+  {"id": "studio-reveal", "name": "Studio Reveal", "format": "reel", "transition": "shape-wipe", "motion": "pull", "zoom": 134, "blend": 520, "beats": [2100, 1600, 2600]},
+  {"id": "white-flash", "name": "White Flash", "format": "reel", "transition": "fade-white", "motion": "pulse", "zoom": 110, "blend": 160, "beats": [900, 700, 700, 700, 700, 700, 700, 1300]},
+  {"id": "fast-lane", "name": "Fast Lane", "format": "wide", "transition": "zoom-blur-transition", "motion": "push", "zoom": 135, "blend": 280, "beats": [1400, 1000, 800, 800, 600, 600, 1400]},
+  {"id": "sunday-morning", "name": "Sunday Morning", "format": "square", "transition": "dissolve", "motion": "drift", "zoom": 112, "blend": 1000, "beats": [4200, 4000, 4200]},
+  {"id": "travel-diary", "name": "Travel Diary", "format": "reel", "transition": "page-curl", "motion": "alternate", "zoom": 115, "blend": 760, "beats": [2500, 2000, 2000, 2000, 2000, 2000, 2000, 2500]},
+  {"id": "night-in-motion", "name": "Night in Motion", "format": "reel", "transition": "diamond-wave", "motion": "push", "zoom": 128, "blend": 420, "beats": [2200, 1400, 1400, 1200, 1200, 1100, 1100, 2400]}
+]

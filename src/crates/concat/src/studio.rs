@@ -3006,7 +3006,7 @@ impl Studio {
         let languages = i18n::languages(&host.dirs);
         let recents = projects::recents(&host.dirs.config);
         let text_presets = presets::all(&host.dirs);
-        let saved_templates = templates::list(&host.dirs.config);
+        let saved_templates = templates::library(&host.dirs.config);
         let mut studio = Self {
             prefs,
             library: Default::default(),

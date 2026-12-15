@@ -29,6 +29,16 @@ use serde::{Deserialize, Serialize};
 
 use crate::{media, projects};
 
+mod catalog;
+pub use catalog::refresh;
+
+/// Local projects first, followed by ready-made Cutzi templates.
+pub fn library(config: &Path) -> Vec<TemplateInfo> {
+    let mut entries = list(config);
+    entries.extend(catalog::cards());
+    entries
+}
+
 const MANIFEST: &str = "template.json";
 const DOCUMENT: &str = "template.concat";
 const ASSETS: &str = "assets";
@@ -304,6 +314,9 @@ pub fn instantiate(
     name: &str,
     fills: Vec<SlotFill>,
 ) -> Result<projects::ProjectInfo, String> {
+    if template.starts_with("cutzi:") {
+        return catalog::instantiate(template, location, name, fills);
+    }
     let bundle = PathBuf::from(template);
     let info = read_info(&bundle)?;
     let document = read_document(&bundle)?;

@@ -505,7 +505,7 @@ impl Api {
             }
             Request::MediaImport { path, file } => view(self.import(&path, &file)?),
             Request::CatalogueList { kind } => Ok(Reply::Packages(catalogue(kind.as_deref())?)),
-            Request::TemplateList => Ok(Reply::Templates(templates::list(&self.dirs.config))),
+            Request::TemplateList => Ok(Reply::Templates(templates::library(&self.dirs.config))),
             Request::ShapesList => Ok(Reply::Shapes(shape_cards())),
             Request::ClipsBounds { path } => Ok(Reply::Bounds(self.bounds(&path)?)),
             Request::ProjectCover {

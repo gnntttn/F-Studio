@@ -302,7 +302,7 @@ impl Studio {
             |studio, _, _, result| match result {
                 Ok(info) => {
                     studio.notify(&tf("studio.savedTemplate", &[&info.name]), false);
-                    studio.saved_templates = templates::list(&studio.host.dirs.config);
+                    studio.saved_templates = templates::library(&studio.host.dirs.config);
                 }
                 Err(error) => studio.notify(&error, true),
             },

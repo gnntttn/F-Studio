@@ -638,6 +638,7 @@ fn choose_template_slots(
         return;
     };
 
+    let visual = info.path.starts_with("cutzi:");
     let title = tf("studio.chooseTemplateSlot", &[&slot.name]);
     crate::host::pick_files_then(title, None, move |studio, _, _, paths| {
         // A dialog closed without a file ends the new project quietly.
@@ -652,7 +653,8 @@ fn choose_template_slots(
         spawn(
             move || {
                 let summary = media::probe(&file)?;
-                if summary.kind != slot.kind {
+                if summary.kind != slot.kind && !(visual && summary.kind == media::FileKind::Video)
+                {
                     return Err(tf("studio.templateSlotWrongKind", &[&slot.name]));
                 }
                 let media_id = slot
