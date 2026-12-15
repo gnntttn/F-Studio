@@ -1305,6 +1305,7 @@
   "voice.isolating": "A hang leválasztása… {0}%",
   "voice.keepOnly": "Csak a hang megtartása",
   "voice.music": "Zene",
+  "voice.removeMusic": "Zene eltávolítása",
   "voice.remove": "Hang eltávolítása",
   "voice.song": "Dal",
   "voice.sound": "Hang",

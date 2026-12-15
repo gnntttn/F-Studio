@@ -248,6 +248,13 @@ fn clip(document: &Model, id: ItemId, item: &Item) -> Value {
     put("sourceStart", json!(source_start));
     put("speed", json!(speed));
     put("volume", json!(item.sound.volume.value));
+    let reduction = item
+        .sound
+        .voice
+        .as_ref()
+        .filter(|mix| mix.kind == concat_doc::model::VoiceKind::Speech && mix.voice == 1.0)
+        .map_or(0.0, |mix| (1.0 - mix.background).clamp(0.0, 1.0));
+    put("musicReduction", json!(reduction));
 
     let mut picture_chain: Vec<wire::AppliedFilter> = Vec::new();
     if let Content::Transition(effect) = &item.content {

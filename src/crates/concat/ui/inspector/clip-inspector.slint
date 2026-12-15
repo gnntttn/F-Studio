@@ -3113,6 +3113,15 @@ export component AudioPanel inherits VerticalLayout {
                 }
             }
 
+            Button {
+                label: I18n.t("voice.removeMusic");
+                glyph: Glyph.music;
+                clicked => {
+                    root.set(ClipField.voice-mode, 3);
+                    root.commit();
+                }
+            }
+
             // What the clip's sound is, which picks the model that splits
             // it: speech apart from the noise, the room and any music bed
             // behind it, or a song's singing apart from its music. Each

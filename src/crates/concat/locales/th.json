@@ -1305,6 +1305,7 @@
   "voice.isolating": "กำลังแยกเสียงพูด… {0}%",
   "voice.keepOnly": "เก็บไว้แค่เสียงพูด",
   "voice.music": "ดนตรี",
+  "voice.removeMusic": "ลบเพลง",
   "voice.remove": "ลบเสียงพูด",
   "voice.song": "เพลง",
   "voice.sound": "เสียง",

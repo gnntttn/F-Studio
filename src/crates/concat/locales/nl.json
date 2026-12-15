@@ -1305,6 +1305,7 @@
   "voice.isolating": "Stem wordt gescheiden… {0}%",
   "voice.keepOnly": "Alleen stem behouden",
   "voice.music": "Muziek",
+  "voice.removeMusic": "Muziek verwijderen",
   "voice.remove": "Stem verwijderen",
   "voice.song": "Nummer",
   "voice.sound": "Geluid",

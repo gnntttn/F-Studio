@@ -1305,6 +1305,7 @@
   "voice.isolating": "Oddzielanie głosu… {0}%",
   "voice.keepOnly": "Zostaw tylko głos",
   "voice.music": "Muzyka",
+  "voice.removeMusic": "Usuń muzykę",
   "voice.remove": "Usuń głos",
   "voice.song": "Piosenka",
   "voice.sound": "Dźwięk",

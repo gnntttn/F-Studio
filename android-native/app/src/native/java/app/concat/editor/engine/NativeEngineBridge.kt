@@ -88,6 +88,12 @@ class NativeEngineBridge(context: Context) : EngineBridge {
         api.installSkill(path)
     }
 
+    override fun removeMusic(path: String, id: String, strength: Double, progress: (Int) -> Boolean) {
+        api.removeMusic(path, id, strength, object : uniffi.concat_mobile.IsolationProgress {
+            override fun report(percent: Int): Boolean = progress(percent)
+        })
+    }
+
     override fun applySkill(path: String, id: String, seconds: Double, selected: String?) {
         api.applySkill(path, id, seconds, selected)
     }

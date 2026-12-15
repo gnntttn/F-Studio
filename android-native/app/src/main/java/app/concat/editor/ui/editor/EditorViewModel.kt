@@ -31,6 +31,7 @@ import app.concat.editor.export.ExportChoice
 import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
@@ -55,6 +56,7 @@ data class EditorUi(
     /** The preview draws the slower way: the phone's graphics failed under it. */
     val previewSlower: Boolean = false,
     val busy: Boolean = false,
+    val isolationProgress: Int? = null,
     val message: String? = null,
     /** The clip a reverse is being written for, and how far it is (0..1). */
     val reversing: Pair<String, Float>? = null,
@@ -496,6 +498,32 @@ class EditorViewModel(application: Application, val path: String) : AndroidViewM
         change(t(R.string.common_speed)) { apply(Commands.setClipSpeed(clip.id, speed)) }
     }
 
+    private val isolationCancelled = java.util.concurrent.atomic.AtomicBoolean()
+
+    fun cancelIsolation() = isolationCancelled.set(true)
+
+    fun removeMusic(strength: Double) {
+        val current = _ui.value
+        val id = current.selected ?: return
+        if (current.busy || current.isolationProgress != null) return
+        pause()
+        isolationCancelled.set(false)
+        _ui.update { it.copy(isolationProgress = 0) }
+        change(t(R.string.voice_removeMusic)) {
+            try {
+                withContext(Dispatchers.IO) {
+                    api.engine.removeMusic(path, id, strength) { percent ->
+                        _ui.update { it.copy(isolationProgress = percent) }
+                        isActive && !isolationCancelled.get()
+                    }
+                }
+                api.get(path)
+            } finally {
+                _ui.update { it.copy(isolationProgress = null) }
+            }
+        }
+    }
+
     fun setVolume(volume: Double) {
         val clip = selectedClip() ?: return
         change(t(R.string.phoneCommon_volume)) { apply(Commands.updateClip(clip.id, JSONObject().put("volume", volume))) }
@@ -828,6 +856,7 @@ class EditorViewModel(application: Application, val path: String) : AndroidViewM
     // -- export --
 
     fun export(choice: ExportChoice) {
+        if (_ui.value.isolationProgress != null) return
         val view = _ui.value.view ?: return
         pause()
         viewModelScope.launch {

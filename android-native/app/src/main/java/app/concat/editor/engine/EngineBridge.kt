@@ -49,6 +49,7 @@ interface EngineBridge {
 
     fun listSkills(): List<SkillInfo> = emptyList()
     fun installSkill(path: String): Unit = error("Skills unavailable")
+    fun removeMusic(path: String, id: String, strength: Double, progress: (Int) -> Boolean): Unit = error("Voice isolation unavailable")
     fun applySkill(path: String, id: String, seconds: Double, selected: String?): Unit = error("Skills unavailable")
 
     /** The picture and sound of an open project. */

@@ -1305,6 +1305,7 @@
   "voice.isolating": "आवाज़ अलग की जा रही है… {0}%",
   "voice.keepOnly": "सिर्फ़ आवाज़ रखें",
   "voice.music": "संगीत",
+  "voice.removeMusic": "संगीत हटाएँ",
   "voice.remove": "आवाज़ हटाएँ",
   "voice.song": "गाना",
   "voice.sound": "ध्वनि",

@@ -1305,6 +1305,7 @@
   "voice.isolating": "声を分離中… {0}%",
   "voice.keepOnly": "声だけ残す",
   "voice.music": "音楽",
+  "voice.removeMusic": "音楽を除去",
   "voice.remove": "声を消す",
   "voice.song": "歌",
   "voice.sound": "音声の種類",

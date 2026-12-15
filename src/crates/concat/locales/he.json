@@ -1305,6 +1305,7 @@
   "voice.isolating": "מפריד את הקול… {0}%",
   "voice.keepOnly": "להשאיר רק את הקול",
   "voice.music": "מוזיקה",
+  "voice.removeMusic": "הסרת מוזיקה",
   "voice.remove": "להסיר את הקול",
   "voice.song": "שיר",
   "voice.sound": "צליל",

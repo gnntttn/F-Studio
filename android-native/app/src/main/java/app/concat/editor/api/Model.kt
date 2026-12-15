@@ -129,6 +129,7 @@ data class Clip(
     val masks: List<JSONObject> = emptyList(),
     /** The entrance (`in`), exit (`out`) and loop (`loop`), or none. */
     val motion: JSONObject? = null,
+    val musicReduction: Double = 0.0,
 ) {
     val end get() = start + duration
 
@@ -225,6 +226,7 @@ data class ProjectView(
                         start = it.optDouble("start", 0.0),
                         duration = it.optDouble("duration", 0.0),
                         sourceStart = it.optDouble("sourceStart", 0.0),
+                        musicReduction = it.optDouble("musicReduction", 0.0),
                         volume = it.optDouble("volume", 1.0),
                         speed = it.optDouble("speed", 1.0),
                         text = it.optJSONObject("text"),

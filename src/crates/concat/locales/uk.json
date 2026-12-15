@@ -1305,6 +1305,7 @@
   "voice.isolating": "Виділення голосу… {0}%",
   "voice.keepOnly": "Залишити тільки голос",
   "voice.music": "Музика",
+  "voice.removeMusic": "Прибрати музику",
   "voice.remove": "Прибрати голос",
   "voice.song": "Пісня",
   "voice.sound": "Звук",

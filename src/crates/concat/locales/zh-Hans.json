@@ -1305,6 +1305,7 @@
   "voice.isolating": "正在分离人声… {0}%",
   "voice.keepOnly": "只保留人声",
   "voice.music": "音乐",
+  "voice.removeMusic": "移除音乐",
   "voice.remove": "去除人声",
   "voice.song": "歌曲",
   "voice.sound": "声音",

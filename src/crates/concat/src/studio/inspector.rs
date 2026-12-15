@@ -283,6 +283,7 @@ fn set_field(clip: &mut Item, kind: Kind, field: ClipField, value: f64, at: Tick
             clip.sound.voice = match value as i32 {
                 1 if sounding => Some(doc_view::keep_voice(voice_kind)),
                 2 if sounding => Some(doc_view::remove_voice(voice_kind)),
+                3 if sounding => model::VoiceMix::reduce_music(1.0),
                 _ => None,
             };
         }

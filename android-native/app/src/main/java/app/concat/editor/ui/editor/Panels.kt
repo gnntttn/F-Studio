@@ -110,7 +110,8 @@ private fun roundSpeed(value: Double) = (value * 100).toInt() / 100.0
 
 /** The clip's gain, 0 to 200%. */
 @Composable
-fun VolumePanel(clip: Clip, onApply: (Double) -> Unit, onMute: () -> Unit, onClose: () -> Unit) {
+fun VolumePanel(clip: Clip, onApply: (Double) -> Unit, onMute: () -> Unit, onReduction: (Double) -> Unit, onClose: () -> Unit) {
+    var reduction by remember(clip.id, clip.musicReduction) { mutableFloatStateOf(clip.musicReduction.toFloat()) }
     var value by remember(clip.id) { mutableFloatStateOf(clip.volume.toFloat()) }
     ToolPanel(stringResource(R.string.phoneCommon_volume), onClose = onClose, onConfirm = onClose) {
         ValueSlider(stringResource(R.string.phoneCommon_volume), value, 0f..2f, { "${(it * 100).toInt()}%" }, onChange = { value = it }, onDone = { onApply(value.toDouble()) })
@@ -121,6 +122,13 @@ fun VolumePanel(clip: Clip, onApply: (Double) -> Unit, onMute: () -> Unit, onClo
                     onApply(preset)
                 })
             }
+        }
+        ChoiceChip(stringResource(R.string.voice_removeMusic), selected = clip.musicReduction > 0.0, onClick = {
+            onReduction(if (clip.musicReduction > 0.0) 0.0 else 1.0)
+        })
+        if (clip.musicReduction > 0.0) {
+            ValueSlider(stringResource(R.string.clipInspector_strength), reduction, 0f..1f, { "${(it * 100).toInt()}%" },
+                onChange = { reduction = it }, onDone = { onReduction(reduction.toDouble()) })
         }
         if (clip.kind == ClipKind.Video) {
             ChoiceChip(stringResource(if (clip.muted) R.string.phonePanels_mutedTap else R.string.phonePanels_muteClip), selected = clip.muted, onClick = onMute)

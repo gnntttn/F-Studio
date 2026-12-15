@@ -556,6 +556,18 @@ pub struct VoiceMix {
     pub background: f64,
 }
 
+impl VoiceMix {
+    /// Keep spoken dialogue at unity and attenuate the residual music bed.
+    /// Zero restores the original stream, bypassing separation entirely.
+    pub fn reduce_music(strength: f64) -> Option<Self> {
+        (strength > 0.0).then(|| Self {
+            kind: VoiceKind::Speech,
+            voice: 1.0,
+            background: 1.0 - strength.min(1.0),
+        })
+    }
+}
+
 /// The two kinds of voice isolation.
 #[derive(Clone, PartialEq, Eq, Hash, Debug)]
 pub enum VoiceKind {
@@ -679,5 +691,16 @@ impl Weigh for Item {
             + entry_weight(&self.markers, |marker| 96 + marker.name.len())
             + self.unheard.iter().map(Weigh::weight).sum::<usize>()
             + self.residual.weight()
+    }
+}
+
+#[test]
+fn speech_reduction_preserves_dialogue_and_bypasses_at_zero() {
+    assert_eq!(VoiceMix::reduce_music(0.0), None);
+    for strength in [0.25, 0.5, 1.0] {
+        let mix = VoiceMix::reduce_music(strength).unwrap();
+        assert_eq!(mix.kind, VoiceKind::Speech);
+        assert_eq!(mix.voice, 1.0);
+        assert_eq!(mix.background, 1.0 - strength);
     }
 }

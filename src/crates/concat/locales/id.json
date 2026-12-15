@@ -1305,6 +1305,7 @@
   "voice.isolating": "Memisahkan suara… {0}%",
   "voice.keepOnly": "Pertahankan suara saja",
   "voice.music": "Musik",
+  "voice.removeMusic": "Hapus musik",
   "voice.remove": "Hapus suara",
   "voice.song": "Lagu",
   "voice.sound": "Suara",

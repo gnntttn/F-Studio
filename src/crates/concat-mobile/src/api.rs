@@ -23,6 +23,13 @@ use std::sync::{Arc, Mutex};
 use concat_api::{Api, ApiError, AppDirs, Reply, Request, Response};
 use serde_json::Value;
 
+/// Return false to cancel the local speech separation job.
+#[uniffi::export(callback_interface)]
+pub trait IsolationProgress: Send + Sync {
+    /// Percentage of source audio processed.
+    fn report(&self, percent: i32) -> bool;
+}
+
 /// Where the API's events go: each one as a JSON object, on whichever
 /// thread the job that raised it runs.
 #[uniffi::export(callback_interface)]
@@ -201,6 +208,98 @@ impl EditorApi {
         concat_host::skills::install(&config, std::path::Path::new(&path))
             .map(|_| ())
             .map_err(skill_error)
+    }
+
+    /// Prepare both stems outside the API lock, then apply one undoable edit.
+    pub fn remove_music(
+        &self,
+        path: String,
+        id: String,
+        strength: f64,
+        progress: Box<dyn IsolationProgress>,
+    ) -> Result<(), crate::MobileError> {
+        use concat_doc::model::{Content, ItemId, VoiceKind, VoiceMix};
+        use std::{
+            path::Path,
+            sync::atomic::{AtomicBool, Ordering},
+        };
+        static JOB: Mutex<()> = Mutex::new(());
+        let _job = JOB
+            .try_lock()
+            .map_err(|_| skill_error("Audio busy".into()))?;
+        if !(0.0..=1.0).contains(&strength) {
+            return Err(skill_error("Invalid strength".into()));
+        }
+        let item: ItemId = id.parse().map_err(|_| skill_error("Invalid clip".into()))?;
+        let source = |api: &mut Api| {
+            let session = api
+                .open_session(&path)
+                .map_err(|e| skill_error(e.message))?;
+            let doc = session.document();
+            let missing = || skill_error("No audio".into());
+            let clip = doc.items.get(item).ok_or_else(missing)?;
+            let Content::Media(cut) = &clip.content else {
+                return Err(missing());
+            };
+            let media = doc
+                .media
+                .get(cut.media)
+                .filter(|m| m.has_sound)
+                .ok_or_else(missing)?;
+            Ok((
+                media.path.clone(),
+                cut.stream,
+                concat_export::voice_stems_dir(
+                    Path::new(session.path()),
+                    &media.path,
+                    cut.stream,
+                    &VoiceKind::Speech,
+                ),
+            ))
+        };
+        let input = source(&mut self.api.lock().unwrap())?;
+        let (file, stream, dir) = &input;
+        let stems = concat_speech::isolate::Stems {
+            voice: dir.join("voice.wav"),
+            rest: dir.join("rest.wav"),
+        };
+        if strength > 0.0 && !(stems.voice.is_file() && stems.rest.is_file()) {
+            std::fs::create_dir_all(dir).map_err(|e| skill_error(e.to_string()))?;
+            let cancel = AtomicBool::new(false);
+            let result = concat_speech::isolate::isolate(
+                Path::new(file),
+                stream.map(|s| s as usize),
+                &stems,
+                1,
+                &cancel,
+                &mut |fraction| {
+                    if !progress.report((fraction * 99.0) as i32) {
+                        cancel.store(true, Ordering::Relaxed);
+                    }
+                },
+            );
+            match result {
+                Err(concat_core::Halt::Cancelled) => return Ok(()),
+                Err(concat_core::Halt::Failed(reason)) => return Err(skill_error(reason)),
+                Ok(()) => {}
+            }
+        }
+        if !progress.report(100) {
+            return Ok(());
+        }
+        let mut api = self.api.lock().unwrap();
+        if source(&mut api)? != input {
+            return Err(skill_error("Clip changed".into()));
+        }
+        api.apply_doc(
+            &path,
+            concat_doc::commands::Command::SetClipVoice {
+                item,
+                voice: VoiceMix::reduce_music(strength),
+            },
+        )
+        .map(|_| ())
+        .map_err(|e| skill_error(e.message))
     }
 
     /// Applies a recipe as a single editor operation.

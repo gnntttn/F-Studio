@@ -149,6 +149,15 @@ fun EditorScreen(path: String, session: Int, onClosed: () -> Unit, startTool: St
         factory = viewModelFactory { initializer { CatalogueViewModel(application) } },
     )
     val ui by model.ui.collectAsStateWithLifecycle()
+    ui.isolationProgress?.let { percent ->
+        AlertDialog(
+            onDismissRequest = model::cancelIsolation,
+            text = { Text(stringResource(R.string.voice_isolating, percent)) },
+            confirmButton = {
+                TextButton(onClick = model::cancelIsolation) { Text(stringResource(R.string.common_cancel)) }
+            },
+        )
+    }
     val haptics = LocalHapticFeedback.current
     var menu by remember { mutableStateOf(Menu.Root) }
     var panel by remember {
@@ -354,7 +363,7 @@ fun EditorScreen(path: String, session: Int, onClosed: () -> Unit, startTool: St
                             val close = { panel = null }
                             when (shownPanel) {
                                 Panel.Speed -> selected?.let { SpeedPanel(it, model::setSpeed, close) }
-                                Panel.Volume -> selected?.let { VolumePanel(it, model::setVolume, model::toggleMute, close) }
+                                Panel.Volume -> selected?.let { VolumePanel(it, model::setVolume, model::toggleMute, model::removeMusic, close) }
                                 Panel.Opacity -> selected?.let { OpacityPanel(it, model::setOpacity, close) }
                                 Panel.Fade -> selected?.let { FadePanel(it, model::setFades, close) }
                                 Panel.Crop -> selected?.let { CropPanel(it, { patch -> model.setLook(R.string.clipInspector_crop, patch) }, close) }

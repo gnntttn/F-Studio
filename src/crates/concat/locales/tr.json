@@ -1305,6 +1305,7 @@
   "voice.isolating": "Ses ayrılıyor… %{0}",
   "voice.keepOnly": "Yalnızca sesi koru",
   "voice.music": "Müzik",
+  "voice.removeMusic": "Müziği kaldır",
   "voice.remove": "Sesi kaldır",
   "voice.song": "Şarkı",
   "voice.sound": "Ses",

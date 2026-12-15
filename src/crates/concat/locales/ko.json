@@ -1305,6 +1305,7 @@
   "voice.isolating": "음성 분리 중… {0}%",
   "voice.keepOnly": "음성만 남기기",
   "voice.music": "음악",
+  "voice.removeMusic": "음악 제거",
   "voice.remove": "음성 제거",
   "voice.song": "노래",
   "voice.sound": "소리",

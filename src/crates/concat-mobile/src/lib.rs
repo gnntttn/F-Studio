@@ -31,7 +31,7 @@ mod preview;
 mod render;
 mod view;
 
-pub use api::{ApiEvents, EditorApi};
+pub use api::{ApiEvents, EditorApi, IsolationProgress};
 pub use preview::Preview;
 
 #[cfg(target_os = "android")]

@@ -1305,6 +1305,7 @@
   "voice.isolating": "جارٍ فصل الصوت… {0}%",
   "voice.keepOnly": "الإبقاء على الصوت فقط",
   "voice.music": "الموسيقى",
+  "voice.removeMusic": "إزالة الموسيقى",
   "voice.remove": "إزالة الصوت",
   "voice.song": "أغنية",
   "voice.sound": "الصوت",

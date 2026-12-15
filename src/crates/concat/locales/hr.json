@@ -1305,6 +1305,7 @@
   "voice.isolating": "Izdvajanje glasa… {0} %",
   "voice.keepOnly": "Zadrži samo glas",
   "voice.music": "Glazba",
+  "voice.removeMusic": "Ukloni glazbu",
   "voice.remove": "Ukloni glas",
   "voice.song": "Pjesma",
   "voice.sound": "Zvuk",

@@ -1305,6 +1305,7 @@
   "voice.isolating": "Đang tách giọng… {0}%",
   "voice.keepOnly": "Chỉ giữ giọng",
   "voice.music": "Nhạc",
+  "voice.removeMusic": "Xóa nhạc",
   "voice.remove": "Bỏ giọng",
   "voice.song": "Bài hát",
   "voice.sound": "Âm thanh",

@@ -1305,6 +1305,7 @@
   "voice.isolating": "কণ্ঠ আলাদা করা হচ্ছে… {0}%",
   "voice.keepOnly": "শুধু কণ্ঠ রাখুন",
   "voice.music": "সংগীত",
+  "voice.removeMusic": "সঙ্গীত সরান",
   "voice.remove": "কণ্ঠ সরান",
   "voice.song": "গান",
   "voice.sound": "শব্দ",
