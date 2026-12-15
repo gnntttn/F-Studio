@@ -41,6 +41,8 @@ interface EngineBridge {
 
     fun downloadGif(url: String): ByteArray = throw GifLibraryException()
 
+    fun exportRecipe(path: String): String = error("Templates unavailable")
+    fun importRecipe(bytes: ByteArray): Unit = error("Templates unavailable")
     fun refreshTemplates() {}
 
     fun newYearActive(): Boolean = false

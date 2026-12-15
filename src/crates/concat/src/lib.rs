@@ -991,6 +991,56 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
         state.handle(Msg::Start(StartMsg::Sort(sort)));
     }));
     app.on_template_match(|name, query| name.to_lowercase().contains(&query.trim().to_lowercase()));
+    app.on_star_template(on_window!(|state, id: SharedString, on: bool| {
+        state.library_favourite(id.as_str(), on);
+    }));
+    app.on_import_recipe(|| {
+        host::pick_files_then(
+            i18n::t("mediaPane.import"),
+            Some(("Cutzi".into(), &["cutzi-template"])),
+            |studio, _, _, paths| {
+                let Some(path) = paths.into_iter().next() else {
+                    return;
+                };
+                let config = studio.host.dirs.config.clone();
+                host::spawn_long(
+                    move || {
+                        use std::io::Read;
+                        let mut data = Vec::new();
+                        std::fs::File::open(path)
+                            .and_then(|f| f.take(8193).read_to_end(&mut data))
+                            .map_err(|e| e.to_string())?;
+                        concat_host::templates::import_recipe(&config, &data)
+                    },
+                    |studio, _, _, result| match result {
+                        Ok(()) => studio.reload_templates(),
+                        Err(error) => studio.notify(&error, true),
+                    },
+                );
+            },
+        );
+    });
+    app.on_export_recipe(|id| {
+        let Ok(data) = concat_host::templates::export_recipe(id.as_str()) else {
+            return;
+        };
+        host::after_dialog(
+            || {
+                let folder = dirs::download_dir().unwrap_or_default();
+                platform::save_file(
+                    &i18n::t("common.export"),
+                    &folder,
+                    "Cutzi.cutzi-template",
+                    ("Cutzi", &["cutzi-template"]),
+                )
+            },
+            move |studio, _, _, file| {
+                if let Err(error) = std::fs::write(file, data) {
+                    studio.notify(&error.to_string(), true);
+                }
+            },
+        );
+    });
     app.on_refresh_templates(|| {
         host::spawn_long(concat_host::templates::refresh, |studio, _, _, ()| {
             studio.reload_templates()

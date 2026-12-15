@@ -166,6 +166,17 @@ impl EditorApi {
         concat_host::greeting::new_year_active()
     }
 
+    /// Read a portable recipe for the system file picker.
+    pub fn export_recipe(&self, path: String) -> Result<String, crate::MobileError> {
+        concat_host::templates::export_recipe(&path).map_err(skill_error)
+    }
+
+    /// Validate and add a single local recipe.
+    pub fn import_recipe(&self, bytes: Vec<u8>) -> Result<(), crate::MobileError> {
+        let config = self.api.lock().unwrap().dirs().config.clone();
+        concat_host::templates::import_recipe(&config, &bytes).map_err(skill_error)
+    }
+
     /// Update the optional template catalog on a worker without locking the project.
     pub fn refresh_templates(&self) {
         concat_host::templates::refresh();

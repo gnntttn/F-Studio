@@ -30,12 +30,12 @@ use serde::{Deserialize, Serialize};
 use crate::{media, projects};
 
 mod catalog;
-pub use catalog::refresh;
+pub use catalog::{export_recipe, import_recipe, refresh};
 
 /// Local projects first, followed by ready-made Cutzi templates.
 pub fn library(config: &Path) -> Vec<TemplateInfo> {
     let mut entries = list(config);
-    entries.extend(catalog::cards());
+    entries.extend(catalog::cards(config));
     entries
 }
 

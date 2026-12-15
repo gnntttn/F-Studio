@@ -50,7 +50,8 @@ impl Studio {
                 .iter()
                 .map(|template| TemplateCardData {
                     path: template.path.clone().into(),
-                    name: template.name.clone().into(),
+                    starred: self.prefs.favourites.contains(&template.path),
+                    name: template_label(template).into(),
                     preview: template
                         .path
                         .strip_prefix("cutzi:")
@@ -697,4 +698,38 @@ impl Studio {
         sync(&models.visual_wheels, wheel_groups);
         sync(&models.visual_curves, curve_groups);
     }
+}
+
+fn template_label(template: &concat_host::templates::TemplateInfo) -> String {
+    let Some(id) = template
+        .path
+        .strip_prefix("cutzi:")
+        .and_then(|path| path.split_once(':').map(|pair| pair.1))
+    else {
+        return template.name.clone();
+    };
+    let key = match id {
+        "cinematic-memories" => "catalogue.cinematicMemories",
+        "beat-sync" => "catalogue.beatSync",
+        "match-day" => "catalogue.matchDay",
+        "arcade-rush" => "catalogue.arcadeRush",
+        "love-story" => "catalogue.loveStory",
+        "midnight" => "catalogue.midnight",
+        "birthday-pop" => "catalogue.birthdayPop",
+        "postcards" => "catalogue.postcards",
+        "city-lights" => "catalogue.cityLights",
+        "before-and-after" => "catalogue.beforeAndAfter",
+        "runway" => "catalogue.runway",
+        "golden-hour" => "catalogue.goldenHour",
+        "road-trip" => "catalogue.roadTrip",
+        "time-capsule" => "catalogue.timeCapsule",
+        "studio-reveal" => "catalogue.studioReveal",
+        "white-flash" => "catalogue.whiteFlash",
+        "fast-lane" => "catalogue.fastLane",
+        "sunday-morning" => "catalogue.sundayMorning",
+        "travel-diary" => "catalogue.travelDiary",
+        "night-in-motion" => "catalogue.nightInMotion",
+        _ => return template.name.clone(),
+    };
+    crate::i18n::t(key)
 }

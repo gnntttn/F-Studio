@@ -285,6 +285,9 @@ export component App inherits Window {
     private property <bool> gallery;
     pure callback template-match(string, string) -> bool;
     callback refresh-templates();
+    callback import-recipe();
+    callback export-recipe(string);
+    callback star-template(string,bool);
     in property <bool> on-start: true;
     in property <StartData> start;
     in property <[ChipOption]> start-aspects;
@@ -823,6 +826,9 @@ export component App inherits Window {
             if root.on-start && root.gallery: TemplateGallery {
                 vertical-stretch: 1;
                 close => { root.gallery = false; }
+                import-file => { root.import-recipe(); }
+                export-file(path) => { root.export-recipe(path); }
+                star(path,on) => { root.star-template(path,on); }
                 matches(name, query) => { return root.template-match(name, query); }
             }
             if root.on-start && !root.gallery: StartScreen {

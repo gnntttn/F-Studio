@@ -76,6 +76,8 @@ class NativeEngineBridge(context: Context) : EngineBridge {
         }
     }
 
+    override fun exportRecipe(path: String) = api.exportRecipe(path)
+    override fun importRecipe(bytes: ByteArray) = api.importRecipe(bytes)
     override fun refreshTemplates() = api.refreshTemplates()
 
     override fun newYearActive() = api.newYearActive()

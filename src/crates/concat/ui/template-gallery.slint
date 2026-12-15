@@ -9,6 +9,10 @@ import { TemplatePreview } from "template-preview.slint";
 
 export component TemplateGallery inherits Rectangle {
     callback close();
+    callback import-file();
+    callback export-file(string);
+    callback star(string,bool);
+    property <bool> favourites;
     pure callback matches(string, string) -> bool;
     background: Theme.launch-page;
     VerticalLayout {
@@ -27,6 +31,18 @@ export component TemplateGallery inherits Rectangle {
                 font-weight: 700;
                 vertical-alignment: center;
                 horizontal-stretch: 1;
+            }
+        }
+        HorizontalLayout {
+            spacing: 8px;
+            Button {
+                label: root.favourites ? "★" : "☆";
+                primary: root.favourites;
+                clicked => { root.favourites = !root.favourites; flick.content-y = 0px; }
+            }
+            Button {
+                label: I18n.t("mediaPane.import") + " · .cutzi-template";
+                clicked => { root.import-file(); }
             }
             search := SearchField {
                 max-width: 250px;
@@ -48,7 +64,7 @@ export component TemplateGallery inherits Rectangle {
                     x: (flick.width - self.width) / 2;
                     height: self.preferred-height;
                     for row in Editor.templates: Rectangle {
-                        property <bool> match: root.matches(row.name + " " + row.dimensions, search.text);
+                        property <bool> match: (!root.favourites || row.starred) && root.matches(row.name + " " + row.dimensions, search.text);
                         height: self.match ? 128px : 0px;
                         clip: true;
                         if self.match: Rectangle {
@@ -69,19 +85,35 @@ export component TemplateGallery inherits Rectangle {
                                     alignment: center;
                                     spacing: 7px;
                                     horizontal-stretch: 1;
-                                    Text { text: row.name; color: Theme.fg; font-size: 17px; font-weight: 700; overflow: elide; }
+                                    Text { text: row.preview == "" ? I18n.t("mediaPane.myTemplates") + " · " + row.name : row.name; color: Theme.fg; font-size: 17px; font-weight: 700; overflow: elide; }
                                     Text { text: row.dimensions; color: Theme.fg-muted; font-size: Theme.fs; wrap: word-wrap; }
                                     if root.width < 600px: Text { text: I18n.t("mediaPane.useTemplate"); color: Theme.accent; }
                                 }
+
                                 if root.width >= 600px: Text {
                                     text: I18n.t("mediaPane.useTemplate");
                                     color: Theme.accent;
                                     vertical-alignment: center;
                                 }
+                                Rectangle { width: 110px; }
                             }
                             hot := TouchArea {
                                 mouse-cursor: pointer;
                                 clicked => { Editor.library-use-template(row.path); }
+                            }
+                            VerticalLayout {
+                                x: parent.width - self.width - 16px;
+                                width: 106px;
+                                alignment: center;
+                                spacing: 6px;
+                                Button {
+                                    label: row.starred ? "★" : "☆";
+                                    clicked => { root.star(row.path, !row.starred); }
+                                }
+                                if row.preview != "": Button {
+                                    label: I18n.t("common.export");
+                                    clicked => { root.export-file(row.path); }
+                                }
                             }
                         }
                     }

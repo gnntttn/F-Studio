@@ -11,6 +11,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.ui.platform.LocalContext
@@ -109,6 +111,38 @@ class TemplatesViewModel(application: Application) : AndroidViewModel(applicatio
         }
     }
 
+    fun transfer(uri: Uri, exportPath: String?) {
+        val resolver = getApplication<Application>().contentResolver
+        viewModelScope.launch {
+            try {
+                withContext(Dispatchers.IO) {
+                    if (exportPath != null) {
+                        val bytes = app.api.engine.exportRecipe(exportPath).toByteArray()
+                        val stream = resolver.openOutputStream(uri, "wt") ?: throw IOException()
+                        stream.use { it.write(bytes) }
+                    } else {
+                        val stream = resolver.openInputStream(uri) ?: throw IOException()
+                        val data = ByteArray(8193)
+                        var used = 0
+                        stream.use {
+                            while (used < data.size) {
+                                val n = it.read(data, used, data.size - used)
+                                if (n <= 0) break
+                                used += n
+                            }
+                        }
+                        app.api.engine.importRecipe(data.copyOf(used))
+                    }
+                }
+                if (exportPath == null) load()
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                _ui.update { it.copy(message = error.message ?: ".cutzi-template") }
+            }
+        }
+    }
+
     fun dismissMessage() = _ui.update { it.copy(message = null) }
 
     /** [template] made into a new project with [picked] in its slots, in order; [onOpen] gets the project. */
@@ -160,7 +194,47 @@ fun TemplatesSheet(onDismiss: () -> Unit, onOpen: (String) -> Unit, model: Templ
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
     var query by rememberSaveable { mutableStateOf("") }
     val using = ui.templates.find { it.path == usingPath }
-    val visible = ui.templates.filter { it.name.contains(query.trim(), ignoreCase = true) }
+    val context = LocalContext.current
+    val prefs = remember(context) { context.getSharedPreferences("template-stars", 0) }
+    var stars by remember { mutableStateOf(prefs.getStringSet("paths", emptySet()).orEmpty().toSet()) }
+    var starredOnly by rememberSaveable { mutableStateOf(false) }
+    var exportPath by rememberSaveable { mutableStateOf<String?>(null) }
+    val importPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) model.transfer(uri, null)
+    }
+    val exportPicker = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
+        val path = exportPath
+        if (uri != null && path != null) model.transfer(uri, path)
+        exportPath = null
+    }
+    val visible = ui.templates.map { template ->
+        val label = when (template.path.split(':').takeIf { it.size == 3 && it.first() == "cutzi" }?.last()) {
+            "cinematic-memories" -> R.string.catalogue_cinematicMemories
+            "beat-sync" -> R.string.catalogue_beatSync
+            "match-day" -> R.string.catalogue_matchDay
+            "arcade-rush" -> R.string.catalogue_arcadeRush
+            "love-story" -> R.string.catalogue_loveStory
+            "midnight" -> R.string.catalogue_midnight
+            "birthday-pop" -> R.string.catalogue_birthdayPop
+            "postcards" -> R.string.catalogue_postcards
+            "city-lights" -> R.string.catalogue_cityLights
+            "before-and-after" -> R.string.catalogue_beforeAndAfter
+            "runway" -> R.string.catalogue_runway
+            "golden-hour" -> R.string.catalogue_goldenHour
+            "road-trip" -> R.string.catalogue_roadTrip
+            "time-capsule" -> R.string.catalogue_timeCapsule
+            "studio-reveal" -> R.string.catalogue_studioReveal
+            "white-flash" -> R.string.catalogue_whiteFlash
+            "fast-lane" -> R.string.catalogue_fastLane
+            "sunday-morning" -> R.string.catalogue_sundayMorning
+            "travel-diary" -> R.string.catalogue_travelDiary
+            "night-in-motion" -> R.string.catalogue_nightInMotion
+            else -> null
+        }
+        if (label != null) template.copy(name = context.getString(label)) else template
+    }.filter {
+        (!starredOnly || it.path in stars) && it.name.contains(query.trim(), ignoreCase = true)
+    }
     // Pictures for a template of pictures only, any file for one with a sound slot.
     val pickVisual = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(20)) { uris ->
         using?.let { model.use(it, uris, onOpen) }
@@ -174,7 +248,15 @@ fun TemplatesSheet(onDismiss: () -> Unit, onOpen: (String) -> Unit, model: Templ
 
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = ConcatColors.launchPanel) {
         Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = Spacing.lg)) {
-            Text(stringResource(R.string.mediaPane_templates), style = ConcatType.title, color = ConcatColors.fg)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.mediaPane_templates), style = ConcatType.title, color = ConcatColors.fg, modifier = Modifier.weight(1f))
+                TextButton(onClick = { starredOnly = !starredOnly }) {
+                    Text(if (starredOnly) "★" else "☆", color = ConcatColors.accent)
+                }
+                TextButton(enabled = ui.making == null, onClick = { importPicker.launch(arrayOf("*/*")) }) {
+                    Text(stringResource(R.string.mediaPane_import), color = ConcatColors.accent)
+                }
+            }
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it },
@@ -202,6 +284,15 @@ fun TemplatesSheet(onDismiss: () -> Unit, onOpen: (String) -> Unit, model: Templ
                 ) {
                     items(visible, key = { it.path }) { template ->
                         TemplateTile(template, enabled = ui.making == null, active = selected == template.path,
+                            starred = template.path in stars,
+                            onStar = {
+                                stars = if (template.path in stars) stars - template.path else stars + template.path
+                                prefs.edit().putStringSet("paths", stars).apply()
+                            },
+                            onExport = {
+                                exportPath = template.path
+                                exportPicker.launch("Cutzi.cutzi-template")
+                            },
                             onPreview = { selected = if (selected == template.path) null else template.path }) {
                             usingPath = template.path
                             val visual = template.slots.all { it.kind == "video" || it.kind == "image" }
@@ -221,7 +312,16 @@ fun TemplatesSheet(onDismiss: () -> Unit, onOpen: (String) -> Unit, model: Templ
 }
 
 @Composable
-private fun TemplateTile(template: TemplateCard, enabled: Boolean, active: Boolean, onPreview: () -> Unit, onUse: () -> Unit) {
+private fun TemplateTile(
+    template: TemplateCard,
+    enabled: Boolean,
+    active: Boolean,
+    starred: Boolean,
+    onStar: () -> Unit,
+    onExport: () -> Unit,
+    onPreview: () -> Unit,
+    onUse: () -> Unit,
+) {
     val kind = template.path.takeIf { it.startsWith("cutzi:") }?.split(':')?.getOrNull(1)
     val context = LocalContext.current
     val strip by produceState<ImageBitmap?>(null, kind) {
@@ -274,6 +374,14 @@ private fun TemplateTile(template: TemplateCard, enabled: Boolean, active: Boole
             style = ConcatType.caption,
             color = ConcatColors.fgDim,
         )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = onStar) { Text(if (starred) "★" else "☆", color = ConcatColors.accent) }
+            if (kind != null) {
+                TextButton(onClick = onExport, enabled = enabled) {
+                    Text(stringResource(R.string.common_export), color = ConcatColors.fgMuted)
+                }
+            }
+        }
         if (kind != null) {
             Button(onClick = onUse, enabled = enabled, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.mediaPane_useTemplate))

@@ -34,7 +34,7 @@ const TRANSITIONS: &[&str] = &[
 ];
 static EXTRA: RwLock<Vec<Recipe>> = RwLock::new(Vec::new());
 
-#[derive(Clone, Deserialize)]
+#[derive(Clone, Deserialize, serde::Serialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 struct Recipe {
     id: String,
@@ -126,8 +126,80 @@ fn recipes() -> Vec<Recipe> {
     stock
 }
 
-pub(super) fn cards() -> Vec<TemplateInfo> {
-    recipes().iter().map(Recipe::card).collect()
+fn portable(bytes: &[u8]) -> Result<Recipe, String> {
+    if bytes.len() <= 8192
+        && let Ok(recipe) = serde_json::from_slice::<Recipe>(bytes)
+        && recipe.valid()
+    {
+        return Ok(recipe);
+    }
+    Err("Invalid .cutzi-template".into())
+}
+
+fn local_card(recipe: &Recipe) -> Result<TemplateInfo, String> {
+    let mut card = recipe.card();
+    let data = serde_json::to_string(recipe).map_err(|e| e.to_string())?;
+    card.path = format!("cutzi:{}:local:{data}", recipe.transition);
+    Ok(card)
+}
+
+fn find(path: &str) -> Result<Recipe, String> {
+    if let Some((_, data)) = path.split_once(":local:") {
+        let recipe = portable(data.as_bytes())?;
+        if local_card(&recipe)?.path == path {
+            return Ok(recipe);
+        }
+    }
+    recipes()
+        .into_iter()
+        .find(|r| r.path() == path)
+        .ok_or_else(|| "Unknown template".into())
+}
+
+/// Only the recipe travels. No paths, user content or executable steps.
+pub fn export_recipe(path: &str) -> Result<String, String> {
+    serde_json::to_string_pretty(&find(path)?).map_err(|e| e.to_string())
+}
+
+/// Keep user recipes in a separate directory. A collision never replaces an edit.
+pub fn import_recipe(config: &Path, bytes: &[u8]) -> Result<(), String> {
+    use std::{fs, io::Write};
+    let recipe = portable(bytes)?;
+    let dir = config.join("cutzi-recipes");
+    fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let path = dir.join(format!("recipe-{}.json", recipe.id));
+    let mut file = fs::OpenOptions::new()
+        .create_new(true)
+        .write(true)
+        .open(&path)
+        .map_err(|e| e.to_string())?;
+    if let Err(e) = file.write_all(bytes) {
+        drop(file);
+        let _ = fs::remove_file(path);
+        return Err(e.to_string());
+    }
+    Ok(())
+}
+
+pub(super) fn cards(config: &Path) -> Vec<TemplateInfo> {
+    let mut list = Vec::new();
+    if let Ok(entries) = std::fs::read_dir(config.join("cutzi-recipes")) {
+        for entry in entries.flatten().take(200) {
+            let mut data = Vec::new();
+            if entry.file_type().is_ok_and(|ty| ty.is_file())
+                && let Ok(file) = std::fs::File::open(entry.path())
+                && file.take(8193).read_to_end(&mut data).is_ok()
+                && let Ok(recipe) = portable(&data)
+                && let Ok(mut card) = local_card(&recipe)
+            {
+                card.name = format!("{} · ↓", card.name);
+                list.push(card);
+            }
+        }
+    }
+    list.sort_by(|a, b| a.name.cmp(&b.name));
+    list.extend(recipes().iter().map(Recipe::card));
+    list
 }
 
 /// Fetch additional recipes on a worker. Existing cards never change under
@@ -286,10 +358,7 @@ pub(super) fn instantiate(
     name: &str,
     fills: Vec<SlotFill>,
 ) -> Result<projects::ProjectInfo, String> {
-    let recipe = recipes()
-        .into_iter()
-        .find(|r| r.path() == path)
-        .ok_or("Unknown template")?;
+    let recipe = find(path)?;
     let doc = build(&recipe, fills)?;
     let (w, h) = recipe.size();
     let mut unique = name.to_owned();
@@ -319,7 +388,11 @@ mod tests {
     #[test]
     fn every_edit_has_media_under_each_cut() {
         let recipes = parse(STOCK);
-        assert_eq!(recipes.len(), 20);
+        assert!(recipes.len() >= 20);
+        assert_eq!(
+            recipes.len(),
+            serde_json::from_str::<Vec<Recipe>>(STOCK).unwrap().len()
+        );
         for r in recipes {
             let fills = r
                 .card()
@@ -358,6 +431,53 @@ mod tests {
                 r.beats.len()
             );
         }
+    }
+
+    #[test]
+    fn using_one_template_twice_preserves_both_documents() {
+        let home = tempfile::tempdir().unwrap();
+        let card = parse(STOCK)[0].card();
+        let create = || {
+            let fills = card
+                .slots
+                .iter()
+                .enumerate()
+                .map(|(i, slot)| SlotFill {
+                    media_id: slot.media_id.parse().unwrap(),
+                    item: video(&format!("scene-{i}.mp4"), 9.0),
+                })
+                .collect();
+            instantiate(&card.path, &home.path().to_string_lossy(), "Test", fills).unwrap()
+        };
+        let first = create();
+        let second = create();
+        assert_ne!(first.path, second.path);
+        for project in [first, second] {
+            let doc = crate::session::read_document(Path::new(&project.path))
+                .unwrap()
+                .unwrap();
+            assert_eq!(doc.media.iter().count(), card.slots.len());
+            assert_eq!(doc.items.iter().count(), card.slots.len() * 2 - 1);
+        }
+    }
+
+    #[test]
+    fn portable_templates_round_trip_without_overwriting() {
+        let home = tempfile::tempdir().unwrap();
+        let card = parse(STOCK)[0].card();
+        let file = export_recipe(&card.path).unwrap();
+        import_recipe(home.path(), file.as_bytes()).unwrap();
+        assert!(import_recipe(home.path(), file.as_bytes()).is_err());
+        let installed = cards(home.path());
+        assert_eq!(export_recipe(&installed[0].path).unwrap(), file);
+        assert!(
+            import_recipe(
+                home.path(),
+                file.replace("cinematic-memories", "../invalid").as_bytes()
+            )
+            .is_err()
+        );
+        assert!(import_recipe(home.path(), &[0; 8193]).is_err());
     }
 
     #[test]
