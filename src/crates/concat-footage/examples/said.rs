@@ -29,6 +29,7 @@ fn main() -> Result<(), String> {
     println!("heard by {heard_by}");
     let mut listen = |from: f64, window: f64| {
         let request = TranscribeRequest {
+            high_accuracy: false,
             path: file.clone(),
             audio_stream: None,
             source_start: from,

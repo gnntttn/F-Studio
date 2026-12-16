@@ -18,6 +18,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::store::{Fact, Key, Store};
 
+type VoiceDetector<'a> = dyn FnMut(&[f32]) -> Result<Vec<(f64, f64)>, String> + 'a;
+
 /// Samples a second the sound is heard at: what the voice detector takes.
 const RATE: usize = 16_000;
 /// Levels a second.
@@ -86,7 +88,7 @@ impl Sound {
         stream: Option<u32>,
         cancel: &AtomicBool,
         progress: &mut dyn FnMut(f32),
-        voices: &mut dyn FnMut(&[f32]) -> Result<Vec<(f64, f64)>, String>,
+        voices: &mut VoiceDetector<'_>,
     ) -> Result<Sound, Halt> {
         let told = |error: concat_media::Error| Halt::from(error.to_string());
         let whole = concat_media::probe(path)
