@@ -133,10 +133,8 @@ fn blur_h(uv: vec2<f32>) -> vec4<f32> {
     let first = floor(centre - f32(pairs) + 0.5) + 0.5;
     var acc = vec4<f32>(0.0);
     var mass = 0.0;
-    for (var n = 0; n < MOST_PAIRS; n++) {
-        if (n >= pairs) {
-            break;
-        }
+    // pairs_of already caps the count. Keep the loop dynamic on DX12.
+    for (var n = 0; n < pairs; n++) {
         let tap = pair_at(first + 2.0 * f32(n), centre, s);
         if (tap.y > 0.0) {
             acc += light_at(vec2<f32>(tap.x / size.x, uv.y)) * tap.y;
@@ -158,10 +156,8 @@ fn blur_v(uv: vec2<f32>) -> vec4<f32> {
     let first = floor(centre - f32(pairs) + 0.5) + 0.5;
     var acc = vec4<f32>(0.0);
     var mass = 0.0;
-    for (var n = 0; n < MOST_PAIRS; n++) {
-        if (n >= pairs) {
-            break;
-        }
+    // pairs_of already caps the count. Keep the loop dynamic on DX12.
+    for (var n = 0; n < pairs; n++) {
         let tap = pair_at(first + 2.0 * f32(n), centre, s);
         if (tap.y > 0.0) {
             acc += blur_h_at(vec2<f32>(uv.x, tap.x / size.y)) * tap.y;
