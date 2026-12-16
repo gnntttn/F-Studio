@@ -64,14 +64,13 @@ fn colour_of_showing(doc: &Doc) -> model::ColorSpace {
 
 mod backdrop;
 mod beats;
-mod consolidate;
 mod crop;
-use consolidate::MergeJob;
 mod masking;
 mod masks;
 use masking::{MaskFrame, MaskGrip};
 mod bin;
 mod chains;
+mod consolidate;
 #[cfg(test)]
 mod copy_tests;
 mod edit;
@@ -1067,6 +1066,16 @@ pub fn set_changed<T>(held: T, next: T, same: fn(&T, &T) -> bool, set: impl FnOn
 /// clip it was made for, so a small trim after does not run off the copy.
 const ENHANCE_MARGIN: f64 = 1.0;
 
+/// What a project's card on the launch screen says that takes reading the
+/// project to know.
+#[derive(Clone, Copy, Debug)]
+struct ProjectFacts {
+    /// How long its timeline runs; None when it cannot be read.
+    seconds: Option<f64>,
+    /// What its folder holds; None when the folder cannot be read.
+    bytes: Option<u64>,
+}
+
 /// The window's state. See the module docs for what is whose.
 pub struct Studio {
     pub host: Host,
@@ -1191,10 +1200,10 @@ pub struct Studio {
     pub recents: Vec<projects::Recent>,
     pub posters: HashMap<String, slint::Image>,
     posters_pending: HashSet<String>,
-    /// How long each recent project's timeline runs, in seconds, read on
-    /// the poster's worker. A path here has been tried, poster and all,
-    /// and is not asked for again until its project is next closed.
-    lengths: HashMap<String, Option<f64>>,
+    /// What each recent project's card says of it, read on the poster's
+    /// worker. A path here has been tried, poster and all, and is not asked
+    /// for again until its project is next closed.
+    cards: HashMap<String, ProjectFacts>,
     pub project_name: String,
 
     // ── the workspace ──
@@ -1433,8 +1442,8 @@ pub struct Studio {
     enhance_ticked: HashSet<String>,
     /// Reverse writing a clip's backwards copy, by clip: how far along.
     reverse_jobs: HashMap<String, f32>,
-    /// A selection being rendered into one clip, with its own cancel flag.
-    merge_job: Option<MergeJob>,
+    /// The merge of the selection being rendered, if one is.
+    merging: Option<consolidate::Merging>,
     /// The smart stroke being read, by the same name, while one is.
     region_job: Option<String>,
     /// The last smart stroke as the stage drew it, kept on screen from the
@@ -2055,6 +2064,7 @@ fn command_kind(command: &Command) -> &'static str {
         Command::ConsolidateClips { .. } => "Merge into one clip",
         Command::RemoveClips { ripple: true, .. } => "Ripple delete",
         Command::RemoveClips { .. } => "Delete",
+        Command::CutOut { .. } => "Cut out",
         Command::UpdateClip { .. } => "Change clip",
         Command::StyleTextRange { .. } => "Style text",
         Command::ClearTextStyles { .. } => "Clear text styles",
@@ -2253,6 +2263,13 @@ fn command_words(command: &Command) -> String {
         | Command::RemoveClips { items, .. }
         | Command::DuplicateClips { items } => {
             format!("{kind} {}", clips_of(items.len()))
+        }
+        Command::CutOut { items, spans } => {
+            format!(
+                "{kind} {} stretches of {}",
+                spans.len(),
+                clips_of(items.len())
+            )
         }
         Command::UpdateClip { patch, .. } => format!("{kind}: {}", patch_words(patch)),
         Command::SetClipSpeed { speed, .. } => format!("{kind} {:.2}x", speed.display()),
@@ -3062,7 +3079,7 @@ impl Studio {
             recents,
             posters: HashMap::new(),
             posters_pending: HashSet::new(),
-            lengths: HashMap::new(),
+            cards: HashMap::new(),
             project_name: t("common.untitledProject"),
             dock,
             dock_aside,
@@ -3136,7 +3153,7 @@ impl Studio {
             enhance_previewing: None,
             enhance_ticked: HashSet::new(),
             reverse_jobs: HashMap::new(),
-            merge_job: None,
+            merging: None,
             region_job: None,
             pending_stroke: None,
             tripped_strokes: HashSet::new(),

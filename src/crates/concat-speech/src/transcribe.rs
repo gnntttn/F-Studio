@@ -502,6 +502,20 @@ fn speech_spans(dirs: &AppDirs, samples: &[f32], threads: usize) -> Option<Vec<(
         .ok()
 }
 
+/// Where somebody speaks in `samples`, 16 kHz mono: stretches in seconds
+/// from their start, in order. What the footage store keeps of a file.
+pub fn speech_in(dirs: &AppDirs, samples: &[f32]) -> Result<Vec<(f64, f64)>, String> {
+    cpu_backend()?;
+    speech_spans(dirs, samples, voice_threads())
+        .ok_or_else(|| "the voice detector did not run; the log says why".to_owned())
+}
+
+/// Threads the voice detector is given: it hears a thirtieth of a second
+/// at a time, and more threads than a few only wait for one another.
+fn voice_threads() -> usize {
+    std::thread::available_parallelism().map_or(2, |count| count.get().clamp(1, 4))
+}
+
 /// What whisper is given to hear: the speech of the sound, cut out and
 /// laid end to end, and where each piece of it came from - so a time in
 /// what whisper heard can be told as a time in the sound.
@@ -1608,6 +1622,21 @@ fn fast_hears(dirs: &AppDirs, fast_chosen: bool, language: Option<&str>) -> bool
         let _ = (dirs, fast_chosen, language);
         false
     }
+}
+
+/// Which model will hear a run that asks for `model` in `language`, and
+/// whether its words are timed well enough to cut by: the fast model times
+/// each word to a few hundredths of a second. Whisper times a line well
+/// and its words roughly - on a test line it gave four words no length at
+/// all - which a caption forgives and a cut does not.
+pub fn hearing(dirs: &AppDirs, model: &str, language: Option<&str>) -> (String, bool) {
+    let language = language.filter(|code| !code.is_empty() && *code != "auto");
+    #[cfg(feature = "parakeet")]
+    if fast_hears(dirs, is_fast(model), language) {
+        return (crate::parakeet::ID.to_owned(), true);
+    }
+    let _ = (dirs, language);
+    (model.to_owned(), false)
 }
 
 /// The fast model's row in Settings, where the build has it.

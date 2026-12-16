@@ -1294,6 +1294,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "concat-footage"
+version = "0.2.28"
+dependencies = [
+ "concat-core",
+ "concat-doc",
+ "concat-host",
+ "concat-log",
+ "concat-media",
+ "concat-speech",
+ "log",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "concat-host"
 version = "0.2.28"
 dependencies = [

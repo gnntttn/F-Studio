@@ -399,14 +399,11 @@ impl Studio {
 
     /// Saves, then closes the session and returns to the launch screen.
     ///
-    /// A save that fails returns its reason and stops short of the close:
-    /// the session, its running jobs and the autosave timer are left as they
-    /// were, so a caller that was about to hide the window or quit can keep
-    /// it up rather than drop unsaved work on the floor. Not untouched, to be
-    /// exact - the close flushes a half-typed commit and pauses playback
-    /// before it saves, and a failed save leaves those two as done. What a
-    /// failure does not reach is the teardown: the worker cancellations, the
-    /// job lists, the autosave timer and the session itself.
+    /// The save is made here and now, on this thread, and nothing is let
+    /// go unless it landed: a save that fails keeps the project open - its
+    /// session, its edits, its history and its jobs - says why in a
+    /// notice, and gives the reason back to the way out that asked, which
+    /// may offer to quit without it.
     pub fn close_project(&mut self) -> Result<(), String> {
         self.save_and_release().inspect_err(|error| {
             self.notify(&tf("studio.couldNotSave", &[error]), true);
@@ -430,9 +427,8 @@ impl Studio {
             ));
         }
         self.pause();
-        // Saved before the workers are cancelled: a close that cannot be
-        // written is not a close, and the jobs it would have stopped are
-        // not ours to throw away.
+        // Captured after every autosave still on its way, so one that
+        // reaches the disk later is passed over rather than put back.
         if let Some(session) = self.session.as_mut() {
             let pending = session.prepare_save(None);
             if let Err(error) = concat_host::session::write_save(&pending) {
@@ -440,6 +436,7 @@ impl Studio {
                     "project: saving {} to close it failed: {error}; it stays open",
                     self.project_name
                 );
+                self.dirty = true;
                 return Err(error);
             }
         }
@@ -469,7 +466,7 @@ impl Studio {
         self.enhance_previewing = None;
         self.enhance_ticked.clear();
         self.reverse_jobs.clear();
-        self.cancel_merge();
+        self.let_merge_go();
         self.cutout_jobs.clear();
         self.stabilize_jobs.clear();
         self.stabilize_retry.clear();
@@ -482,7 +479,7 @@ impl Studio {
         // edit just made may have moved its first frame and its length.
         // The old poster stays up until the new one replaces it.
         if let Some(session) = self.session.as_ref() {
-            self.lengths.remove(session.path());
+            self.cards.remove(session.path());
         }
         if let Some(session) = self.session.as_ref() {
             self.host.open_projects.release(session.path());
@@ -528,15 +525,15 @@ impl Studio {
         self.recents = projects::recents(&self.host.dirs.config);
     }
 
-    /// Posters, and the running time, for the recents not yet looked at,
-    /// read on a worker. A missing folder has neither to give.
+    /// Posters, the running time and the size on disk, for the recents not
+    /// yet looked at, read on a worker. A missing folder has none to give.
     pub(super) fn request_posters(&mut self) {
         let wanted: Vec<String> = self
             .recents
             .iter()
             .filter(|recent| recent.present)
             .map(|recent| recent.info.path.clone())
-            .filter(|path| !self.lengths.contains_key(path) && !self.posters_pending.contains(path))
+            .filter(|path| !self.cards.contains_key(path) && !self.posters_pending.contains(path))
             .collect();
         for path in wanted {
             self.posters_pending.insert(path.clone());
@@ -546,15 +543,18 @@ impl Studio {
                     // A project with no poster - nothing on it, or nothing
                     // but black - keeps the film mark; see `poster_frame`.
                     let made = media::poster_frame(&path).is_ok();
-                    let length = media::timeline_seconds(&path);
-                    (path, made.then_some(cached), length)
+                    let facts = ProjectFacts {
+                        seconds: media::timeline_seconds(&path),
+                        bytes: media::folder_bytes(std::path::Path::new(&path)),
+                    };
+                    (path, made.then_some(cached), facts)
                 },
-                |studio, _, _, (path, cached, length)| {
+                |studio, _, _, (path, cached, facts)| {
                     studio.posters_pending.remove(&path);
                     if let Some(poster) = cached.and_then(|cached| image_at(&cached)) {
                         studio.posters.insert(path.clone(), poster);
                     }
-                    studio.lengths.insert(path, length);
+                    studio.cards.insert(path, facts);
                 },
             );
         }
