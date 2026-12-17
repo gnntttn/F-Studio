@@ -128,6 +128,28 @@ fn skill_error(reason: String) -> crate::MobileError {
     crate::MobileError::Failed { reason }
 }
 
+/// A preview scoped to the exact timeline the user asked about.
+#[derive(uniffi::Object)]
+pub struct DirectorResult {
+    preview: Option<concat_host::director::Preview>,
+    code: i32,
+}
+
+#[uniffi::export]
+impl DirectorResult {
+    /// Zero for a usable preview, otherwise a local failure or HTTP status.
+    pub fn status(&self) -> i32 {
+        self.code
+    }
+    /// Validated operations only, never raw provider output.
+    pub fn summary(&self) -> String {
+        self.preview
+            .as_ref()
+            .map(|plan| plan.summary.clone())
+            .unwrap_or_default()
+    }
+}
+
 /// The editor's API, as the phone app holds it: one per process.
 #[derive(uniffi::Object)]
 pub struct EditorApi {
@@ -300,6 +322,55 @@ impl EditorApi {
         )
         .map(|_| ())
         .map_err(|e| skill_error(e.message))
+    }
+
+    /// Release the editor lock before making the user's network request.
+    pub fn director_preview(
+        &self,
+        path: String,
+        provider: i32,
+        model: String,
+        key: String,
+        prompt: String,
+    ) -> Arc<DirectorResult> {
+        use concat_host::{ai::Error, director};
+        let request = self
+            .api
+            .lock()
+            .unwrap()
+            .open_session(&path)
+            .map_err(|_| Error::Invalid)
+            .and_then(|session| director::Request::new(session, &prompt));
+        let result = request.and_then(|r| r.generate(provider, &model, &key));
+        let (preview, code) = match result {
+            Ok(plan) => (Some(plan), 0),
+            Err(error) => (
+                None,
+                match error {
+                    Error::Invalid => -1,
+                    Error::Network => -2,
+                    Error::Response => -3,
+                    Error::Status(s) => i32::from(s),
+                },
+            ),
+        };
+        Arc::new(DirectorResult { preview, code })
+    }
+
+    /// Reject a preview if the project changed, including another application of it.
+    pub fn director_apply(&self, path: String, result: Arc<DirectorResult>) -> bool {
+        let mut api = self.api.lock().unwrap();
+        let Ok(session) = api.open_session(&path) else {
+            return false;
+        };
+        let Some(command) = result
+            .preview
+            .as_ref()
+            .and_then(|p| p.command(session, |_| false))
+        else {
+            return false;
+        };
+        api.apply_doc(&path, command).is_ok()
     }
 
     /// Applies a recipe as a single editor operation.

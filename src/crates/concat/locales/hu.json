@@ -1,4 +1,6 @@
 {
+  "director.prompt": "Írd le a vágást",
+  "director.notice": "Az előnézet elküldi a kérést, kliptípusokat, időzítést és szöveget a szolgáltatónak. Díjköteles lehet.",
   "aiImage.title": "Kép létrehozása",
   "aiImage.prompt": "Írd le, milyen képet szeretnél",
   "aiImage.image": "Létrehozott kép",

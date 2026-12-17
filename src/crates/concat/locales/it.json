@@ -1,4 +1,6 @@
 {
+  "director.prompt": "Descrivi il montaggio",
+  "director.notice": "L’anteprima invia richiesta, tipi di clip, tempi e testi al fornitore. Potrebbero esserci costi.",
   "aiImage.title": "Genera immagine",
   "aiImage.prompt": "Descrivi l’immagine che desideri",
   "aiImage.image": "Immagine generata",

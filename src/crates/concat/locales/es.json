@@ -1,4 +1,6 @@
 {
+  "director.prompt": "Describe la edición",
+  "director.notice": "La vista previa envía tu petición, tipos de clip, tiempos y textos al proveedor. Puede tener coste.",
   "aiImage.title": "Generar imagen",
   "aiImage.prompt": "Describe la imagen que quieres",
   "aiImage.image": "Imagen generada",

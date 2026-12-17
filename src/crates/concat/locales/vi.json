@@ -1,4 +1,6 @@
 {
+  "director.prompt": "Mô tả chỉnh sửa",
+  "director.notice": "Bản xem trước gửi yêu cầu, loại clip, thời gian và văn bản tới nhà cung cấp. Có thể mất phí.",
   "aiImage.title": "Tạo ảnh",
   "aiImage.prompt": "Mô tả ảnh bạn muốn",
   "aiImage.image": "Ảnh đã tạo",

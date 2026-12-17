@@ -1,4 +1,6 @@
 {
+  "director.prompt": "Beschrijf de montage",
+  "director.notice": "Het voorbeeld stuurt je verzoek, cliptypen, tijden en tekst naar de aanbieder. Er kunnen kosten gelden.",
   "aiImage.title": "Afbeelding genereren",
   "aiImage.prompt": "Beschrijf de gewenste afbeelding",
   "aiImage.image": "Gegenereerde afbeelding",

@@ -1,4 +1,6 @@
 {
+  "director.prompt": "Opišite montažu",
+  "director.notice": "Pregled šalje zahtjev, vrste isječaka, vremena i tekst pružatelju. Mogući su troškovi.",
   "aiImage.title": "Generiraj sliku",
   "aiImage.prompt": "Opiši željenu sliku",
   "aiImage.image": "Generirana slika",

@@ -1,4 +1,6 @@
 {
+  "director.prompt": "Décrivez le montage",
+  "director.notice": "L’aperçu envoie votre demande, les types de plans, les horaires et les textes au fournisseur. Frais possibles.",
   "aiImage.title": "Générer une image",
   "aiImage.prompt": "Décrivez l’image souhaitée",
   "aiImage.image": "Image générée",

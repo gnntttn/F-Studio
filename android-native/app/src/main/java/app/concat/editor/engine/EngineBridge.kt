@@ -50,6 +50,7 @@ interface EngineBridge {
     fun listSkills(): List<SkillInfo> = emptyList()
     fun installSkill(path: String): Unit = error("Skills unavailable")
     fun removeMusic(path: String, id: String, strength: Double, progress: (Int) -> Boolean): Unit = error("Voice isolation unavailable")
+    fun directorPreview(path: String, provider: Int, model: String, key: String, prompt: String): DirectorPlan = error("Director unavailable")
     fun applySkill(path: String, id: String, seconds: Double, selected: String?): Unit = error("Skills unavailable")
 
     /** The picture and sound of an open project. */
@@ -122,3 +123,5 @@ object EngineFactory {
         return FakeEngineBridge(context)
     }
 }
+
+class DirectorPlan(val status: Int, val summary: String, val applyEdit: () -> Boolean)

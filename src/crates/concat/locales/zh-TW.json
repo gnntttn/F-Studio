@@ -1,4 +1,6 @@
 {
+  "director.prompt": "描述剪輯需求",
+  "director.notice": "預覽會將請求、片段類型、時間和文字傳送給供應商。可能產生費用。",
   "aiImage.title": "產生圖片",
   "aiImage.prompt": "描述你想要的圖片",
   "aiImage.image": "產生的圖片",

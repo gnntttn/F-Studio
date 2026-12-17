@@ -411,6 +411,19 @@ pub enum Command {
         /// On a named lane, make room.
         ripple: bool,
     },
+    /// Insert and animate a title in the same transaction.
+    AnimatedTitle {
+        /// Where the title appears.
+        start: Tick,
+        /// Visible duration.
+        len: TickLen,
+        /// Vertical offset.
+        y: f64,
+        /// Styled text.
+        title: Box<Title>,
+        /// Entrance and exit.
+        motion: Motion,
+    },
     /// `addTextClip`: a title, named after its first line.
     AddTextClip {
         /// Where.
@@ -1022,7 +1035,7 @@ impl Command {
             },
             Command::AddClip { .. } | Command::AddClipAtFirstFree { .. } => "Add clip",
             Command::AddClipsInSequence { .. } => "Add clips",
-            Command::AddTextClip { .. } => "Add title",
+            Command::AnimatedTitle { .. } | Command::AddTextClip { .. } => "Add title",
             Command::AddShapeClip { .. } => "Add shape",
             Command::AddLayerClip { .. } => "Add layer",
             Command::AddTransitionClip { .. } => "Add transition",
@@ -1307,6 +1320,18 @@ impl Ed<'_> {
                 lane,
                 ripple,
             } => self.add_clips_in_sequence(media, *start, *lane, *ripple),
+            C::AnimatedTitle {
+                start,
+                len,
+                y,
+                title,
+                motion,
+            } => {
+                let id = self.add_title(*start, Some(*len), None, true, Some(*y), Some(title))?;
+                self.update(id, |item| item.picture.motion = motion.clone())?;
+                self.created_item(id);
+                Ok(())
+            }
             C::AddTextClip {
                 start,
                 len,

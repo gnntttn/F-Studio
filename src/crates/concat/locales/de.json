@@ -1,4 +1,6 @@
 {
+  "director.prompt": "Bearbeitung beschreiben",
+  "director.notice": "Die Vorschau sendet Anfrage, Cliptypen, Zeiten und Texte an den Anbieter. Kosten möglich.",
   "aiImage.title": "Bild generieren",
   "aiImage.prompt": "Beschreibe dein gewünschtes Bild",
   "aiImage.image": "Generiertes Bild",

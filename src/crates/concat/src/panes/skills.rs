@@ -35,6 +35,7 @@ fn refresh(app: &App, config: &Path) {
 
 pub(crate) fn bind(app: &App, config: &Path) {
     refresh(app, config);
+    bind_director(app);
     let ui = app.global::<Skills>();
     ui.on_install(|| {
         host::pick_files_then(
@@ -90,5 +91,106 @@ pub(crate) fn bind(app: &App, config: &Path) {
                 Err(error) => ui.set_message(error.into()),
             }
         });
+    });
+}
+
+use concat_host::{ai::Error, director};
+use std::cell::{Cell, RefCell};
+
+thread_local! {
+    static TICKET: Cell<u64> = const { Cell::new(0) };
+    static PLAN: RefCell<Option<director::Preview>> = const {RefCell::new(None)};
+}
+
+fn bind_director(app: &App) {
+    let ui = app.global::<Skills>();
+    ui.on_reset_director(|| {
+        Shell::with(|_, app| {
+            TICKET.set(TICKET.get().wrapping_add(1));
+            PLAN.take();
+            let ui = app.global::<Skills>();
+            ui.set_plan("".into());
+            ui.set_ready(false);
+            ui.set_planning(false);
+        })
+    });
+    ui.on_direct(|provider, model, key, prompt| {
+        Shell::with(|shell, app| {
+            let ui = app.global::<Skills>();
+            if ui.get_planning() {
+                return;
+            }
+            let mut studio = shell.studio.borrow_mut();
+            studio.flush_commit();
+            let Some(session) = studio.session.as_ref() else {
+                return;
+            };
+            PLAN.take();
+            ui.set_ready(false);
+            ui.set_plan("".into());
+            let Ok(request) = director::Request::new(session, prompt.as_str()) else {
+                ui.set_plan(t("ai.invalid").into());
+                return;
+            };
+            let ticket = TICKET.get();
+            let (model, key) = (model.to_string(), key.to_string());
+            ui.set_planning(true);
+            host::spawn_long(
+                move || request.generate(provider, &model, &key),
+                move |studio, app, _, reply| {
+                    if TICKET.get() != ticket {
+                        return;
+                    }
+                    let ui = app.global::<Skills>();
+                    ui.set_planning(false);
+                    let message = match reply {
+                        Ok(plan) => {
+                            if !studio.session.as_ref().is_some_and(|session| {
+                                plan.command(session, |lane| studio.lane_locked(lane))
+                                    .is_some()
+                            }) {
+                                t("ai.rejected")
+                            } else {
+                                let summary = plan.summary.clone();
+                                PLAN.replace(Some(plan));
+                                ui.set_ready(true);
+                                summary
+                            }
+                        }
+                        Err(Error::Status(code)) => crate::i18n::tf("ai.providerError", &[&code]),
+                        Err(Error::Network) => t("ai.network"),
+                        Err(Error::Invalid) => t("ai.invalid"),
+                        Err(Error::Response) => t("ai.invalidPlan"),
+                    };
+                    ui.set_plan(message.into());
+                },
+            );
+        })
+    });
+    ui.on_execute(|| {
+        Shell::with(|shell, app| {
+            let ui = app.global::<Skills>();
+            ui.set_ready(false);
+            let Some(plan) = PLAN.take() else { return };
+            let mut studio = shell.studio.borrow_mut();
+            studio.flush_commit();
+            let Some(cmd) = studio
+                .session
+                .as_ref()
+                .and_then(|session| plan.command(session, |lane| studio.lane_locked(lane)))
+            else {
+                ui.set_plan(t("ai.stale").into());
+                return;
+            };
+            let before = studio.document_snapshot();
+            studio.apply(cmd);
+            let message = if concat_doc::Document::ptr_eq(&before, &studio.document_snapshot()) {
+                "ai.rejected"
+            } else {
+                "ai.applied"
+            };
+            ui.set_plan(t(message).into());
+            studio.publish(&app, &shell.models);
+        })
     });
 }

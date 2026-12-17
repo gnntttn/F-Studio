@@ -1,4 +1,6 @@
 {
+  "director.prompt": "Opisz montaż",
+  "director.notice": "Podgląd wysyła żądanie, typy klipów, czasy i tekst do dostawcy. Możliwe opłaty.",
   "aiImage.title": "Wygeneruj obraz",
   "aiImage.prompt": "Opisz obraz, który chcesz uzyskać",
   "aiImage.image": "Wygenerowany obraz",

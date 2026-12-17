@@ -1,4 +1,6 @@
 {
+  "director.prompt": "Montajı təsvir edin",
+  "director.notice": "Önbaxış sorğunuzu, klip növlərini, vaxtları və mətni provayderə göndərir. Ödəniş ola bilər.",
   "aiImage.title": "Şəkil yarat",
   "aiImage.prompt": "İstədiyiniz şəkli təsvir edin",
   "aiImage.image": "Yaradılmış şəkil",

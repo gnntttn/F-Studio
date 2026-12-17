@@ -1,4 +1,6 @@
 {
+  "director.prompt": "Descreva a edição",
+  "director.notice": "A prévia envia pedido, tipos de clipe, tempos e textos ao provedor. Pode haver cobrança.",
   "aiImage.title": "Gerar imagem",
   "aiImage.prompt": "Descreva a imagem que você quer",
   "aiImage.image": "Imagem gerada",

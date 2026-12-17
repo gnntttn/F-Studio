@@ -2,12 +2,19 @@
 
 import { I18n } from "../i18n.slint";
 import { Theme, Glyph } from "../primitives/primitives.slint";
-import { Button, DialogSection } from "../primitives/modal.slint";
+import { Button, DialogSection, Field } from "../primitives/modal.slint";
 import { Select } from "../primitives/select.slint";
 
 export struct SkillRow { id: string, name: string, summary: string }
 
 export global Skills {
+    in-out property <string> key;
+    in-out property <string> plan;
+    in-out property <bool> planning;
+    in-out property <bool> ready;
+    callback direct(int,string,string,string);
+    callback reset-director();
+    callback execute();
     in-out property <[SkillRow]> items;
     in-out property <[string]> names;
     in-out property <string> message;
@@ -58,5 +65,60 @@ export component SkillsPage inherits DialogSection {
         text: Skills.message;
         color: Theme.fg-dim;
         wrap: word-wrap;
+    }
+}
+
+export component DirectorPage inherits DialogSection {
+    in property <bool> available;
+    property <int> provider;
+    property <string> model: "openrouter/free";
+    property <string> prompt;
+    first: true;
+    title: "AI Director · Motion Graphics";
+    Text { text: I18n.t("director.notice"); color: Theme.fg; wrap: word-wrap; }
+    if !root.available: Text {text: I18n.t("sounds.openProjectFirst"); color:Theme.fg-dim;}
+    if root.available: Select {
+        options: ["OpenRouter", "OpenAI", "Google Gemini", "Claude"];
+        current: root.provider;
+        changed(i) => {
+            if i != root.provider {
+                Skills.reset-director();
+                Skills.key = "";
+                root.provider = i;
+                root.model = i == 0 ? "openrouter/free" : "";
+            }
+        }
+    }
+    if root.available: Field {
+        value: root.model;
+        placeholder: I18n.t("ai.model");
+        technical: true;
+        max-length: 200;
+        edited(s) => {root.model = s; Skills.reset-director();}
+    }
+    if root.available: Field {
+        value: Skills.key;
+        placeholder: I18n.t("ai.key");
+        secret: true;
+        technical: true;
+        max-length: 512;
+        edited(s) => {Skills.key = s; Skills.reset-director();}
+    }
+    if root.available: Field {
+        value: root.prompt;
+        placeholder: I18n.t("director.prompt");
+        max-length: 2000;
+        edited(s) => {root.prompt = s; Skills.reset-director();}
+    }
+    if root.available: Button {
+        label: Skills.planning ? I18n.t("ai.working") : I18n.t("common.preview");
+        enabled: !Skills.planning && root.model != "" && root.prompt != "" && Skills.key != "";
+        clicked => {Skills.direct(root.provider,root.model,Skills.key,root.prompt);}
+    }
+    if Skills.plan != "": Text { text: Skills.plan; color: Theme.fg; wrap: word-wrap; }
+    if root.available && Skills.ready: Button {
+        label: I18n.t("ai.apply");
+        primary: true;
+        clicked => {Skills.execute();}
     }
 }

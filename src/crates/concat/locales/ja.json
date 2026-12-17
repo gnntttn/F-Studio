@@ -1,4 +1,6 @@
 {
+  "director.prompt": "編集内容を入力",
+  "director.notice": "プレビュー時に依頼、クリップの種類、時間情報、テキストをプロバイダーに送信します。料金が発生する場合があります。",
   "aiImage.title": "画像を生成",
   "aiImage.prompt": "作りたい画像を説明してください",
   "aiImage.image": "生成された画像",

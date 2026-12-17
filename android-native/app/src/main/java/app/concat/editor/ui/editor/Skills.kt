@@ -5,6 +5,9 @@ package app.concat.editor.ui.editor
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import app.concat.editor.engine.DirectorPlan
 import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -58,7 +61,13 @@ internal fun SkillsPanel(model: EditorViewModel, onClose: () -> Unit) {
         }
     }
 
+    var director by remember { mutableStateOf(false) }
+    if (director) {
+        DirectorPanel(model, onClose)
+        return
+    }
     ToolPanel(title = "Skills", onClose = onClose) {
+        Button(modifier = Modifier.fillMaxWidth(), onClick = { director = true }) { Text("AI Director · Motion Graphics") }
         OutlinedButton(
             modifier = Modifier.fillMaxWidth(),
             enabled = !importing,
@@ -82,6 +91,66 @@ internal fun SkillsPanel(model: EditorViewModel, onClose: () -> Unit) {
                         onClose()
                     },
                 ) { Text(stringResource(R.string.common_apply)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DirectorPanel(editor: EditorViewModel, close: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    var provider by remember { mutableStateOf(0) }
+    var key by remember { mutableStateOf("") }
+    var model by remember { mutableStateOf("openrouter/free") }
+    var prompt by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var plan by remember { mutableStateOf<DirectorPlan?>(null) }
+    val providers = listOf("OpenRouter", "OpenAI", "Google Gemini", "Claude")
+    ToolPanel(title = "AI Director · Motion Graphics", onClose = close) {
+        Text(stringResource(R.string.director_notice))
+        for ((index, name) in providers.withIndex()) {
+            OutlinedButton(enabled = !busy, onClick = {
+                if (provider != index) {
+                    provider = index
+                    key = ""
+                    model = if (index == 0) "openrouter/free" else ""
+                    plan = null
+                }
+            }) { Text(if (provider == index) "✓ $name" else name) }
+        }
+        OutlinedTextField(model, { model = it.take(200); plan = null }, enabled = !busy,
+            label = { Text(stringResource(R.string.ai_model)) }, singleLine = true)
+        OutlinedTextField(key, { key = it.take(512); plan = null }, enabled = !busy,
+            label = { Text(stringResource(R.string.ai_key)) }, singleLine = true,
+            visualTransformation = PasswordVisualTransformation(),
+            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Password))
+        OutlinedTextField(prompt, { prompt = it.take(2000); plan = null }, enabled = !busy,
+            label = { Text(stringResource(R.string.director_prompt)) }, maxLines = 4)
+        Button(enabled = !busy && key.isNotBlank() && model.isNotBlank() && prompt.isNotBlank(), onClick = {
+            busy = true
+            plan = null
+            scope.launch {
+                try {
+                    plan = editor.directorPreview(provider, model, key, prompt)
+                } catch (cancel: CancellationException) {
+                    throw cancel
+                } catch (_: Exception) {
+                    plan = DirectorPlan(-2, "") { false }
+                } finally {
+                    busy = false
+                }
+            }
+        }) { Text(stringResource(if (busy) R.string.ai_working else R.string.common_preview)) }
+        plan?.let { result ->
+            Text(when (result.status) {
+                0 -> result.summary
+                -1 -> stringResource(R.string.ai_invalid)
+                -2 -> stringResource(R.string.ai_network)
+                -3 -> stringResource(R.string.ai_invalidPlan)
+                else -> stringResource(R.string.ai_providerError, result.status)
+            })
+            if (result.status == 0) {
+                Button(onClick = { editor.applyDirector(result); close() }) { Text(stringResource(R.string.ai_apply)) }
             }
         }
     }

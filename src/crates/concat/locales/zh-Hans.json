@@ -1,4 +1,6 @@
 {
+  "director.prompt": "描述剪辑需求",
+  "director.notice": "预览会将请求、片段类型、时间和文字发送给服务商。可能产生费用。",
   "aiImage.title": "生成图片",
   "aiImage.prompt": "描述你想要的图片",
   "aiImage.image": "生成的图片",

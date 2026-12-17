@@ -113,7 +113,7 @@ pub enum Figure {
     Star,
 }
 
-fn colour(value: &str) -> Option<Color> {
+pub(crate) fn colour(value: &str) -> Option<Color> {
     let hex = value.strip_prefix('#')?;
     if hex.len() != 6 || !hex.bytes().all(|b| b.is_ascii_hexdigit()) {
         return None;

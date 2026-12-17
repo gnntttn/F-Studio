@@ -1,4 +1,6 @@
 {
+  "director.prompt": "Düzenlemeyi açıklayın",
+  "director.notice": "Önizleme isteğinizi, klip türlerini, zamanları ve metni sağlayıcıya gönderir. Ücret alınabilir.",
   "aiImage.title": "Görsel oluştur",
   "aiImage.prompt": "İstediğiniz görseli tarif edin",
   "aiImage.image": "Oluşturulan görsel",

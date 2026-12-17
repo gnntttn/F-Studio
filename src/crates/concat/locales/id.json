@@ -1,4 +1,6 @@
 {
+  "director.prompt": "Jelaskan suntingan",
+  "director.notice": "Pratinjau mengirim permintaan, jenis klip, waktu dan teks ke penyedia. Biaya mungkin berlaku.",
   "aiImage.title": "Buat gambar",
   "aiImage.prompt": "Jelaskan gambar yang Anda inginkan",
   "aiImage.image": "Gambar yang dibuat",

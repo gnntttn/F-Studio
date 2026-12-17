@@ -94,6 +94,11 @@ class NativeEngineBridge(context: Context) : EngineBridge {
         })
     }
 
+    override fun directorPreview(path: String, provider: Int, model: String, key: String, prompt: String): DirectorPlan {
+        val plan = api.directorPreview(path, provider, model, key, prompt)
+        return DirectorPlan(plan.status(), plan.summary()) { api.directorApply(path, plan) }
+    }
+
     override fun applySkill(path: String, id: String, seconds: Double, selected: String?) {
         api.applySkill(path, id, seconds, selected)
     }

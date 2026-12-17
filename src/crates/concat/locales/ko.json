@@ -1,4 +1,6 @@
 {
+  "director.prompt": "편집 내용 설명",
+  "director.notice": "미리보기 시 요청, 클립 종류, 시간 정보 및 텍스트를 제공업체에 전송합니다. 요금이 발생할 수 있습니다.",
   "aiImage.title": "이미지 생성",
   "aiImage.prompt": "원하는 이미지를 설명하세요",
   "aiImage.image": "생성한 이미지",

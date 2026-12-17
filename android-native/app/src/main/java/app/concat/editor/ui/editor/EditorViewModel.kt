@@ -785,6 +785,18 @@ class EditorViewModel(application: Application, val path: String) : AndroidViewM
         }
     }
 
+    suspend fun directorPreview(provider: Int, model: String, key: String, prompt: String) =
+        withContext(Dispatchers.IO) { api.engine.directorPreview(path, provider, model, key, prompt) }
+
+    fun applyDirector(plan: app.concat.editor.engine.DirectorPlan) = change("AI Director") {
+        if (!withContext(Dispatchers.IO) { plan.applyEdit() }) {
+            say(t(R.string.ai_stale))
+            null
+        } else {
+            api.get(path)
+        }
+    }
+
     fun applySkill(id: String) = change("Skills") {
         val current = _ui.value
         withContext(Dispatchers.IO) { api.engine.applySkill(path, id, current.position, current.selected) }
