@@ -241,6 +241,27 @@ pub(crate) fn close_window(
     closed
 }
 
+/// The window's ways out, as one: the layout kept, the project saved and
+/// let go, and `leave` run once that landed - the close button, Close
+/// Window, the system's close, and on a Mac ⌘Q, the Dock's Quit and a
+/// log-out. A save that fails keeps the window and the project, and asks
+/// whether to quit without saving. Returns whether the way out went ahead.
+fn close_or_offer(shell: &Shell, app: &App, leave: impl FnOnce()) -> bool {
+    shell.studio.borrow_mut().save_layout(app.window());
+    let closed = close_window(|| shell.studio.borrow_mut().close_project(), leave);
+    let Err(error) = closed else {
+        return true;
+    };
+    log::debug!("close: not closing, project could not be saved: {error}");
+    {
+        let mut studio = shell.studio.borrow_mut();
+        studio.offer_quit_without_saving(error);
+        studio.refresh_art();
+    }
+    shell.studio.borrow().publish(app, &shell.models);
+    false
+}
+
 /// [`run_with_project`], or [`smoke`] when `smoke` is set.
 /// The frames the caches keep between them once the app has gone quiet:
 /// a few seconds of scrubbing around where the monitor is, at its size.
@@ -327,8 +348,14 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
     let (startup_mark, safe) = if smoke == Smoke::No {
         safe_start()
     } else {
-        (None, false)
+        (None, SafeStart::No)
     };
+    // Every frame this process waits too long for on a GPU is written
+    // down as it waits, so one that freezes the machine is known on the
+    // next start (see `concat_host::gpu_hang`, and `safe_start`).
+    if let Ok(dirs) = concat_host::AppDirs::locate() {
+        concat_host::gpu_hang::install(&dirs);
+    }
 
     // The shell doesn't exist yet - it needs the window the backend is about
     // to help create - but `Shell::with` is a no-op until `Shell::install`
@@ -379,10 +406,13 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
                 }
             });
         },
-        // The loop ending. On a Mac, ⌘Q and the Dock's Quit end it inside
-        // the system's terminate, past every close road, and `run` never
-        // returns: the project is saved here or not at all. Every other way
-        // out has released the session by now, so this does nothing there.
+        // The loop ending. On a Mac, ⌘Q, the Dock's Quit and a log-out end
+        // it inside the system's terminate, and `run` never returns. macOS
+        // asks first (`platform::ask_before_quitting`, below), and that
+        // answer saves and lets the project go - or keeps the window when
+        // the save fails - so by now every way out has released the
+        // session. Should a terminate ever come without asking, the
+        // project is saved here, as the last chance there is.
         // https://github.com/jub0t/Concat/issues/437
         || {
             let terminating = std::cell::Cell::new(false);
@@ -427,6 +457,33 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
         },
     )?;
 
+    // ⌘Q, the Dock's Quit, a log-out or a shut-down: the same gate as the
+    // window's close button, asked before macOS ends the process. A save
+    // that fails keeps Concat open and offers to quit without saving.
+    platform::ask_before_quitting(|| {
+        let mut quit = true;
+        Shell::with(|shell, app| {
+            closing("by Quit");
+            // The studio held by a callback of the window's own, which
+            // only a loop of the system's run inside it could interrupt:
+            // no save can be made now, so nothing is let go either.
+            if shell.studio.try_borrow_mut().is_err() {
+                log::warn!(
+                    "close: asked to quit in the middle of an edit; not quitting, nothing is lost"
+                );
+                CLOSING.store(false, std::sync::atomic::Ordering::Relaxed);
+                quit = false;
+                return;
+            }
+            // macOS ends the process itself once told yes; the loop's
+            // own ending, above, runs on its way.
+            quit = close_or_offer(shell, &app, || {
+                log::debug!("close: project closed, macOS quits");
+            });
+        });
+        quit
+    });
+
     let host = match Host::start(gpu) {
         Ok(host) => host,
         Err(error) => {
@@ -447,8 +504,10 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
     // frame. One that will not load is skipped, and its reason is the
     // first thing the window says.
     let mut studio = Studio::new(host);
-    if safe {
+    if safe == SafeStart::Crashed {
         studio.notify(&i18n::t("start.safeMode"), false);
+    } else if safe == SafeStart::Hung {
+        studio.notify(&i18n::t("start.gpuHung"), false);
     } else if platform::no_graphics_driver() {
         // The machine's own state, not a choice: what makes Concat slow
         // here, and what fixes it, said once.
@@ -456,7 +515,7 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
     }
     studio.reload_packages(false);
     studio.watch_packages();
-    if !safe {
+    if safe != SafeStart::Crashed {
         studio.sync_library();
     }
     let dark = studio.prefs.dark.unwrap_or(true);
@@ -680,6 +739,10 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
         styles.set_cards(ModelRc::from(models.caption_cards.clone()));
         app.global::<crate::ui::CaptionList>()
             .set_rows(ModelRc::from(models.caption_rows.clone()));
+        let transcript = app.global::<crate::ui::Transcript>();
+        transcript.set_lines(ModelRc::from(models.transcript_lines.clone()));
+        transcript.set_shorts(ModelRc::from(models.transcript_shorts.clone()));
+        transcript.set_languages(ModelRc::from(models.caption_languages.clone()));
     }
 
     // Settings > About's block, gathered once: nothing in it changes while
@@ -794,22 +857,12 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
     app.on_titlebar_close(|| {
         closing("by the window's close button");
         Shell::with(|shell, app| {
-            shell.studio.borrow_mut().save_layout(app.window());
-            let closed = close_window(
-                || shell.studio.borrow_mut().close_project(),
-                || {
-                    log::debug!("close: project closed, hiding window");
-                    app.window().hide().ok();
-                    slint::quit_event_loop().ok();
-                    log::debug!("close: quit_event_loop called");
-                },
-            );
-            if let Err(error) = closed {
-                log::debug!("close: not closing, project could not be saved: {error}");
-                shell.studio.borrow_mut().offer_quit_without_saving(error);
-                shell.studio.borrow_mut().refresh_art();
-                shell.studio.borrow().publish(&app, &shell.models);
-            }
+            close_or_offer(shell, &app, || {
+                log::debug!("close: project closed, hiding window");
+                app.window().hide().ok();
+                slint::quit_event_loop().ok();
+                log::debug!("close: quit_event_loop called");
+            });
         });
     });
     // Alt+F4, the taskbar, the red button. The window stays up until the
@@ -818,18 +871,10 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
         closing("by the system");
         let mut answer = slint::CloseRequestResponse::HideWindow;
         Shell::with(|shell, app| {
-            shell.studio.borrow_mut().save_layout(app.window());
-            let closed = close_window(
-                || shell.studio.borrow_mut().close_project(),
-                || {
-                    slint::quit_event_loop().ok();
-                },
-            );
-            if let Err(error) = closed {
-                log::debug!("close: not closing, project could not be saved: {error}");
-                shell.studio.borrow_mut().offer_quit_without_saving(error);
-                shell.studio.borrow_mut().refresh_art();
-                shell.studio.borrow().publish(&app, &shell.models);
+            let closed = close_or_offer(shell, &app, || {
+                slint::quit_event_loop().ok();
+            });
+            if !closed {
                 answer = slint::CloseRequestResponse::KeepWindowShown;
             }
         });
@@ -1680,6 +1725,9 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
     editor.on_beats_cut(on_window!(|state| {
         state.cut_on_beats();
     }));
+    editor.on_beats_arrange(on_window!(|state| {
+        state.arrange_on_beats();
+    }));
     editor.on_chain_toggle(on_window!(|state, audio: bool, index: i32| {
         state.chain_toggle(audio, index);
     }));
@@ -1821,6 +1869,96 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
             if let (Ok(index), Ok(caret)) = (usize::try_from(row), usize::try_from(caret)) {
                 state.handle(Msg::Captions(M::ListKeyword { index, caret }));
             }
+        }));
+    }
+    {
+        use crate::panes::transcript::TranscriptMsg as M;
+        let page = app.global::<crate::ui::Transcript>();
+        page.on_shown(on_window!(|state, on: bool| {
+            state.handle(Msg::Transcript(M::Shown(on)));
+        }));
+        page.on_language_changed(on_window!(|state, index: i32| {
+            state.handle(Msg::Transcript(M::LanguageChanged(index)));
+        }));
+        page.on_download(on_window!(|state| {
+            state.handle(Msg::Transcript(M::Download));
+        }));
+        page.on_listen(on_window!(|state| {
+            state.handle(Msg::Transcript(M::Listen));
+        }));
+        page.on_cancel(on_window!(|state| {
+            state.handle(Msg::Transcript(M::Cancel));
+        }));
+        page.on_shortest_changed(on_window!(|state, seconds: f32| {
+            state.handle(Msg::Transcript(M::ShortestChanged(f64::from(seconds))));
+        }));
+        page.on_cut_pauses(on_window!(|state| {
+            state.handle(Msg::Transcript(M::CutPauses));
+        }));
+        page.on_kind_toggled(on_window!(|state, kind: i32| {
+            if let Ok(kind) = usize::try_from(kind) {
+                state.handle(Msg::Transcript(M::KindToggled(kind)));
+            }
+        }));
+        page.on_cut_fillers(on_window!(|state| {
+            state.handle(Msg::Transcript(M::CutFillers));
+        }));
+        page.on_pressed(on_window!(|state, line: i32, word: i32, extend: bool| {
+            if let (Ok(line), Ok(word)) = (usize::try_from(line), usize::try_from(word)) {
+                state.handle(Msg::Transcript(M::Pressed { line, word, extend }));
+            }
+        }));
+        page.on_dragged(on_window!(|state, line: i32, word: i32| {
+            if let (Ok(line), Ok(word)) = (usize::try_from(line), usize::try_from(word)) {
+                state.handle(Msg::Transcript(M::Dragged { line, word }));
+            }
+        }));
+        page.on_select_all(on_window!(|state| {
+            state.handle(Msg::Transcript(M::SelectAll));
+        }));
+        page.on_select_none(on_window!(|state| {
+            state.handle(Msg::Transcript(M::SelectNone));
+        }));
+        page.on_cut_selected(on_window!(|state| {
+            state.handle(Msg::Transcript(M::CutSelected));
+        }));
+        page.on_short_length_changed(on_window!(|state, index: i32| {
+            if let Ok(index) = usize::try_from(index) {
+                state.handle(Msg::Transcript(M::ShortLength(index)));
+            }
+        }));
+        page.on_short_frame_changed(on_window!(|state, index: i32| {
+            if let Ok(index) = usize::try_from(index) {
+                state.handle(Msg::Transcript(M::ShortFrame(index)));
+            }
+        }));
+        page.on_short_captions_toggled(on_window!(|state| {
+            state.handle(Msg::Transcript(M::ShortCaptions));
+        }));
+        page.on_short_chosen(on_window!(|state, index: i32| {
+            if let Ok(index) = usize::try_from(index) {
+                state.handle(Msg::Transcript(M::ShortChosen(index)));
+            }
+        }));
+        page.on_make_offered(on_window!(|state, index: i32| {
+            if let Ok(index) = usize::try_from(index) {
+                state.handle(Msg::Transcript(M::MakeOffered(index)));
+            }
+        }));
+        page.on_make_short(on_window!(|state| {
+            state.handle(Msg::Transcript(M::MakeShort));
+        }));
+        page.on_cancel_framing(on_window!(|state| {
+            state.handle(Msg::Transcript(M::CancelFraming));
+        }));
+        page.on_make_shorts(on_window!(|state| {
+            state.handle(Msg::Transcript(M::MakeShorts));
+        }));
+        page.on_find_edited(on_window!(|state, text: SharedString| {
+            state.handle(Msg::Transcript(M::Find(text.to_string())));
+        }));
+        page.on_find_next(on_window!(|state, forward: bool| {
+            state.handle(Msg::Transcript(M::FindNext(forward)));
         }));
     }
     app.global::<crate::ui::CaptionStyles>()
@@ -2952,22 +3090,13 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
                 }
                 if action == "close-window" {
                     closing("by Close Window");
-                    shell.studio.borrow_mut().save_layout(app.window());
-                    let closed = close_window(
-                        || shell.studio.borrow_mut().close_project(),
-                        || {
-                            app.window().hide().ok();
-                            slint::quit_event_loop().ok();
-                        },
-                    );
-                    if let Err(error) = closed {
-                        log::debug!("close: not closing, project could not be saved: {error}");
-                        shell.studio.borrow_mut().offer_quit_without_saving(error);
-                        shell.studio.borrow_mut().refresh_art();
-                        shell.studio.borrow().publish(&app, &shell.models);
-                        return;
+                    let closed = close_or_offer(shell, &app, || {
+                        app.window().hide().ok();
+                        slint::quit_event_loop().ok();
+                    });
+                    if closed {
+                        log::debug!("close: quit_event_loop called (menu)");
                     }
-                    log::debug!("close: quit_event_loop called (menu)");
                     return;
                 }
                 // After any row, not the preview's alone: closing the
@@ -3482,21 +3611,38 @@ fn stop_exports() {
 /// Task Manager kill or a crash an update fixed left fast machines drawing
 /// every hover on it (#476). Settings > General's GPU switch goes back
 /// sooner. On Windows and Linux, which have a software rasteriser to draw
-/// on. A Mac draws the window on Skia's own
-/// rasteriser and keeps the compositor on Metal: an Iris Pro or a patched
-/// Radeon whose Metal compiler failed as the device opened never showed a
-/// window at all (#600, #423).
-fn safe_start() -> (Option<concat_host::jobs::Tripwire>, bool) {
+/// on. A Mac has none: there the window draws on Skia's own rasteriser and
+/// the compositor on the CPU, with no Metal device at all - an Iris Pro or
+/// a patched Radeon whose Metal compiler failed as the device opened never
+/// showed a window (#600, #423), and a Radeon that never finished a frame
+/// froze the machine on every start while the compositor stayed on Metal
+/// (#994).
+///
+/// A frame a GPU never finished, on an earlier run, keeps the launch in
+/// software the same way, on every build, until the person turns Draw on
+/// the GPU back on: see `concat_host::gpu_hang`.
+fn safe_start() -> (Option<concat_host::jobs::Tripwire>, SafeStart) {
     if !cfg!(any(windows, target_os = "linux", target_os = "macos")) {
-        return (None, false);
+        return (None, SafeStart::No);
     }
     let Ok(dirs) = concat_host::AppDirs::locate() else {
-        return (None, false);
+        return (None, SafeStart::No);
     };
     let mark = dirs.data.join("startup");
     let mut preferences = prefs::Preferences::load(&dirs);
     let died = concat_host::jobs::Tripwire::tripped(&mark);
-    let changed = preferences.settle_start(died, &concat_host::machine::build());
+    let mut changed = preferences.settle_start(died, &concat_host::machine::build());
+    // A frame a GPU never finished since the last start, or a run that
+    // ended waiting for one: the machine froze, or nearly. Kept off for
+    // everything until the person turns the GPU back on (#994).
+    let hung = concat_host::gpu_hang::take_last(&dirs);
+    if let Some(card) = hung.clone() {
+        log::warn!(
+            "start: {card} did not finish a frame last time; Concat keeps off the GPU and draws in software until Draw on the GPU is turned back on"
+        );
+        preferences.gpu_hung = Some(card);
+        changed = true;
+    }
     if changed {
         preferences.save(&dirs);
     }
@@ -3518,6 +3664,12 @@ fn safe_start() -> (Option<concat_host::jobs::Tripwire>, bool) {
                 );
             }
         }
+        Err(_) if preferences.gpu_hung.is_some() => {
+            log::info!(
+                "start: {how} · {} did not finish a frame on an earlier run",
+                preferences.gpu_hung.as_deref().unwrap_or_default()
+            );
+        }
         // The setting does not record who turned it off: the switch in
         // Settings, `--software`, or Concat 0.2.8, which turned it off for
         // good after any start that failed. So the line says all three.
@@ -3537,10 +3689,36 @@ fn safe_start() -> (Option<concat_host::jobs::Tripwire>, bool) {
         // scale above.
         unsafe { std::env::set_var("CONCAT_GPU", "software") };
     }
-    // Said on every launch it holds, not only the first: the person on
-    // the CPU is the one who wants to know why the window is slow.
-    let safe = preferences.software_after_crash.is_some() && !preferences.software_gpu;
+    // A crash while starting is said on every launch it holds, not only
+    // the first: the person on the CPU is the one who wants to know why
+    // the window is slow, and it ends with the next update. A card that
+    // hung is said once, on the launch that keeps off it: it holds until
+    // the person turns the GPU back on, and Settings shows it off.
+    let safe = if preferences.software_gpu {
+        SafeStart::No
+    } else if hung.is_some() {
+        SafeStart::Hung
+    } else if preferences.gpu_hung.is_some() {
+        SafeStart::No
+    } else if preferences.software_after_crash.is_some() {
+        SafeStart::Crashed
+    } else {
+        SafeStart::No
+    };
     (Some(concat_host::jobs::Tripwire::arm(&mark)), safe)
+}
+
+/// Why a launch draws in software by itself, for the notice that says so
+/// once as the window opens; see [`safe_start`].
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum SafeStart {
+    /// Nothing to say: it draws as the person chose, or as it was said
+    /// before.
+    No,
+    /// The last launch of this build closed while starting.
+    Crashed,
+    /// A frame a GPU never finished, on the run before.
+    Hung,
 }
 
 /// `concat --software`: Settings > General's GPU switch turned off before

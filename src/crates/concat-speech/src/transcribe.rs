@@ -374,6 +374,13 @@ fn whisper_gpu() -> Result<String, String> {
     use whisper_rs::whisper_rs_sys as sys;
 
     fn ask() -> Result<String, String> {
+        // Drawing in software - the person's choice, or a start after the
+        // GPU hung or killed a launch - keeps every GPU out of the app,
+        // whisper's too: the device that froze the machine is the one it
+        // would run on.
+        if std::env::var("CONCAT_GPU").is_ok_and(|v| v.trim().eq_ignore_ascii_case("software")) {
+            return Err("Concat draws in software, which keeps the GPU out of it".to_owned());
+        }
         // SAFETY: lookups in ggml's registry of devices, which ggml guards
         // itself; descriptions are C strings ggml owns for the life of the
         // process.
@@ -943,6 +950,10 @@ pub struct TranscribeRequest {
     /// English-only model hears English whatever this says.
     #[serde(default)]
     pub language: Option<String>,
+    /// Where somebody speaks in the window, in seconds from its start, when
+    /// that was found before: it is then not looked for again.
+    #[serde(default)]
+    pub speech: Option<Vec<(f64, f64)>>,
 }
 
 struct LoadedModel {
@@ -1229,7 +1240,14 @@ impl Transcriber {
         // whisper hears the whole of the sound. A clip that is silence
         // throughout has nothing to caption: whisper given silence alone is
         // where "thanks for watching" came from.
-        let (reel, speech) = hear(&samples, speech_spans(dirs, &samples, threads), recipe);
+        let (reel, speech) = hear(
+            &samples,
+            request
+                .speech
+                .clone()
+                .or_else(|| speech_spans(dirs, &samples, threads)),
+            recipe,
+        );
         if reel.samples.is_empty() {
             return Ok(Vec::new());
         }
@@ -2245,6 +2263,7 @@ mod tests {
                     window,
                     model_id,
                     language: std::env::var("CONCAT_CAPTION_LANGUAGE").ok(),
+                    speech: None,
                 },
                 |_| {},
             )
@@ -2353,6 +2372,7 @@ mod tests {
             window: 1.0,
             model_id: model.to_owned(),
             language: None,
+            speech: None,
         };
         (scratch, dirs, request)
     }
@@ -2815,6 +2835,7 @@ mod accuracy {
                         window: 3600.0,
                         model_id: model.to_owned(),
                         language,
+                        speech: None,
                     };
                     // The model's load is timed apart from the work: it is
                     // paid once per session, not per run.
@@ -2915,6 +2936,7 @@ mod real_audio {
             model_id: std::env::var("CONCAT_TRANSCRIBE_MODEL")
                 .unwrap_or_else(|_| "tiny.en".to_owned()),
             language: None,
+            speech: None,
         };
         let started = std::time::Instant::now();
         // CONCAT_TRANSCRIBE_CPU keeps whisper off the GPU, as it runs on

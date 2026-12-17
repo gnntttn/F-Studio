@@ -38,6 +38,7 @@ mod earlier_project_tests;
 pub mod enhance;
 pub mod export;
 pub mod export_apart;
+pub mod gpu_hang;
 pub mod greeting;
 pub mod jobs;
 pub mod lock;
