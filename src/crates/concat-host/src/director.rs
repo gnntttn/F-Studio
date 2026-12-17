@@ -228,7 +228,7 @@ impl Request {
                 return None;
             }
             used.push(id);
-            lanes.push(item.lane);
+
             let inside = |s| {
                 let t = Tick::from_display_seconds(s)?;
                 (t >= item.start + MIN_LEN && t <= item.start + item.len - MIN_LEN).then_some(t)
@@ -288,7 +288,15 @@ impl Request {
             }
         }
         let command = Command::Batch { commands };
-        commands::run(&self.doc, &command, Origin(0)).ok()?.commit?;
+        let commit = commands::run(&self.doc, &command, Origin(0)).ok()?.commit?;
+        // Include generated title lanes and dependent caption changes in the lock check.
+        for id in commit.changes().items.ids() {
+            for doc in [&self.doc, commit.document()] {
+                if let Some(item) = doc.items.get(id) {
+                    lanes.push(item.lane);
+                }
+            }
+        }
         Some(Preview {
             doc: self.doc,
             path: self.path,
@@ -307,4 +315,68 @@ fn rejects_unlisted_operations_and_fields() {
     ] {
         assert!(serde_json::from_str::<Plan>(bad).is_err());
     }
+}
+
+#[test]
+fn preview_is_private_atomic_and_bound_to_the_source_revision() {
+    use crate::{
+        projects,
+        test_doc::{at, video},
+    };
+    let dir = tempfile::tempdir().unwrap();
+    let info = projects::create(
+        &dir.path().to_string_lossy(),
+        "Test",
+        1280,
+        720,
+        30,
+        1,
+        [0, 0, 0, 255],
+    )
+    .unwrap();
+    let mut session = Session::open_info(&info).unwrap();
+    session
+        .apply(&Command::AddMedia {
+            media: video("/private/secret.mp4", 8.0),
+        })
+        .unwrap();
+    let media = session.document().media.ids().next().unwrap();
+    session
+        .apply(&Command::AddClipAtFirstFree {
+            media,
+            start: at(0.0),
+        })
+        .unwrap();
+    let before = session.document();
+    let request = || Request::new(&session, "أضف عنوانًا").unwrap();
+    let title = json!({"op":"title","at":1.0,"duration":2.5,"text":"البداية","motion":"pop","color":"#CEFF40","position":"lower"});
+    assert!(!request().data.to_string().contains("secret"));
+    let bad = json!({"edits":[title,{"op":"split","clip":1,"at":90.0}]});
+    assert!(
+        request()
+            .compile(serde_json::from_value(bad).unwrap())
+            .is_none()
+    );
+    let good = json!({"edits":[title,{"op":"zoom","clip":1,"factor":1.2}]});
+    let preview = request()
+        .compile(serde_json::from_value(good).unwrap())
+        .unwrap();
+    assert!(preview.command(&session, |_| true).is_none());
+    assert!(Document::ptr_eq(&before, &session.document()));
+    let command = preview.command(&session, |_| false).unwrap();
+    session.apply(&command).unwrap();
+    assert!(preview.command(&session, |_| false).is_none());
+    let after = session.document();
+    assert!(after.items.ids().any(|id| {
+        let item = after.items.get(id).unwrap();
+        matches!(&item.content,Content::Title(t) if t.content=="البداية")
+            && item
+                .picture
+                .motion
+                .enter
+                .as_ref()
+                .is_some_and(|m| m.name == "pop")
+    }));
+    session.undo().unwrap();
+    assert!(before.same_content(&session.document()));
 }
