@@ -1381,7 +1381,7 @@
   "beats.arrange": "Ritme göre diz",
   "beats.arrangeNote": "Klipleri bu şarkının üzerine art arda dizer, her geçiş bir vuruşa denk gelir.",
   "beats.nothingToArrange": "Önce klipleri kendilerine ait bir parçaya koyun.",
-  "start.gpuHung": "Geçen sefer ekran kartı çizerken yanıt vermeyi bıraktı; bu tüm bilgisayarı dondurabilir, bu yüzden Concat şimdi yazılımla çiziyor: daha yavaş, ama kararlı. Kartı yeniden denemek için Ayarlar > Genel bölümünde GPU'da çiz seçeneğini açın.",
+  "start.gpuHung": "Geçen sefer ekran kartı çizerken yanıt vermeyi bıraktı; bu tüm bilgisayarı dondurabilir, bu yüzden Cutzi şimdi yazılımla çiziyor: daha yavaş, ama kararlı. Kartı yeniden denemek için Ayarlar > Genel bölümünde GPU'da çiz seçeneğini açın.",
   "transcript.about": "Zaman çizelgesinde söylenen her şey, yazı olarak. Buradan kestiğin kelimeler videodan da kesilir.",
   "transcript.cutOut": "Kesip çıkar",
   "transcript.download": "Yazıya dökmek için indir, {0} MB",

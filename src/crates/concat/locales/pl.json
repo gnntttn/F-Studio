@@ -1381,7 +1381,7 @@
   "beats.arrange": "Ułóż do rytmu",
   "beats.arrangeNote": "Układa klipy jeden po drugim na tym utworze, tak by każda zmiana wypadała na uderzenie.",
   "beats.nothingToArrange": "Najpierw umieść klipy na osobnej ścieżce.",
-  "start.gpuHung": "Ostatnio karta graficzna przestała odpowiadać podczas rysowania, co może zamrozić cały komputer, więc Concat rysuje teraz programowo: wolniej, ale stabilnie. Aby znów spróbować karty, włącz Rysuj na GPU w Ustawienia > Ogólne.",
+  "start.gpuHung": "Ostatnio karta graficzna przestała odpowiadać podczas rysowania, co może zamrozić cały komputer, więc Cutzi rysuje teraz programowo: wolniej, ale stabilnie. Aby znów spróbować karty, włącz Rysuj na GPU w Ustawienia > Ogólne.",
   "transcript.about": "Wszystko, co pada na osi czasu, jako tekst. Wytnij słowa tutaj, a znikną też z filmu.",
   "transcript.cutOut": "Wytnij",
   "transcript.download": "Pobierz, aby transkrybować, {0} MB",

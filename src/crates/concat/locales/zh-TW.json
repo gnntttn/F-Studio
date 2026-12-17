@@ -1381,7 +1381,7 @@
   "beats.arrange": "依節拍排列",
   "beats.arrangeNote": "將片段依序鋪在這首歌上，讓每次切換都落在節拍上。",
   "beats.nothingToArrange": "請先將片段放到單獨的軌道上。",
-  "start.gpuHung": "上次顯示卡在繪製時停止回應，這可能讓整台電腦卡住，因此 Concat 現在改用軟體繪製：較慢，但穩定。若要再次嘗試使用顯示卡，請在「設定 > 一般」中開啟「使用 GPU 繪製」。",
+  "start.gpuHung": "上次顯示卡在繪製時停止回應，這可能讓整台電腦卡住，因此 Cutzi 現在改用軟體繪製：較慢，但穩定。若要再次嘗試使用顯示卡，請在「設定 > 一般」中開啟「使用 GPU 繪製」。",
   "transcript.about": "時間軸上說的每句話都以文字顯示。在這裡剪掉文字，影片中也會剪掉。",
   "transcript.cutOut": "剪掉",
   "transcript.download": "下載後即可轉錄，{0} MB",

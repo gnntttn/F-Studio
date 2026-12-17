@@ -1381,7 +1381,7 @@
   "beats.arrange": "Organizar na batida",
   "beats.arrangeNote": "Coloca os clipes um após o outro sobre esta música, para que cada troca caia em uma batida.",
   "beats.nothingToArrange": "Primeiro coloque clipes em uma faixa própria.",
-  "start.gpuHung": "Da última vez, a placa de vídeo parou de responder enquanto desenhava, o que pode travar o computador inteiro, então o Concat agora desenha por software: mais lento, mas estável. Para tentar a placa de novo, ligue Desenhar na GPU em Configurações > Geral.",
+  "start.gpuHung": "Da última vez, a placa de vídeo parou de responder enquanto desenhava, o que pode travar o computador inteiro, então o Cutzi agora desenha por software: mais lento, mas estável. Para tentar a placa de novo, ligue Desenhar na GPU em Configurações > Geral.",
   "transcript.about": "Tudo o que é dito na linha do tempo, como texto. Corte palavras aqui e elas são cortadas do vídeo.",
   "transcript.cutOut": "Recortar",
   "transcript.download": "Baixar para transcrever, {0} MB",

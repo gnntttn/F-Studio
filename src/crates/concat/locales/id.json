@@ -1381,7 +1381,7 @@
   "beats.arrange": "Susun mengikuti ketukan",
   "beats.arrangeNote": "Menata klip berurutan di atas lagu ini, sehingga setiap pergantian jatuh pada ketukan.",
   "beats.nothingToArrange": "Letakkan klip di trek tersendiri dahulu.",
-  "start.gpuHung": "Terakhir kali kartu grafis berhenti merespons saat menggambar, yang bisa membuat seluruh komputer macet, jadi Concat sekarang menggambar secara perangkat lunak: lebih lambat, tetapi stabil. Untuk mencoba kartu itu lagi, aktifkan Menggambar dengan GPU di Pengaturan > Umum.",
+  "start.gpuHung": "Terakhir kali kartu grafis berhenti merespons saat menggambar, yang bisa membuat seluruh komputer macet, jadi Cutzi sekarang menggambar secara perangkat lunak: lebih lambat, tetapi stabil. Untuk mencoba kartu itu lagi, aktifkan Menggambar dengan GPU di Pengaturan > Umum.",
   "transcript.about": "Semua yang diucapkan di linimasa, sebagai teks. Potong kata di sini dan kata itu terpotong dari video.",
   "transcript.cutOut": "Potong",
   "transcript.download": "Unduh untuk mentranskripsi, {0} MB",

@@ -1381,7 +1381,7 @@
   "beats.arrange": "Složi na ritam",
   "beats.arrangeNote": "Slaže isječke jedan za drugim preko ove pjesme, tako da svaka promjena padne na udarac.",
   "beats.nothingToArrange": "Najprije stavite isječke na vlastitu traku.",
-  "start.gpuHung": "Prošli put grafička kartica prestala je odgovarati dok je crtala, što može zamrznuti cijelo računalo, pa Concat sada crta softverski: sporije, ali stabilno. Da ponovno isprobaš karticu, uključi Crtaj na GPU-u u Postavke > Općenito.",
+  "start.gpuHung": "Prošli put grafička kartica prestala je odgovarati dok je crtala, što može zamrznuti cijelo računalo, pa Cutzi sada crta softverski: sporije, ali stabilno. Da ponovno isprobaš karticu, uključi Crtaj na GPU-u u Postavke > Općenito.",
   "transcript.about": "Sve što je rečeno na vremenskoj crti, kao tekst. Izrežite riječi ovdje i izrezane su iz videa.",
   "transcript.cutOut": "Izreži",
   "transcript.download": "Preuzmi za transkripciju, {0} MB",

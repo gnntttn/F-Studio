@@ -1381,7 +1381,7 @@
   "beats.arrange": "Disposer sur le rythme",
   "beats.arrangeNote": "Place les clips l’un après l’autre sur ce morceau, pour que chaque changement tombe sur un temps.",
   "beats.nothingToArrange": "Placez d’abord des clips sur leur propre piste.",
-  "start.gpuHung": "La dernière fois, la carte graphique a cessé de répondre pendant qu'elle dessinait, ce qui peut figer tout l'ordinateur ; Concat dessine donc maintenant de façon logicielle : plus lent, mais stable. Pour réessayer la carte, activez Dessiner avec le GPU dans Réglages > Général.",
+  "start.gpuHung": "La dernière fois, la carte graphique a cessé de répondre pendant qu'elle dessinait, ce qui peut figer tout l'ordinateur ; Cutzi dessine donc maintenant de façon logicielle : plus lent, mais stable. Pour réessayer la carte, activez Dessiner avec le GPU dans Réglages > Général.",
   "transcript.about": "Tout ce qui est dit sur la timeline, sous forme de texte. Coupez des mots ici et ils sont coupés de la vidéo.",
   "transcript.cutOut": "Couper",
   "transcript.download": "Télécharger pour transcrire, {0} Mo",

@@ -832,16 +832,16 @@ impl TranscriptPane {
         if self.work != Work::Idle {
             return;
         }
-        let jobs: Vec<(Source, String, Arc<Sound>, Vec<(f64, f64)>, f64)> =
-            files(studio.committed())
-                .into_iter()
-                .filter_map(|(source, windows)| {
-                    let known = self.facts.get(&source)?;
-                    let left = left(known, &windows);
-                    let path = self.paths.get(&source)?.clone();
-                    (left > 0.0).then(|| (source, path, Arc::clone(&known.sound), windows, left))
-                })
-                .collect();
+        type ListeningJob = (Source, String, Arc<Sound>, Vec<(f64, f64)>, f64);
+        let jobs: Vec<ListeningJob> = files(studio.committed())
+            .into_iter()
+            .filter_map(|(source, windows)| {
+                let known = self.facts.get(&source)?;
+                let left = left(known, &windows);
+                let path = self.paths.get(&source)?.clone();
+                (left > 0.0).then(|| (source, path, Arc::clone(&known.sound), windows, left))
+            })
+            .collect();
         let whole: f64 = jobs.iter().map(|job| job.4).sum();
         if whole <= 0.0 {
             return;

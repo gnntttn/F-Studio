@@ -3156,7 +3156,7 @@ impl Device<'_> {
         if self.compositor.left_out() {
             if *self.losses == 0 {
                 return Err(format!(
-                    "Concat draws in software, with no GPU, and the frame at {:.3}s has effects \
+                    "Cutzi draws in software, with no GPU, and the frame at {:.3}s has effects \
                      or HDR that only the GPU draws; the export stops rather than write it \
                      without them. Draw on the GPU in Settings > General exports it",
                     time.as_f64()

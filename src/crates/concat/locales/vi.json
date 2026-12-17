@@ -1381,7 +1381,7 @@
   "beats.arrange": "Sắp xếp theo nhịp",
   "beats.arrangeNote": "Đặt các clip nối tiếp nhau trên bài hát này, để mỗi lần chuyển đều rơi vào nhịp.",
   "beats.nothingToArrange": "Trước tiên hãy đặt clip lên một track riêng.",
-  "start.gpuHung": "Lần trước card đồ họa ngừng phản hồi khi đang vẽ, điều này có thể làm treo cả máy tính, nên giờ Concat vẽ bằng phần mềm: chậm hơn, nhưng ổn định. Để thử lại card, hãy bật Vẽ bằng GPU trong Cài đặt > Chung.",
+  "start.gpuHung": "Lần trước card đồ họa ngừng phản hồi khi đang vẽ, điều này có thể làm treo cả máy tính, nên giờ Cutzi vẽ bằng phần mềm: chậm hơn, nhưng ổn định. Để thử lại card, hãy bật Vẽ bằng GPU trong Cài đặt > Chung.",
   "transcript.about": "Mọi lời nói trên dòng thời gian, ở dạng văn bản. Cắt từ ở đây và chúng được cắt khỏi video.",
   "transcript.cutOut": "Cắt bỏ",
   "transcript.download": "Tải về để chuyển thành văn bản, {0} MB",

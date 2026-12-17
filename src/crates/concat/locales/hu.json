@@ -1381,7 +1381,7 @@
   "beats.arrange": "Elrendezés az ütemre",
   "beats.arrangeNote": "Egymás után a dalra helyezi a klipeket, így minden váltás ütemre esik.",
   "beats.nothingToArrange": "Előbb tegyél klipeket egy külön sávra.",
-  "start.gpuHung": "Legutóbb a videokártya rajzolás közben nem válaszolt, ami az egész számítógépet lefagyaszthatja, ezért a Concat most szoftveresen rajzol: lassabb, de stabil. Ha újra ki szeretnéd próbálni a kártyát, kapcsold be a Rajzolás a GPU-n opciót a Beállítások > Általános részben.",
+  "start.gpuHung": "Legutóbb a videokártya rajzolás közben nem válaszolt, ami az egész számítógépet lefagyaszthatja, ezért a Cutzi most szoftveresen rajzol: lassabb, de stabil. Ha újra ki szeretnéd próbálni a kártyát, kapcsold be a Rajzolás a GPU-n opciót a Beállítások > Általános részben.",
   "transcript.about": "Minden, ami az idővonalon elhangzik, szövegként. Vágj ki itt szavakat, és a videóból is kikerülnek.",
   "transcript.cutOut": "Kivágás",
   "transcript.download": "Letöltés az átíráshoz, {0} MB",

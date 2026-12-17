@@ -1381,7 +1381,7 @@
   "beats.arrange": "Arrange on the beat",
   "beats.arrangeNote": "Lays the clips one after another over this song, so every change lands on a beat.",
   "beats.nothingToArrange": "Put clips on a track of their own first.",
-  "start.gpuHung": "Last time the graphics card stopped answering while it drew, which can freeze the whole computer, so Concat draws in software now: slower, but steady. To try the card again, turn on Draw on the GPU in Settings > General.",
+  "start.gpuHung": "Last time the graphics card stopped answering while it drew, which can freeze the whole computer, so Cutzi draws in software now: slower, but steady. To try the card again, turn on Draw on the GPU in Settings > General.",
   "transcript.about": "Everything said on the timeline, as text. Cut words here and they are cut from the video.",
   "transcript.cutOut": "Cut out",
   "transcript.download": "Download to transcribe, {0} MB",

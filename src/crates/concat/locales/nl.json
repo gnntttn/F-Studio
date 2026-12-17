@@ -1381,7 +1381,7 @@
   "beats.arrange": "Op de beat schikken",
   "beats.arrangeNote": "Legt de clips na elkaar over dit nummer, zodat elke wissel op een beat valt.",
   "beats.nothingToArrange": "Zet eerst clips op een eigen spoor.",
-  "start.gpuHung": "Vorige keer reageerde de videokaart niet meer tijdens het tekenen, wat de hele computer kan laten vastlopen, dus Concat tekent nu in software: trager, maar stabiel. Zet Tekenen op de GPU aan in Instellingen > Algemeen om de kaart opnieuw te proberen.",
+  "start.gpuHung": "Vorige keer reageerde de videokaart niet meer tijdens het tekenen, wat de hele computer kan laten vastlopen, dus Cutzi tekent nu in software: trager, maar stabiel. Zet Tekenen op de GPU aan in Instellingen > Algemeen om de kaart opnieuw te proberen.",
   "transcript.about": "Alles wat op de tijdlijn wordt gezegd, als tekst. Knip hier woorden weg en ze zijn uit de video geknipt.",
   "transcript.cutOut": "Wegknippen",
   "transcript.download": "Downloaden om te transcriberen, {0} MB",

@@ -1381,7 +1381,7 @@
   "beats.arrange": "Ritmə görə düz",
   "beats.arrangeNote": "Klipləri bu mahnının üzərinə ardıcıl düzür, hər dəyişmə zərbəyə düşür.",
   "beats.nothingToArrange": "Əvvəlcə klipləri ayrıca trekə qoyun.",
-  "start.gpuHung": "Keçən dəfə qrafik kart çəkərkən cavab verməyi dayandırdı və bu, bütün kompüteri dondura bilər, ona görə Concat indi proqram vasitəsilə çəkir: daha yavaş, lakin sabit. Kartı yenidən sınamaq üçün Ayarlar > Ümumi bölməsində GPU-da çək seçimini aktiv edin.",
+  "start.gpuHung": "Keçən dəfə qrafik kart çəkərkən cavab verməyi dayandırdı və bu, bütün kompüteri dondura bilər, ona görə Cutzi indi proqram vasitəsilə çəkir: daha yavaş, lakin sabit. Kartı yenidən sınamaq üçün Ayarlar > Ümumi bölməsində GPU-da çək seçimini aktiv edin.",
   "transcript.about": "Zaman xəttində deyilən hər şey mətn kimi. Burada sözləri kəsin, videodan da kəsilsin.",
   "transcript.cutOut": "Kəs",
   "transcript.download": "Transkripsiya üçün endir, {0} MB",
