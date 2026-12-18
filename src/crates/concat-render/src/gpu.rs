@@ -1250,6 +1250,9 @@ pub struct Rung {
 pub struct WgpuCompositor {
     device: wgpu::Device,
     queue: wgpu::Queue,
+    // Preserve submission order across sibling compositors. Recording and
+    // waiting for completed frames still proceed concurrently.
+    submit_order: std::sync::Arc<std::sync::Mutex<()>>,
     /// One pipeline per blend mode, indexed as `Blend::ALL` is.
     pipelines: Vec<wgpu::RenderPipeline>,
     /// Lighten, then Darken: the two blends that sample the ground, drawn
@@ -1420,6 +1423,11 @@ pub struct WgpuCompositor {
 }
 
 impl WgpuCompositor {
+    fn enqueue(&self, buffer: wgpu::CommandBuffer) -> wgpu::SubmissionIndex {
+        let _turn = self.submit_order.lock().unwrap_or_else(|e| e.into_inner());
+        self.queue.submit([buffer])
+    }
+
     /// Builds a compositor on a device of its own, or `None` when the
     /// machine has nothing usable.
     ///
@@ -1850,6 +1858,7 @@ impl WgpuCompositor {
     /// waits on this one's lock or evicts what this one keeps.
     pub fn sibling(&self) -> Self {
         let mut sibling = Self::drawing_in(self.device.clone(), self.queue.clone(), self.work);
+        sibling.submit_order = self.submit_order.clone();
         sibling.uncaught = std::sync::Arc::clone(&self.uncaught);
         sibling.gone = std::sync::Arc::clone(&self.gone);
         sibling.hung = std::sync::Arc::clone(&self.hung);
@@ -2271,6 +2280,7 @@ impl WgpuCompositor {
         Self {
             device,
             queue,
+            submit_order: Default::default(),
             pipelines,
             ground_pipelines,
             upload_pipeline,
@@ -2782,7 +2792,7 @@ impl WgpuCompositor {
             render.set_bind_group(3, &self.reveals[&reveal_id], &[]);
             render.draw(0..3, 0..1);
         }
-        self.queue.submit([encoder.finish()]);
+        self.enqueue(encoder.finish());
         (width, height, target)
     }
 
@@ -2921,7 +2931,7 @@ impl WgpuCompositor {
         let texture = &self.pool[&(width, height)][target].texture;
         let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
         let encoder = self.encode(&view, texture, draws, clear);
-        self.queue.submit([encoder.finish()]);
+        self.enqueue(encoder.finish());
         target
     }
 
@@ -2943,7 +2953,7 @@ impl WgpuCompositor {
         let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
         let mut encoder = self.encode(&canvas_view, &canvas_texture, &draws, clear_of(plan.canvas));
         self.resolve(&mut encoder, (plan.width, plan.height), canvas, &view);
-        self.queue.submit([encoder.finish()]);
+        self.enqueue(encoder.finish());
         self.retire();
         Some(texture)
     }
@@ -2993,7 +3003,7 @@ impl WgpuCompositor {
         let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
         let mut encoder = self.encode(&canvas_view, &canvas_texture, &draws, wgpu::Color::BLACK);
         self.resolve(&mut encoder, (side, side), canvas, &view);
-        self.queue.submit([encoder.finish()]);
+        self.enqueue(encoder.finish());
         let waited = self.wait_for(None, timeout, false);
         let refused = pollster::block_on(scope.pop());
         self.retire();
@@ -3079,7 +3089,7 @@ impl WgpuCompositor {
             self.retire();
             return None;
         };
-        self.queue.submit([encoder.finish()]);
+        self.enqueue(encoder.finish());
         self.middle_of(side, target)
     }
 
@@ -3152,7 +3162,7 @@ impl WgpuCompositor {
                 depth_or_array_layers: 1,
             },
         );
-        self.queue.submit([encoder.finish()]);
+        self.enqueue(encoder.finish());
         let slice = buffer.slice(..);
         let (mapped_tx, mapped_rx) = std::sync::mpsc::channel();
         slice.map_async(wgpu::MapMode::Read, move |result| {
@@ -3575,7 +3585,7 @@ impl WgpuCompositor {
             &self.upload_pipeline
         };
         Self::copy(&mut encoder, pipeline, &staging_group, &view);
-        self.queue.submit([encoder.finish()]);
+        self.enqueue(encoder.finish());
         index
     }
 
@@ -4096,7 +4106,7 @@ impl WgpuCompositor {
             self.write_vertices(&vertices);
             let view = texture.create_view(&wgpu::TextureViewDescriptor::default());
             let encoder = self.encode(&view, texture, &draws, clear_of(plan.canvas));
-            self.queue.submit([encoder.finish()]);
+            self.enqueue(encoder.finish());
         }
         let from_view = from_texture.create_view(&wgpu::TextureViewDescriptor::default());
         let to_view = to_texture.create_view(&wgpu::TextureViewDescriptor::default());
@@ -4113,7 +4123,7 @@ impl WgpuCompositor {
             &canvas_view,
         )?;
         self.resolve(&mut encoder, (width, height), canvas, &out_view);
-        self.queue.submit([encoder.finish()]);
+        self.enqueue(encoder.finish());
         self.retire();
         Some(out)
     }
@@ -4390,7 +4400,7 @@ impl WgpuCompositor {
                 render.set_bind_group(3, reveal_group, &[]);
                 render.draw(0..3, 0..1);
             }
-            self.queue.submit([encoder.finish()]);
+            self.enqueue(encoder.finish());
             current = target;
             drawn += 1;
         }
@@ -4518,7 +4528,7 @@ impl WgpuCompositor {
             render.set_bind_group(3, &self.reveals[&reveal_id], &[]);
             render.draw(0..3, 0..1);
         }
-        self.queue.submit([encoder.finish()]);
+        self.enqueue(encoder.finish());
         for (size, index) in pictures {
             spare.entry(size).or_default().push(index);
         }
@@ -5231,7 +5241,7 @@ impl WgpuCompositor {
                 },
             );
         }
-        self.queue.submit([encoder.finish()]);
+        self.enqueue(encoder.finish());
         let frame = self.read_back();
         match frame {
             Some(_) => self.drew_frame(),
@@ -5300,7 +5310,7 @@ impl WgpuCompositor {
                 depth_or_array_layers: 1,
             },
         );
-        let submission = self.queue.submit([encoder.finish()]);
+        let submission = self.enqueue(encoder.finish());
         self.retire();
         submission
     }
@@ -5354,7 +5364,7 @@ impl WgpuCompositor {
                 texture.size(),
             );
         }
-        let submission = self.queue.submit([encoder.finish()]);
+        let submission = self.enqueue(encoder.finish());
         self.retire();
         submission
     }
