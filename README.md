@@ -6,6 +6,8 @@ Cutzi is an independent video editor for Windows x64. It is
 based on [Concat](https://github.com/jub0t/Concat), by Jareer Abdullah and its
 contributors, and is distributed under [AGPL-3.0-or-later](LICENSE).
 
+[Upstream licensing options](LICENSING.md) cover the original Concat code. Cutzi-specific changes remain under AGPL-3.0-or-later.
+
 ## Downloads and updates
 
 Published builds will be available from [Cutzi Releases](https://github.com/gnntttn/F-Studio/releases).
@@ -51,4 +53,4 @@ installers, and publish it when ready.
 
 End users need a release channel that is publicly readable without a GitHub
 token. Distribute the complete corresponding source with the released binaries
-as required by [AGPL-3.0-or-later](LICENSING.md).
+as required by [AGPL-3.0-or-later](LICENSE).

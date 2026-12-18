@@ -395,14 +395,15 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
         // See the handler in platform.rs for why this is a raw event and
         // not a TouchArea.
         || Shell::with(|_, app| app.invoke_blur()),
-        // Back at the front, after Explorer or Finder: a file moved out
-        // from under an open project is noticed here, and the relink
-        // dialog opens on it. See `Studio::check_missing_media`.
+        // Back at the window: what the open project uses is looked for
+        // again on a worker, which publishes only if the Missing Media
+        // dialog changes. With the state held - a native dialog or alert
+        // run from inside a handler, whose loop delivers this - it is
+        // skipped rather than taken twice, and the next return looks.
         || {
-            Shell::with(|shell, app| {
-                let changed = shell.studio.borrow_mut().check_missing_media();
-                if changed {
-                    shell.studio.borrow().publish(&app, &shell.models);
+            Shell::with(|shell, _| {
+                if let Ok(mut studio) = shell.studio.try_borrow_mut() {
+                    studio.look_for_lost_media();
                 }
             });
         },
@@ -416,7 +417,7 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
         // https://github.com/jub0t/Concat/issues/437
         || {
             let terminating = std::cell::Cell::new(false);
-            // Whether the studio was free to borrow: `stop_exports` borrows it.
+            // Whether the studio was free to borrow: `halt_exports` borrows it.
             let free = std::cell::Cell::new(false);
             Shell::with(|shell, _| {
                 let Ok(mut studio) = shell.studio.try_borrow_mut() else {
@@ -440,7 +441,7 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
             });
             // What `run` returning would have done next, had it returned.
             if terminating.get() || (cfg!(target_os = "macos") && free.get()) {
-                stop_exports();
+                halt_exports();
             }
             // On a Mac the process ends here, by every road. Past this
             // hook, ⌘Q's terminate calls `exit`, and `exit` runs the C++
@@ -572,12 +573,12 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
             }
         }
     }
-    // The interface scale: the row on Settings > Appearance reads the index
-    // off the Theme global, and the window was already made at the scale the
-    // environment asked for above, so this only lines the two up.
-    // https://github.com/jub0t/Concat/issues/320
-    app.global::<Theme>()
-        .set_ui_scale(studio.prefs.scale_index() as i32);
+    // The Scale row shows the remembered size, by its row: the size itself
+    // went to the platform layer before the window was made, and is
+    // applied once the window is up, where a size too big for the screen
+    // is brought down and the row with it.
+    let row = studio.prefs.chosen_row() as i32;
+    app.global::<Theme>().set_size_row(row);
 
     // The window at the size the last session left it, maximised if it
     // was, while Settings > General remembers the layout. A size too big
@@ -901,11 +902,9 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
     // window, the lanes alone (for the handlers a pointer drives directly,
     // which arrive as a stream), or the dock alone (a gutter drag).
     //
-    // The body runs in a closure of its own, so a `return` in it ends the
-    // handler and not the republish after it. Pasted in bare, an early
-    // return skipped the publish and left the window showing the state from
-    // before until the next event republished it: Generate captions from a
-    // clip's menu opened the sheet only at the next click (#433).
+    // A body may leave early. It is called as a function of its own, so
+    // leaving it still publishes what it changed (#433).
+    //
     // Every callback from the window is timed, its three parts apart: one
     // that holds the window's thread past `SLOW_CALLBACK` is said in the
     // log by its first words, so a window that "froze for a moment" is a
@@ -918,8 +917,9 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
                     let began = std::time::Instant::now();
                     {
                         let mut $state = shell.studio.borrow_mut();
-                        #[allow(clippy::redundant_closure_call)]
-                        (|| $body)();
+                        #[allow(unused_mut)]
+                        let mut handle = || $body;
+                        handle();
                     }
                     let handled = began.elapsed();
                     shell.studio.borrow_mut().refresh_art();
@@ -2563,30 +2563,39 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
             });
         }
     });
-    // The interface scale is the one appearance choice a property cannot
+    // The interface size is the one setting no property of the tree can
     // express: it is the window's scale factor. The window that is up is
     // rescaled in place to the display's own scale times the choice - the
     // same physical extent laid out again in logical pixels, so the
     // interface grows within the window rather than being clipped by it.
     // Nothing is rebuilt; the window keeps its size on screen. The row
-    // reads its value off the Theme global, so that is set here too.
-    // https://github.com/jub0t/Concat/issues/320
-    app.on_settings_scale_changed({
-        move |index| {
+    // shows the pick and the next launch opens at it. A size too big for
+    // this screen is drawn at the largest that fits, and says so.
+    app.on_settings_size_picked({
+        move |row| {
             Shell::with(|shell, app| {
-                let percent = prefs::Preferences::scale_at(usize::try_from(index).unwrap_or(0));
+                let percent = prefs::Preferences::scale_at(row);
                 match percent {
                     Some(percent) => log::info!("settings: Scale {percent}%"),
                     None => log::info!("settings: Scale System"),
                 }
-                {
-                    let mut studio = shell.studio.borrow_mut();
-                    studio.prefs.ui_scale = percent;
-                    studio.prefs.save(&studio.host.dirs);
-                }
-                app.global::<Theme>().set_ui_scale(index);
+                shell.studio.borrow_mut().remember_size(percent);
+                let shown = prefs::Preferences::scale_row(percent) as i32;
+                app.global::<Theme>().set_size_row(shown);
                 platform::set_ui_scale(percent);
                 platform::apply_ui_scale(app.window());
+                // The dropdown keeps the row it was clicked on, so the size
+                // actually drawn is said rather than shown.
+                if let (Some(picked), Some(drawn)) = (percent, platform::ui_scale_brought_down()) {
+                    shell.studio.borrow_mut().warn(&i18n::tf(
+                        "settings.scaleTooLarge",
+                        &[
+                            &panes::settings::scale_label(Some(picked)),
+                            &panes::settings::scale_label(drawn),
+                        ],
+                    ));
+                    shell.studio.borrow().publish(&app, &shell.models);
+                }
             });
         }
     });
@@ -2892,11 +2901,11 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
     app.on_captions_cancel(on_window!(|state| {
         state.handle(Msg::Captions(CaptionsMsg::Cancel));
     }));
-    app.on_captions_import_srt(on_window!(|state| {
-        state.handle(Msg::Captions(CaptionsMsg::ImportSrt));
+    app.on_captions_subtitles_in(on_window!(|state| {
+        state.handle(Msg::Captions(CaptionsMsg::SubtitlesIn));
     }));
-    app.on_captions_export_srt(on_window!(|state| {
-        state.handle(Msg::Captions(CaptionsMsg::ExportSrt));
+    app.on_captions_subtitles_out(on_window!(|state| {
+        state.handle(Msg::Captions(CaptionsMsg::SubtitlesOut));
     }));
     // The same answers from the library's Captions page, on a desk.
     editor.on_captions_shown(on_window!(|state, shown: bool| {
@@ -2932,11 +2941,11 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
     editor.on_captions_cancel(on_window!(|state| {
         state.handle(Msg::Captions(CaptionsMsg::Cancel));
     }));
-    editor.on_captions_import_srt(on_window!(|state| {
-        state.handle(Msg::Captions(CaptionsMsg::ImportSrt));
+    editor.on_captions_subtitles_in(on_window!(|state| {
+        state.handle(Msg::Captions(CaptionsMsg::SubtitlesIn));
     }));
-    editor.on_captions_export_srt(on_window!(|state| {
-        state.handle(Msg::Captions(CaptionsMsg::ExportSrt));
+    editor.on_captions_subtitles_out(on_window!(|state| {
+        state.handle(Msg::Captions(CaptionsMsg::SubtitlesOut));
     }));
     app.global::<Speech>().on_closed(on_window!(|state| {
         state.handle(Msg::Speech(SpeechMsg::Close));
@@ -3438,7 +3447,7 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
         }
         leave(1);
     }
-    stop_exports();
+    halt_exports();
     drop(startup_mark);
     leave(0);
 }
@@ -3547,52 +3556,75 @@ pub(crate) fn add_pane(state: &mut Studio, kind: PaneKind) {
     state.dock.split_leaf(&path, kind, side);
 }
 
-/// How long a quit waits for an export it cancelled to stop.
-const EXPORT_PATIENCE: std::time::Duration = std::time::Duration::from_secs(10);
+/// How long quitting waits, in all, for what would outlive the window to
+/// stop: the API's server with its callers' jobs, and the export running,
+/// at its next frame. A render that stops takes its half-written files
+/// with it; one still going after this is left to the process's end.
+const EXPORT_GRACE: std::time::Duration = std::time::Duration::from_secs(10);
 
-/// Ends what is still rendering before the process goes, so a quit in the
-/// middle of an export leaves no half-written `.{name}.concat-*` file
-/// beside the output: the window's export is cancelled, and the API's
-/// server is stopped - its jobs cancelled, the caller of each told
-/// `export.failed`, the callers hung up (#431). A render stops at its next
-/// frame and removes its files on the way out; one that does not stop
-/// within [`EXPORT_PATIENCE`] does not keep the quit from quitting.
-fn stop_exports() {
+/// How often quitting looks whether the export has stopped.
+const EXPORT_LOOK: std::time::Duration = std::time::Duration::from_millis(20);
+
+/// Ends what would outlive the window, before the process goes: the API's
+/// server, its callers told how the jobs it cancelled ended, and the
+/// export running, asked to stop at its next frame. Waits at most
+/// [`EXPORT_GRACE`] in all, then lets the process go whatever is left.
+///
+/// Called once the loop has ended, and from the loop-end hook where the
+/// loop never returns; both may come in one quit. The second finds nothing
+/// to do and returns at once: the first took the server out of the
+/// window's state, and the export is over or given up on.
+fn halt_exports() {
     let mut held = None;
     Shell::with(|shell, _| {
-        let mut studio = shell.studio.borrow_mut();
-        held = Some((studio.host.exporter.clone(), studio.host.server.take()));
+        if let Ok(mut studio) = shell.studio.try_borrow_mut() {
+            held = Some((studio.host.server.take(), studio.host.exporter.clone()));
+        }
     });
-    let Some((exporter, server)) = held else {
-        return;
-    };
-    if !exporter.is_busy() && server.is_none() {
-        return;
+    if let Some((server, exporter)) = held {
+        wind_down(server, &exporter, EXPORT_GRACE);
     }
-    let until = std::time::Instant::now() + EXPORT_PATIENCE;
-    // The server first: it cancels its own jobs, so each ends as a cancel
-    // its caller can tell apart from a failure.
+}
+
+/// [`halt_exports`] with what it took from the window: `server` stopped and
+/// `exporter`'s export cancelled, within `patience` together. Whether the
+/// export slot was free by the end.
+fn wind_down(
+    server: Option<concat_server::Server>,
+    exporter: &concat_host::export::Exporter,
+    patience: std::time::Duration,
+) -> bool {
+    // A quit with nothing running is never held up, not even to look.
+    if server.is_none() && !exporter.is_busy() {
+        return true;
+    }
+    let deadline = std::time::Instant::now() + patience;
     if let Some(server) = server {
+        // First, so an export of the API's ends as its caller's job,
+        // cancelled - not as the window's, failed - and that is on the
+        // wire before the process goes.
         log::debug!("close: stopping the API's server");
-        let (stopped, wait) = std::sync::mpsc::channel();
-        let _ = std::thread::Builder::new()
-            .name("concat server stop".to_owned())
-            .spawn(move || {
-                server.stop();
-                let _ = stopped.send(());
-            });
-        let _ = wait.recv_timeout(EXPORT_PATIENCE);
+        let left = deadline.saturating_duration_since(std::time::Instant::now());
+        if !server.stop_within(left) {
+            log::warn!(
+                "close: the API's server had not wound down after {}; whoever was still connected was hung up on regardless",
+                concat_log::span(patience)
+            );
+        }
     }
+    // The window's own export, or one of the API's still going.
     exporter.cancel();
-    while exporter.is_busy() && std::time::Instant::now() < until {
-        std::thread::sleep(std::time::Duration::from_millis(20));
+    while exporter.is_busy() && std::time::Instant::now() < deadline {
+        std::thread::sleep(EXPORT_LOOK);
     }
     if exporter.is_busy() {
         log::warn!(
             "close: wanted the export stopped before quitting, but it ran on past {}; Concat quits anyway",
-            concat_log::span(EXPORT_PATIENCE)
+            concat_log::span(EXPORT_GRACE)
         );
+        return false;
     }
+    true
 }
 
 /// Safe start: whether this launch draws on the software rasteriser
@@ -3973,5 +4005,93 @@ mod tests {
         drop(session);
         let reopened = Session::open_info(&info).expect("reopens");
         assert_eq!(lanes(&reopened), edited);
+    }
+
+    /// Quitting's wait for what would outlive the window, without one.
+    mod quitting {
+        use std::time::{Duration, Instant};
+
+        use concat_host::export::Exporter;
+
+        use super::Place;
+        use crate::wind_down;
+
+        #[test]
+        fn with_nothing_running_a_quit_returns_at_once() {
+            let started = Instant::now();
+            assert!(wind_down(None, &Exporter::new(), Duration::from_secs(10)));
+            assert!(started.elapsed() < Duration::from_millis(50));
+        }
+
+        #[test]
+        fn a_running_export_is_cancelled_and_waited_for_until_it_stops() {
+            let exporter = Exporter::new();
+            let job = exporter.begin().expect("the slot");
+            // A render that stops at its next frame, a moment after it is
+            // asked.
+            let render = std::thread::spawn(move || {
+                while !job.cancelled() {
+                    std::thread::sleep(Duration::from_millis(5));
+                }
+                std::thread::sleep(Duration::from_millis(100));
+                drop(job);
+            });
+            let started = Instant::now();
+            assert!(wind_down(None, &exporter, Duration::from_secs(10)));
+            let took = started.elapsed();
+            assert!(
+                took >= Duration::from_millis(100) && took < Duration::from_secs(2),
+                "{took:?}"
+            );
+            assert!(!exporter.is_busy());
+            render.join().expect("the render");
+        }
+
+        #[test]
+        fn an_export_that_will_not_stop_is_given_up_on_after_the_patience() {
+            let exporter = Exporter::new();
+            let job = exporter.begin().expect("the slot");
+            let patience = Duration::from_millis(300);
+            let started = Instant::now();
+            assert!(!wind_down(None, &exporter, patience));
+            let took = started.elapsed();
+            assert!(
+                took >= patience && took < patience + Duration::from_secs(1),
+                "{took:?}"
+            );
+            assert!(job.cancelled(), "asked to stop");
+            assert!(exporter.is_busy(), "and still running");
+            drop(job);
+        }
+
+        #[test]
+        fn a_second_quit_finds_nothing_left_to_do() {
+            let place = Place::new("quit-twice");
+            let dirs = concat_host::AppDirs {
+                config: place.0.join("config"),
+                data: place.0.join("data"),
+            };
+            let config = concat_server::Config {
+                json: Some("127.0.0.1:0".parse().expect("an address")),
+                roots: vec![place.0.clone()],
+                ..concat_server::Config::default()
+            };
+            let server = concat_server::Server::start(config, move |events| {
+                Ok(concat_api::Api::with_dirs(dirs, events))
+            })
+            .expect("starts");
+            let address = server.json_addr().expect("listening");
+            let exporter = Exporter::new();
+            // Where the window keeps it, and the first quit takes it from.
+            let mut held = Some(server);
+            assert!(wind_down(held.take(), &exporter, Duration::from_secs(10)));
+            assert!(
+                std::net::TcpListener::bind(address).is_ok(),
+                "the server stopped"
+            );
+            let started = Instant::now();
+            assert!(wind_down(held.take(), &exporter, Duration::from_secs(10)));
+            assert!(started.elapsed() < Duration::from_millis(50));
+        }
     }
 }

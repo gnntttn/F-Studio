@@ -1410,5 +1410,11 @@
   "transcript.timeSaved": "Waktu dihemat",
   "transcript.transcribe": "Transkripsikan",
   "transcript.transcribeRest": "Transkripsikan sisanya",
-  "transcript.transcript": "Transkrip"
+  "transcript.transcript": "Transkrip",
+  "captions.chooseSubtitleFiles": "Pilih berkas subtitle",
+  "captions.saveCaptionsAs": "Simpan teks sebagai",
+  "settings.scalePercent": "{0}%",
+  "settings.scaleSetByEnvironment": "Ukurannya diatur di luar Cutzi, di lingkungan komputer ini, jadi pilihan di sini tidak akan mengubah apa pun.",
+  "settings.scaleTooLarge": "{0} tidak muat di layar ini, jadi Cutzi ditampilkan pada {1}, ukuran terbesar yang muat.",
+  "studio.freezeTrackLocked": "Buka kunci trek sebelum membekukan bingkai."
 }

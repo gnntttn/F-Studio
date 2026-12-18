@@ -1410,5 +1410,11 @@
   "transcript.timeSaved": "Ušteđeno vrijeme",
   "transcript.transcribe": "Transkribiraj",
   "transcript.transcribeRest": "Transkribiraj ostatak",
-  "transcript.transcript": "Transkript"
+  "transcript.transcript": "Transkript",
+  "captions.chooseSubtitleFiles": "Odaberite datoteke titlova",
+  "captions.saveCaptionsAs": "Spremi titlove kao",
+  "settings.scalePercent": "{0} %",
+  "settings.scaleSetByEnvironment": "Veličina je postavljena izvan Cutzia, u okruženju ovog računala, pa izbor ovdje ne bi ništa promijenio.",
+  "settings.scaleTooLarge": "{0} ne stane na ovaj zaslon, pa se Cutzi prikazuje na {1}, najvećoj veličini koja stane.",
+  "studio.freezeTrackLocked": "Otključajte stazu prije zamrzavanja kadra."
 }

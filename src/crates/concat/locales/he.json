@@ -1410,5 +1410,11 @@
   "transcript.timeSaved": "זמן שנחסך",
   "transcript.transcribe": "תמלול",
   "transcript.transcribeRest": "תמלול השאר",
-  "transcript.transcript": "תמליל"
+  "transcript.transcript": "תמליל",
+  "captions.chooseSubtitleFiles": "בחירת קובצי כתוביות",
+  "captions.saveCaptionsAs": "שמירת הכתוביות בשם",
+  "settings.scalePercent": "{0}%",
+  "settings.scaleSetByEnvironment": "הגודל נקבע מחוץ ל־Cutzi, בסביבה של המחשב הזה, כך שבחירה כאן לא תשנה דבר.",
+  "settings.scaleTooLarge": "{0} לא נכנס במסך הזה, ולכן Cutzi מוצג ב־{1}, הגודל הגדול ביותר שנכנס.",
+  "studio.freezeTrackLocked": "בטלו את נעילת הרצועה לפני הקפאת פריים."
 }

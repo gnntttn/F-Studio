@@ -1410,5 +1410,11 @@
   "transcript.timeSaved": "بچا ہوا وقت",
   "transcript.transcribe": "ٹرانسکرائب کریں",
   "transcript.transcribeRest": "باقی ٹرانسکرائب کریں",
-  "transcript.transcript": "ٹرانسکرپٹ"
+  "transcript.transcript": "ٹرانسکرپٹ",
+  "captions.chooseSubtitleFiles": "سب ٹائٹل فائلیں منتخب کریں",
+  "captions.saveCaptionsAs": "کیپشن اس نام سے محفوظ کریں",
+  "settings.scalePercent": "{0}%",
+  "settings.scaleSetByEnvironment": "سائز Cutzi سے باہر، اس کمپیوٹر کے ماحول میں طے کیا گیا ہے، اس لیے یہاں انتخاب سے کچھ نہیں بدلے گا۔",
+  "settings.scaleTooLarge": "{0} اس اسکرین پر پورا نہیں آتا، اس لیے Cutzi کو {1} پر دکھایا جا رہا ہے، جو پورا آنے والا سب سے بڑا سائز ہے۔",
+  "studio.freezeTrackLocked": "فریم فریز کرنے سے پہلے ٹریک کا لاک کھولیں۔"
 }

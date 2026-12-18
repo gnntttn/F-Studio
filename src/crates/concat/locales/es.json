@@ -1410,5 +1410,11 @@
   "transcript.timeSaved": "Tiempo ahorrado",
   "transcript.transcribe": "Transcribir",
   "transcript.transcribeRest": "Transcribir el resto",
-  "transcript.transcript": "Transcripción"
+  "transcript.transcript": "Transcripción",
+  "captions.chooseSubtitleFiles": "Elige archivos de subtítulos",
+  "captions.saveCaptionsAs": "Guardar los subtítulos como",
+  "settings.scalePercent": "{0} %",
+  "settings.scaleSetByEnvironment": "El tamaño se fija fuera de Cutzi, en el entorno de este equipo, así que elegir aquí no cambiaría nada.",
+  "settings.scaleTooLarge": "{0} no cabe en esta pantalla, así que Cutzi se muestra a {1}, el tamaño más grande que cabe.",
+  "studio.freezeTrackLocked": "Desbloquea la pista antes de congelar un fotograma."
 }

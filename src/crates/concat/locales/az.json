@@ -1410,5 +1410,11 @@
   "transcript.timeSaved": "Qənaət olunan vaxt",
   "transcript.transcribe": "Transkripsiya et",
   "transcript.transcribeRest": "Qalanını transkripsiya et",
-  "transcript.transcript": "Transkript"
+  "transcript.transcript": "Transkript",
+  "captions.chooseSubtitleFiles": "Altyazı fayllarını seçin",
+  "captions.saveCaptionsAs": "Altyazıları belə saxla",
+  "settings.scalePercent": "{0}%",
+  "settings.scaleSetByEnvironment": "Ölçü Cutzi-dan kənarda, bu kompüterin mühitində təyin edilib, ona görə də burada seçim heç nəyi dəyişməz.",
+  "settings.scaleTooLarge": "{0} bu ekrana sığmır, ona görə də Cutzi sığan ən böyük ölçüdə, {1} ilə göstərilir.",
+  "studio.freezeTrackLocked": "Kadrı dondurmazdan əvvəl trekin kilidini açın."
 }

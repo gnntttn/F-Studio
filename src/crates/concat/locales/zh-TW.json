@@ -1410,5 +1410,11 @@
   "transcript.timeSaved": "節省時間",
   "transcript.transcribe": "轉錄",
   "transcript.transcribeRest": "轉錄其餘部分",
-  "transcript.transcript": "逐字稿"
+  "transcript.transcript": "逐字稿",
+  "captions.chooseSubtitleFiles": "選擇字幕檔案",
+  "captions.saveCaptionsAs": "將字幕另存為",
+  "settings.scalePercent": "{0}%",
+  "settings.scaleSetByEnvironment": "尺寸是在 Cutzi 之外、這台電腦的環境中設定的，因此在這裡選擇不會改變任何東西。",
+  "settings.scaleTooLarge": "{0} 超出了這個螢幕，因此 Cutzi 以 {1} 顯示，這是放得下的最大尺寸。",
+  "studio.freezeTrackLocked": "定格畫面前請先解鎖軌道。"
 }

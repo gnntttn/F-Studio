@@ -1623,8 +1623,8 @@ export component MediaPane inherits Rectangle {
     callback captions-split-changed(index: int);
     callback captions-begin();
     callback captions-cancel();
-    callback captions-import-srt();
-    callback captions-export-srt();
+    callback captions-subtitles-in();
+    callback captions-subtitles-out();
 
     callback import-media();
     property <bool> showing-gifs: root.tab == 0 && root.filter == MediaFilter.gifs;
@@ -2595,8 +2595,8 @@ export component MediaPane inherits Rectangle {
                         split-changed(index) => { root.captions-split-changed(index); }
                         begin => { root.captions-begin(); }
                         cancel => { root.captions-cancel(); }
-                        import-srt => { root.captions-import-srt(); }
-                        export-srt => { root.captions-export-srt(); }
+                        subtitles-in => { root.captions-subtitles-in(); }
+                        subtitles-out => { root.captions-subtitles-out(); }
                     }
                 }
                 if root.tab == 1: HorizontalLayout {

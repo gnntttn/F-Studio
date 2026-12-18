@@ -1410,5 +1410,11 @@
   "transcript.timeSaved": "बचा हुआ समय",
   "transcript.transcribe": "ट्रांसक्राइब करें",
   "transcript.transcribeRest": "बाकी ट्रांसक्राइब करें",
-  "transcript.transcript": "ट्रांसक्रिप्ट"
+  "transcript.transcript": "ट्रांसक्रिप्ट",
+  "captions.chooseSubtitleFiles": "सबटाइटल फ़ाइलें चुनें",
+  "captions.saveCaptionsAs": "कैप्शन इस नाम से सहेजें",
+  "settings.scalePercent": "{0}%",
+  "settings.scaleSetByEnvironment": "आकार Cutzi के बाहर, इस कंप्यूटर के एनवायरनमेंट में तय किया गया है, इसलिए यहाँ चुनने से कुछ नहीं बदलेगा।",
+  "settings.scaleTooLarge": "{0} इस स्क्रीन पर नहीं समाता, इसलिए Cutzi {1} पर दिखाया जा रहा है, जो समाने वाला सबसे बड़ा आकार है।",
+  "studio.freezeTrackLocked": "फ़्रेम फ़्रीज़ करने से पहले ट्रैक अनलॉक करें।"
 }

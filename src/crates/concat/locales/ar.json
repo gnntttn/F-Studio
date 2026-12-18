@@ -1410,5 +1410,11 @@
   "transcript.timeSaved": "الوقت الموفَّر",
   "transcript.transcribe": "تفريغ نصي",
   "transcript.transcribeRest": "تفريغ الباقي",
-  "transcript.transcript": "النص"
+  "transcript.transcript": "النص",
+  "captions.chooseSubtitleFiles": "اختر ملفات الترجمة",
+  "captions.saveCaptionsAs": "حفظ الترجمة باسم",
+  "settings.scalePercent": "{0}%",
+  "settings.scaleSetByEnvironment": "الحجم مضبوط خارج Cutzi، في بيئة هذا الحاسوب، لذا لن يغيّر أي اختيار هنا شيئًا.",
+  "settings.scaleTooLarge": "الحجم {0} لا يتسع لهذه الشاشة، لذا يُعرض Cutzi بحجم {1}، أكبر حجم يتسع لها.",
+  "studio.freezeTrackLocked": "افتح قفل المسار قبل تجميد إطار."
 }

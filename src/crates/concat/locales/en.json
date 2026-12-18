@@ -1410,5 +1410,11 @@
   "transcript.timeSaved": "Time saved",
   "transcript.transcribe": "Transcribe",
   "transcript.transcribeRest": "Transcribe the rest",
-  "transcript.transcript": "Transcript"
+  "transcript.transcript": "Transcript",
+  "captions.chooseSubtitleFiles": "Choose subtitle files",
+  "captions.saveCaptionsAs": "Save the captions as",
+  "settings.scalePercent": "{0}%",
+  "settings.scaleSetByEnvironment": "The size is set outside Cutzi, in this computer's environment, so a choice here would change nothing.",
+  "settings.scaleTooLarge": "{0} does not fit this screen, so Cutzi is drawn at {1}, the largest size that does.",
+  "studio.freezeTrackLocked": "This track is locked. Unlock it to freeze a frame."
 }

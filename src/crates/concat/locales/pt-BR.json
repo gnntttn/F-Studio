@@ -1410,5 +1410,11 @@
   "transcript.timeSaved": "Tempo economizado",
   "transcript.transcribe": "Transcrever",
   "transcript.transcribeRest": "Transcrever o resto",
-  "transcript.transcript": "Transcrição"
+  "transcript.transcript": "Transcrição",
+  "captions.chooseSubtitleFiles": "Escolha arquivos de legenda",
+  "captions.saveCaptionsAs": "Salvar as legendas como",
+  "settings.scalePercent": "{0}%",
+  "settings.scaleSetByEnvironment": "O tamanho é definido fora do Cutzi, no ambiente deste computador, então uma escolha aqui não mudaria nada.",
+  "settings.scaleTooLarge": "{0} não cabe nesta tela, então o Cutzi é exibido em {1}, o maior tamanho que cabe.",
+  "studio.freezeTrackLocked": "Desbloqueie a faixa antes de congelar um quadro."
 }

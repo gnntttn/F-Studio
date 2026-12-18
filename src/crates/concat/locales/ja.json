@@ -1410,5 +1410,11 @@
   "transcript.timeSaved": "短縮時間",
   "transcript.transcribe": "文字起こし",
   "transcript.transcribeRest": "残りを文字起こし",
-  "transcript.transcript": "文字起こし"
+  "transcript.transcript": "文字起こし",
+  "captions.chooseSubtitleFiles": "字幕ファイルを選択",
+  "captions.saveCaptionsAs": "字幕に名前を付けて保存",
+  "settings.scalePercent": "{0}%",
+  "settings.scaleSetByEnvironment": "サイズは Cutzi の外、このコンピューターの環境で設定されているため、ここで選んでも何も変わりません。",
+  "settings.scaleTooLarge": "{0} はこの画面に収まらないため、Cutzi は収まる最大のサイズの {1} で表示しています。",
+  "studio.freezeTrackLocked": "フリーズフレームを作る前にトラックのロックを解除してください。"
 }

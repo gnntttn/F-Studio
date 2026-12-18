@@ -1410,5 +1410,11 @@
   "transcript.timeSaved": "Сэкономлено",
   "transcript.transcribe": "Распознать",
   "transcript.transcribeRest": "Распознать остальное",
-  "transcript.transcript": "Текст речи"
+  "transcript.transcript": "Текст речи",
+  "captions.chooseSubtitleFiles": "Выберите файлы субтитров",
+  "captions.saveCaptionsAs": "Сохранить субтитры как",
+  "settings.scalePercent": "{0} %",
+  "settings.scaleSetByEnvironment": "Размер задан вне Cutzi, в окружении этого компьютера, поэтому выбор здесь ничего бы не изменил.",
+  "settings.scaleTooLarge": "{0} не помещается на этом экране, поэтому Cutzi показан в размере {1}, самом большом из тех, что помещаются.",
+  "studio.freezeTrackLocked": "Разблокируйте дорожку, прежде чем делать стоп-кадр."
 }

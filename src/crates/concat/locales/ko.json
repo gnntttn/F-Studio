@@ -1410,5 +1410,11 @@
   "transcript.timeSaved": "절약된 시간",
   "transcript.transcribe": "받아쓰기",
   "transcript.transcribeRest": "나머지 받아쓰기",
-  "transcript.transcript": "대본"
+  "transcript.transcript": "대본",
+  "captions.chooseSubtitleFiles": "자막 파일 선택",
+  "captions.saveCaptionsAs": "자막을 다른 이름으로 저장",
+  "settings.scalePercent": "{0}%",
+  "settings.scaleSetByEnvironment": "크기가 Cutzi 밖, 이 컴퓨터의 환경에서 정해져 있어 여기서 골라도 바뀌는 것이 없습니다.",
+  "settings.scaleTooLarge": "{0}은(는) 이 화면에 맞지 않아, 맞는 가장 큰 크기인 {1}(으)로 Cutzi을 표시합니다.",
+  "studio.freezeTrackLocked": "프레임을 정지하기 전에 트랙 잠금을 해제하세요."
 }

@@ -1410,5 +1410,11 @@
   "transcript.timeSaved": "Zaoszczędzony czas",
   "transcript.transcribe": "Transkrybuj",
   "transcript.transcribeRest": "Transkrybuj resztę",
-  "transcript.transcript": "Transkrypcja"
+  "transcript.transcript": "Transkrypcja",
+  "captions.chooseSubtitleFiles": "Wybierz pliki napisów",
+  "captions.saveCaptionsAs": "Zapisz napisy jako",
+  "settings.scalePercent": "{0}%",
+  "settings.scaleSetByEnvironment": "Rozmiar jest ustawiony poza Cutzi, w środowisku tego komputera, więc wybór tutaj niczego by nie zmienił.",
+  "settings.scaleTooLarge": "{0} nie mieści się na tym ekranie, więc Cutzi jest wyświetlany w rozmiarze {1}, największym, który się mieści.",
+  "studio.freezeTrackLocked": "Odblokuj ścieżkę przed utworzeniem stopklatki."
 }

@@ -1410,5 +1410,11 @@
   "transcript.timeSaved": "Kazanılan süre",
   "transcript.transcribe": "Yazıya dök",
   "transcript.transcribeRest": "Kalanını yazıya dök",
-  "transcript.transcript": "Metin dökümü"
+  "transcript.transcript": "Metin dökümü",
+  "captions.chooseSubtitleFiles": "Altyazı dosyalarını seçin",
+  "captions.saveCaptionsAs": "Altyazıları farklı kaydet",
+  "settings.scalePercent": "%{0}",
+  "settings.scaleSetByEnvironment": "Boyut Cutzi dışında, bu bilgisayarın ortamında ayarlanmış; bu yüzden buradaki bir seçim hiçbir şeyi değiştirmez.",
+  "settings.scaleTooLarge": "{0} bu ekrana sığmıyor, bu yüzden Cutzi sığan en büyük boyut olan {1} ile gösteriliyor.",
+  "studio.freezeTrackLocked": "Kareyi dondurmadan önce parçanın kilidini açın."
 }

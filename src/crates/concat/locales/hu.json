@@ -1410,5 +1410,11 @@
   "transcript.timeSaved": "Megtakarított idő",
   "transcript.transcribe": "Átírás",
   "transcript.transcribeRest": "A többi átírása",
-  "transcript.transcript": "Átirat"
+  "transcript.transcript": "Átirat",
+  "captions.chooseSubtitleFiles": "Feliratfájlok kiválasztása",
+  "captions.saveCaptionsAs": "Feliratok mentése másként",
+  "settings.scalePercent": "{0}%",
+  "settings.scaleSetByEnvironment": "A méretet a Cutzion kívül, a számítógép környezetében állították be, ezért az itteni választás nem változtatna semmin.",
+  "settings.scaleTooLarge": "A(z) {0} nem fér el ezen a képernyőn, ezért a Cutzi {1} méretben jelenik meg, a legnagyobban, amely elfér.",
+  "studio.freezeTrackLocked": "Kimerevítés előtt oldd fel a sáv zárolását."
 }

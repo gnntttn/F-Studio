@@ -1410,5 +1410,11 @@
   "transcript.timeSaved": "เวลาที่ประหยัดได้",
   "transcript.transcribe": "ถอดเสียง",
   "transcript.transcribeRest": "ถอดเสียงส่วนที่เหลือ",
-  "transcript.transcript": "บทพูด"
+  "transcript.transcript": "บทพูด",
+  "captions.chooseSubtitleFiles": "เลือกไฟล์คำบรรยาย",
+  "captions.saveCaptionsAs": "บันทึกคำบรรยายเป็น",
+  "settings.scalePercent": "{0}%",
+  "settings.scaleSetByEnvironment": "ขนาดถูกตั้งไว้นอก Cutzi ในสภาพแวดล้อมของคอมพิวเตอร์เครื่องนี้ การเลือกตรงนี้จึงไม่เปลี่ยนอะไร",
+  "settings.scaleTooLarge": "{0} ใหญ่เกินหน้าจอนี้ Cutzi จึงแสดงที่ {1} ซึ่งเป็นขนาดใหญ่ที่สุดที่พอดี",
+  "studio.freezeTrackLocked": "ปลดล็อกแทร็กก่อนหยุดเฟรม"
 }

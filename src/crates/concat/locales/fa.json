@@ -1410,5 +1410,11 @@
   "transcript.timeSaved": "زمان صرفه‌جویی‌شده",
   "transcript.transcribe": "رونویسی",
   "transcript.transcribeRest": "رونویسی بقیه",
-  "transcript.transcript": "متن گفتار"
+  "transcript.transcript": "متن گفتار",
+  "captions.chooseSubtitleFiles": "فایل‌های زیرنویس را انتخاب کنید",
+  "captions.saveCaptionsAs": "ذخیرهٔ زیرنویس‌ها با نام",
+  "settings.scalePercent": "{0}%",
+  "settings.scaleSetByEnvironment": "اندازه بیرون از Cutzi، در محیط این رایانه، تعیین شده است؛ پس انتخاب در اینجا چیزی را تغییر نمی‌دهد.",
+  "settings.scaleTooLarge": "{0} در این صفحه‌نمایش جا نمی‌شود، پس Cutzi در اندازهٔ {1} نمایش داده می‌شود، بزرگ‌ترین اندازه‌ای که جا می‌شود.",
+  "studio.freezeTrackLocked": "پیش از فریز کردن فریم، قفل تراک را باز کنید."
 }

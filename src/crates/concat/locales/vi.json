@@ -1410,5 +1410,11 @@
   "transcript.timeSaved": "Thời gian tiết kiệm",
   "transcript.transcribe": "Chuyển thành văn bản",
   "transcript.transcribeRest": "Chuyển phần còn lại",
-  "transcript.transcript": "Lời thoại"
+  "transcript.transcript": "Lời thoại",
+  "captions.chooseSubtitleFiles": "Chọn tệp phụ đề",
+  "captions.saveCaptionsAs": "Lưu phụ đề thành",
+  "settings.scalePercent": "{0}%",
+  "settings.scaleSetByEnvironment": "Cỡ được đặt bên ngoài Cutzi, trong môi trường của máy tính này, nên chọn ở đây sẽ không thay đổi gì.",
+  "settings.scaleTooLarge": "{0} không vừa màn hình này, nên Cutzi được hiển thị ở {1}, cỡ lớn nhất còn vừa.",
+  "studio.freezeTrackLocked": "Hãy mở khóa track trước khi đóng băng khung hình."
 }

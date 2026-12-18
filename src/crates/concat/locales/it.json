@@ -1410,5 +1410,11 @@
   "transcript.timeSaved": "Tempo risparmiato",
   "transcript.transcribe": "Trascrivi",
   "transcript.transcribeRest": "Trascrivi il resto",
-  "transcript.transcript": "Trascrizione"
+  "transcript.transcript": "Trascrizione",
+  "captions.chooseSubtitleFiles": "Scegli i file dei sottotitoli",
+  "captions.saveCaptionsAs": "Salva i sottotitoli come",
+  "settings.scalePercent": "{0}%",
+  "settings.scaleSetByEnvironment": "La dimensione è impostata fuori da Cutzi, nell'ambiente di questo computer, quindi una scelta qui non cambierebbe nulla.",
+  "settings.scaleTooLarge": "{0} non entra in questo schermo, quindi Cutzi viene mostrato al {1}, la dimensione più grande che ci sta.",
+  "studio.freezeTrackLocked": "Sblocca la traccia prima di bloccare un fotogramma."
 }

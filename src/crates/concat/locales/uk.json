@@ -1410,5 +1410,11 @@
   "transcript.timeSaved": "Заощаджений час",
   "transcript.transcribe": "Розпізнати",
   "transcript.transcribeRest": "Розпізнати решту",
-  "transcript.transcript": "Текст мовлення"
+  "transcript.transcript": "Текст мовлення",
+  "captions.chooseSubtitleFiles": "Виберіть файли субтитрів",
+  "captions.saveCaptionsAs": "Зберегти субтитри як",
+  "settings.scalePercent": "{0}%",
+  "settings.scaleSetByEnvironment": "Розмір задано поза Cutzi, у середовищі цього комп’ютера, тож вибір тут нічого б не змінив.",
+  "settings.scaleTooLarge": "{0} не вміщується на цьому екрані, тому Cutzi показано в розмірі {1}, найбільшому з тих, що вміщуються.",
+  "studio.freezeTrackLocked": "Розблокуйте доріжку перед створенням стоп-кадру."
 }

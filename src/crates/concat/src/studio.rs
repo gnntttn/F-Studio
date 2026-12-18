@@ -1171,6 +1171,9 @@ pub struct Studio {
     /// The notice that part of the project cannot be shown, held back while
     /// the relink dialog the same open raised is up; raised when it closes.
     pub unread_pending: Option<String>,
+    /// The look for files lost while the project is open, while one runs
+    /// on a worker; see [`Studio::look_for_lost_media`].
+    lost_look: Option<project_files::LostLook>,
     /// What the confirmation sheet is asking about, while it is up.
     pub confirm: Option<Confirm>,
     /// The clip whose incoming transition is selected, while no clip is:
@@ -1586,6 +1589,8 @@ fn new_title_style(prefs: &crate::prefs::Preferences) -> Title {
         },
         crate::prefs::TitleLook::to_title,
     );
+    // Words in the interface's language: runs count characters of the
+    // words they were made for, so none come with them.
     Title {
         content: t("studio.newTitle"),
         runs: Vec::new(),
@@ -2905,6 +2910,9 @@ pub enum Confirm {
     RemoveTrack { lane: LaneId },
     /// Exporting over a file that is already at `path`.
     ReplaceExport { path: String },
+    /// Writing subtitles over a file at `path` that the save dialog never
+    /// asked about: `.srt` was added to the name it was given.
+    ReplaceSubtitles { path: String },
     /// Quitting though the project could not be saved, for `error`. A
     /// close that cannot write the project keeps the window, and without
     /// this a disk unplugged, full or read-only made a window that would
@@ -3014,10 +3022,6 @@ impl Studio {
             .and_then(|layout| layout.compact.as_ref())
             .and_then(Dock::from_saved)
             .unwrap_or_else(crate::dock::compact_dock);
-        let mut start = crate::panes::start::StartPane::default();
-        if let Some(location) = prefs.project_location() {
-            start.location = location.to_owned();
-        }
         // The remembered log level, unless this run's environment named
         // one: CONCAT_LOG is the louder ask.
         if concat_host::logs::environment_level().is_none()
@@ -3036,6 +3040,11 @@ impl Studio {
         let recents = projects::recents(&host.dirs.config);
         let text_presets = presets::all(&host.dirs);
         let saved_templates = templates::library(&host.dirs.config);
+        // The new-project sheet at the default folder for now; the folder
+        // the last project went in takes its place once it is found to be
+        // there, off this thread (see `start::offer_remembered_folder`).
+        let start = crate::panes::start::StartPane::default();
+        crate::panes::start::offer_remembered_folder(&prefs, &start.location);
         let mut studio = Self {
             prefs,
             library: Default::default(),
@@ -3074,6 +3083,7 @@ impl Studio {
             settings: crate::panes::settings::SettingsPane::default(),
             relink: crate::panes::relink::RelinkPane::default(),
             unread_pending: None,
+            lost_look: None,
             confirm: None,
             transition_selected: None,
             preview_full: false,
@@ -3092,7 +3102,8 @@ impl Studio {
             posters: HashMap::new(),
             posters_pending: HashSet::new(),
             cards: HashMap::new(),
-            project_name: t("common.untitledProject"),
+            // The start sheet's word, in the language just chosen above.
+            project_name: crate::panes::start::untitled_word(),
             dock,
             dock_aside,
             compact: false,
@@ -3266,6 +3277,34 @@ mod tests {
         write_keyable,
     };
     use crate::doc_view::{self, Kind, bench::Bench, tick};
+
+    /// A plain title starts with the interface's words in the chosen
+    /// language, and in the look kept for new titles when there is one,
+    /// not the words that look was kept from.
+    #[test]
+    fn a_new_title_is_in_the_chosen_language_and_the_kept_look() {
+        let _language = crate::i18n::language_lock();
+        let root = std::env::temp_dir().join(format!("concat-new-title-{}", std::process::id()));
+        let dirs = concat_host::AppDirs::under(&root);
+        crate::i18n::select("de", &dirs);
+        let mut prefs = crate::prefs::Preferences::default();
+        let bundled = super::new_title_style(&prefs);
+        let kept = concat_doc::model::Title {
+            content: "Words of the title it was kept from".to_owned(),
+            font_family: "Kept Face".to_owned(),
+            ..concat_doc::model::Title::default()
+        };
+        prefs.title_look = Some(crate::prefs::TitleLook::from_title(&kept));
+        let styled = super::new_title_style(&prefs);
+        crate::i18n::select(crate::i18n::ENGLISH, &dirs);
+        let _ = std::fs::remove_dir_all(&root);
+
+        assert_eq!(bundled.content, "Neuer Titel");
+        assert_eq!(bundled.font_family, "Hanken Grotesk");
+        assert_eq!(styled.content, "Neuer Titel");
+        assert_eq!(styled.font_family, "Kept Face");
+        assert!(styled.runs.is_empty());
+    }
 
     /// A ten-second clip of a file of `kind` at the start of the main
     /// lane: the bench it is on, its id, and the clip.
@@ -3908,7 +3947,8 @@ mod tests {
         // A size is a size for every title in the batch.
         assert_eq!(batch_value(ClipField::FontSize, 0.08, 0.05, 0.02), 0.08);
         assert_eq!(relative_property(ClipField::FontSize), None);
-        // Volume is absolute: different starting gains land on the same level.
+        // A level is absolute: whatever each clip was at, it lands on the
+        // knob's value, not at its old distance from the first clip.
         assert_eq!(relative_property(ClipField::Volume), None);
         for current in [0.0, 0.25, 1.0, 2.0] {
             assert_eq!(batch_value(ClipField::Volume, 0.5, 1.0, current), 0.5);

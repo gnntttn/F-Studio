@@ -2718,6 +2718,25 @@ fn labels_are_plain_words() {
     );
 }
 
+/// A batch of one kind of edit is called what each is; a mix, or nothing,
+/// is an edit.
+#[test]
+fn a_batch_is_called_what_its_edits_all_are() {
+    let split = || Command::SplitClips {
+        items: vec![],
+        at: Tick::ZERO,
+    };
+    let mark = || Command::SetMediaBeats {
+        media: "m1".parse().expect("a media id"),
+        marks: None,
+    };
+    let batch = |commands| Command::Batch { commands };
+    assert_eq!(batch(vec![split()]).label(), "Split clip");
+    assert_eq!(batch(vec![split(), split()]).label(), "Split clip");
+    assert_eq!(batch(vec![split(), mark()]).label(), "Edit");
+    assert_eq!(batch(vec![]).label(), "Edit");
+}
+
 #[test]
 fn a_stretch_becomes_a_timeline_of_its_own_and_the_first_is_not_touched() {
     let mut h = project();
