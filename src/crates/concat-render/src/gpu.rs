@@ -1250,9 +1250,10 @@ pub struct Rung {
 pub struct WgpuCompositor {
     device: wgpu::Device,
     queue: wgpu::Queue,
-    // Preserve submission order across sibling compositors. Recording and
-    // waiting for completed frames still proceed concurrently.
-    submit_order: std::sync::Arc<std::sync::Mutex<()>>,
+    // A sibling must not advance the queue while wgpu checks its last
+    // completed index. Only submit and a single bounded poll share this
+    // gate. Recording commands and waiting on callbacks stay concurrent.
+    queue_access: std::sync::Arc<std::sync::Mutex<()>>,
     /// One pipeline per blend mode, indexed as `Blend::ALL` is.
     pipelines: Vec<wgpu::RenderPipeline>,
     /// Lighten, then Darken: the two blends that sample the ground, drawn
@@ -1424,7 +1425,7 @@ pub struct WgpuCompositor {
 
 impl WgpuCompositor {
     fn enqueue(&self, buffer: wgpu::CommandBuffer) -> wgpu::SubmissionIndex {
-        let _turn = self.submit_order.lock().unwrap_or_else(|e| e.into_inner());
+        let _turn = self.queue_access.lock().unwrap_or_else(|e| e.into_inner());
         self.queue.submit([buffer])
     }
 
@@ -1858,7 +1859,7 @@ impl WgpuCompositor {
     /// waits on this one's lock or evicts what this one keeps.
     pub fn sibling(&self) -> Self {
         let mut sibling = Self::drawing_in(self.device.clone(), self.queue.clone(), self.work);
-        sibling.submit_order = self.submit_order.clone();
+        sibling.queue_access = self.queue_access.clone();
         sibling.uncaught = std::sync::Arc::clone(&self.uncaught);
         sibling.gone = std::sync::Arc::clone(&self.gone);
         sibling.hung = std::sync::Arc::clone(&self.hung);
@@ -2280,7 +2281,7 @@ impl WgpuCompositor {
         Self {
             device,
             queue,
-            submit_order: Default::default(),
+            queue_access: Default::default(),
             pipelines,
             ground_pipelines,
             upload_pipeline,
@@ -2398,11 +2399,14 @@ impl WgpuCompositor {
         };
         let mut overdue = None;
         loop {
+            let turn = self.queue_access.lock().unwrap_or_else(|e| e.into_inner());
             let look = std::time::Instant::now();
-            match self.device.poll(wgpu::PollType::Wait {
+            let status = self.device.poll(wgpu::PollType::Wait {
                 submission_index: submission.clone(),
                 timeout: Some(WAIT_SLICE.min(limit)),
-            }) {
+            });
+            drop(turn);
+            match status {
                 Ok(_) => return Ok(()),
                 Err(wgpu::PollError::Timeout) => {}
                 Err(error) => return Err(error),
@@ -2505,7 +2509,9 @@ impl WgpuCompositor {
                     {
                         return None;
                     }
-                    let _ = self.device.poll(wgpu::PollType::Poll);
+                    if let Ok(_turn) = self.queue_access.try_lock() {
+                        let _ = self.device.poll(wgpu::PollType::Poll);
+                    }
                 }
             }
         }
