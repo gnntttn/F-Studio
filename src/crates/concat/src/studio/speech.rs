@@ -72,6 +72,28 @@ impl Studio {
         }
     }
 
+    /// Reads the effects from `carried`, a project's copies, in place of
+    /// the ones read before: the catalogue is read again when either has
+    /// any. A project with none, after one with none, costs nothing.
+    pub fn carry_from(&mut self, carried: Option<std::path::PathBuf>) {
+        let holds = |folder: &Option<std::path::PathBuf>| {
+            folder.as_deref().is_some_and(|folder| {
+                concat_effects::package_folders(folder).is_ok_and(|found| !found.is_empty())
+            })
+        };
+        // The last save may already have pruned the copies on disk.
+        // Unload them from the live catalogue even in that case.
+        let reread = holds(&carried)
+            || (self.carried.is_some()
+                && concat_effects::Catalogue::builtin()
+                    .packages()
+                    .any(|p| p.carried));
+        self.carried = carried;
+        if reread {
+            self.reload_packages(false);
+        }
+    }
+
     /// Rebuilds the catalogue from the built-ins and the packages in
     /// `AppDirs::effects`, and says in the window what would not load: the first
     /// reason and how many more, with every reason in the log, so an
@@ -108,7 +130,17 @@ impl Studio {
         // there may be hundreds, and a trial is a pipeline built and run.
         let mut trials = concat_host::packs::Trials::open(&self.host.dirs);
         let library = concat_host::packs::effects(&self.host.dirs);
-        let refused = Catalogue::install_with(&dir, &library, &mut |package| {
+        let recalled = concat_host::packs::recalled(&self.host.dirs);
+        // The copies the project open keeps of the effects it uses: the
+        // folder of the project open, or of the one about to open.
+        let carried = self.carried.clone();
+        let sources = concat_effects::Sources {
+            own: &dir,
+            library: &library,
+            carried: carried.as_deref(),
+            recalled: &recalled,
+        };
+        let refused = Catalogue::install_with(&sources, &mut |package| {
             let kept = package.folder.as_deref().filter(|_| package.library);
             if kept.is_some_and(|folder| trials.passed(folder)) {
                 return Ok(());
@@ -137,6 +169,12 @@ impl Studio {
             Ok(())
         });
         trials.save();
+        if !refused.recalled.is_empty() {
+            log::info!(
+                "effects: the library has taken back {}; they are not offered",
+                refused.recalled.join(", ")
+            );
+        }
         for error in &refused.library {
             log::warn!("effects: a package of the library was refused: {error}; it is not offered");
         }

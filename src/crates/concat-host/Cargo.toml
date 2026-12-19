@@ -51,6 +51,12 @@ rustls-native-certs = "0.8"
 # A finished download is checked against the digest its table carries
 # before anything is allowed to call it installed; see models.rs.
 sha2 = "0.10"
+# The library's index is taken only when its signatures stand; see
+# packs/index.rs. The same ring as rustls's, and the base64 the API has.
+ring = "0.17"
+base64 = "0.22"
+# Stage project effects on the destination drive before replacing a copy.
+tempfile = "3"
 # The log facade. The engine writes `log::warn!` and logs.rs is what puts
 # the line in a file; a phone puts it in logcat as well.
 log = { version = "0.4", features = ["std"] }
@@ -63,7 +69,6 @@ serde = { version = "1", features = ["derive"] }
 toml = "1.1"
 schemars = { workspace = true, optional = true }
 serde_json.workspace = true
-base64 = "0.22"
 zip = { version = "4.6", default-features = false, features = ["deflate"] }
 
 # Engine-owned audio playback: cpal talks to the output device, memmap2 keeps
@@ -100,9 +105,6 @@ windows-sys = { version = "0.61", features = [
   # route.rs: the per-user proxy settings, and the proxy script they name.
   "Win32_Networking_WinHttp",
 ] }
-
-[dev-dependencies]
-tempfile = "3"
 
 [lints]
 workspace = true

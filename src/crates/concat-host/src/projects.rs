@@ -366,8 +366,9 @@ pub fn open(path: &str) -> Result<ProjectInfo, String> {
 /// [`concat_doc::save::save_document`] - written beside the old one,
 /// flushed, read back, the old save kept as `.prev`, swapped in - and then
 /// the manifest with the project's `name` and the `frame` its showing
-/// timeline is in, in this process's write order: a snapshot older than
-/// one already written is skipped whole (see [`save_ordered`]).
+/// timeline is in, then the project's copies of the effects it uses. A
+/// snapshot older than one already written is skipped whole (see
+/// [`save_ordered`]).
 pub fn save_document_ordered(
     root: &Path,
     document_file: &Path,
@@ -413,6 +414,14 @@ pub fn save_document_ordered(
     let current = std::fs::read(manifest_path(root)).ok();
     if current.as_deref() != Some(encoded.as_slice()) {
         replace_whole(&manifest_path(root), &encoded)?;
+    }
+    // Keep the folder's turn through the copies too: even an older save
+    // that wrote its document first must not prune a newer edit's effects
+    // after that edit lands. A project with no packages or copies need
+    // not load the catalogue.
+    let used = document.packages();
+    if !used.is_empty() || crate::carried::folder(root).is_dir() {
+        crate::carried::carry(root, &used, concat_effects::Catalogue::builtin());
     }
     Ok(Saved::Written)
 }

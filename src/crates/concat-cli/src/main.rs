@@ -182,10 +182,12 @@ fn main() -> Result<(), Box<dyn Error>> {
     if matches!(command, Command::Api { .. } | Command::Serve { .. })
         && let Ok(dirs) = concat_host::AppDirs::locate()
     {
-        let refused = concat_effects::Catalogue::install(
-            &dirs.effects(),
-            &concat_host::packs::effects(&dirs),
-        );
+        let refused = concat_effects::Catalogue::install(&concat_effects::Sources {
+            own: &dirs.effects(),
+            library: &concat_host::packs::effects(&dirs),
+            carried: None,
+            recalled: &concat_host::packs::recalled(&dirs),
+        });
         for error in refused.all() {
             log::warn!("effects: a package was not loaded: {error}");
         }
@@ -218,7 +220,14 @@ fn main() -> Result<(), Box<dyn Error>> {
         } => {
             if let Some(folder) = &packages {
                 let dirs = concat_host::AppDirs::locate()?;
-                let refused = concat_effects::Catalogue::install(&dirs.effects(), folder);
+                // The folder named is the one asked to be drawn: what the
+                // app's library has recalled does not stand in its way.
+                let refused = concat_effects::Catalogue::install(&concat_effects::Sources {
+                    own: &dirs.effects(),
+                    library: folder,
+                    carried: None,
+                    recalled: &[],
+                });
                 for error in refused.all() {
                     log::warn!("effects: a package was not loaded: {error}");
                 }

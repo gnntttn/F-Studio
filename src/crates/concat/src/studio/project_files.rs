@@ -190,6 +190,13 @@ impl Studio {
         let saved = std::fs::metadata(projects::manifest_path(std::path::Path::new(&info.path)))
             .and_then(|meta| meta.modified())
             .ok();
+        // The effects the project keeps copies of are in the catalogue
+        // before it opens: what reads its links as it opens - stand-ins
+        // for retired effects, the notice of ones not installed - finds
+        // them there.
+        self.carry_from(Some(concat_host::carried::folder(std::path::Path::new(
+            &info.path,
+        ))));
         match Session::open_info(&info) {
             Ok(session) => {
                 if let Err(error) = projects::remember(&self.host.dirs.config, &info) {
@@ -343,6 +350,7 @@ impl Studio {
             }
             Err(error) => {
                 self.host.open_projects.release(&info.path);
+                self.carry_from(None);
                 Err(error)
             }
         }
@@ -534,6 +542,7 @@ impl Studio {
             self.host.open_projects.release(session.path());
         }
         self.session = None;
+        self.carry_from(None);
         self.refresh_document();
         // No question about this project's files stays up over the launch
         // screen, and none of its answers outlive it.

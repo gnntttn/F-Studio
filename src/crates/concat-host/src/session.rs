@@ -445,8 +445,8 @@ impl Session {
 }
 
 /// Writes a save captured by [`Session::prepare_save`]: the document
-/// through [`concat_doc::save::save_document`], then the manifest. A
-/// snapshot older than one already written is skipped.
+/// through [`concat_doc::save::save_document`], then the manifest and the
+/// project's effects. A snapshot older than one already written is skipped.
 pub fn write_save(pending: &PendingSave) -> Result<(), String> {
     projects::save_document_ordered(
         &pending.folder,
@@ -726,6 +726,64 @@ mod tests {
             !reopened.can_undo(),
             "history is the session's, not the file's"
         );
+    }
+
+    #[test]
+    fn a_superseded_autosave_cannot_prune_the_newer_projects_effects() {
+        let scratch = tempfile::tempdir().expect("scratch");
+        let info = made(scratch.path());
+        let mut session = Session::open_info(&info).expect("opens");
+        let older = session.prepare_save(None);
+
+        // A look on another computer, then brought here in the project.
+        // Keep this test's catalogue local, away from other sessions.
+        let table = scratch.path().join("portable.cube");
+        std::fs::write(
+            &table,
+            "LUT_3D_SIZE 2\n0 0 0\n1 0 0\n0 1 0\n1 1 0\n0 0 1\n1 0 1\n0 1 1\n1 1 1\n",
+        )
+        .expect("table");
+        let own = scratch.path().join("own");
+        let id = concat_effects::looks::import(&own, &table).expect("imports");
+        let mut catalogue = concat_effects::Catalogue::new();
+        assert!(catalogue.load_dir(&own).is_empty());
+        let item = session
+            .apply(&Command::AddTextClip {
+                start: concat_doc::Tick::ZERO,
+                len: None,
+                lane: None,
+                above: false,
+                offset_y: None,
+                title: None,
+            })
+            .expect("adds a title")
+            .applied
+            .created
+            .expect("created")
+            .typed()
+            .expect("item");
+        session
+            .apply(&Command::UpdateClip {
+                item,
+                patch: commands::ItemPatch {
+                    effects: Some(vec![concat_doc::model::Effect::new(
+                        commands::placeholder(),
+                        &id,
+                    )]),
+                    ..Default::default()
+                },
+            })
+            .expect("applies the look");
+
+        let root = Path::new(&info.path);
+        let copy = crate::carried::folder(root).join(&id).join("effect.toml");
+        crate::carried::carry(root, &session.document().packages(), &catalogue);
+        session.save(None).expect("writes the newer edit");
+        assert!(copy.is_file());
+        write_save(&older).expect("skips the stale autosave");
+        assert!(copy.is_file(), "the newer edit keeps its only local copy");
+        let reopened = Session::open_info(&info).expect("reopens");
+        assert!(reopened.document().packages().contains(id.as_str()));
     }
 
     #[test]
