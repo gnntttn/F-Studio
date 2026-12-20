@@ -49,7 +49,7 @@ data class ExportChoice(val shortSide: Int, val fps: Int?, val quality: ExportQu
      * promises is the size written.
      */
     fun estimate(width: Int, height: Int, timelineFps: Double, duration: Double): Long {
-        val (w, h) = ExportManager.sized(width, height, shortSide)
+        val (w, h) = outputSize(width, height, shortSide)
         val rate = fps?.toDouble() ?: timelineFps.coerceAtLeast(1.0)
         val mbps = 16.0 * 2.0.pow((16 - quality.crf) / 5.0) * (w.toDouble() * h / (1920.0 * 1080.0)) * (rate / 30.0)
         val videoBits = (mbps * 1_000_000.0).coerceIn(500_000.0, 200_000_000.0) * duration
@@ -58,17 +58,14 @@ data class ExportChoice(val shortSide: Int, val fps: Int?, val quality: ExportQu
     }
 }
 
-/** The short sides the sheet offers, and the names it gives them. */
-val EXPORT_SIDES = listOf(480 to "480p", 720 to "720p", 1080 to "1080p", 1440 to "2K", 2160 to "4K")
-
 /** The frame rates the sheet offers besides the timeline's own. */
 val EXPORT_RATES = listOf(24, 25, 30, 50, 60)
 
 sealed interface ExportState {
     data object Idle : ExportState
-    data class Running(val job: String, val title: String, val stage: String, val fraction: Float, val highResolution: Boolean) : ExportState
+    data class Running(val job: String, val title: String, val stage: String, val fraction: Float, val retry: ExportChoice?) : ExportState
     data class Done(val title: String, val file: File, val published: Uri?, val note: String?) : ExportState
-    data class Failed(val title: String, val message: String, val cancelled: Boolean, val retry1080: Boolean = false) : ExportState
+    data class Failed(val title: String, val message: String, val cancelled: Boolean, val retry: ExportChoice? = null) : ExportState
 }
 
 /**
@@ -107,7 +104,7 @@ class ExportManager(private val context: Context, private val api: ConcatApi, pr
             is ApiEvent.Done -> finish(running.title, File(event.output))
             is ApiEvent.Failed -> {
                 val cancelled = event.code == "cancelled"
-                val encoderRejected = !cancelled && running.highResolution &&
+                val encoderRejected = !cancelled && running.retry != null &&
                     (event.message.contains("encode failed", ignoreCase = true) ||
                         event.message.contains("encoder", ignoreCase = true))
                 if (encoderRejected) Log.w(TAG, "high-resolution export failed: ${event.message}")
@@ -115,25 +112,28 @@ class ExportManager(private val context: Context, private val api: ConcatApi, pr
                     running.title,
                     if (encoderRejected) context.getString(R.string.phoneExport_encoderRejected) else event.message,
                     cancelled,
-                    retry1080 = encoderRejected,
+                    retry = if (encoderRejected) running.retry else null,
                 )
             }
         }
     }
 
     /** The sheet's last choice, kept between exports and launches. */
-    var lastChoice: ExportChoice
-        get() {
-            val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            val side = prefs.getInt("side", 1080).takeIf { s -> EXPORT_SIDES.any { it.first == s } } ?: 1080
-            val fps = prefs.getInt("fps", 0).takeIf { it in EXPORT_RATES }
-            val quality = runCatching { ExportQuality.valueOf(prefs.getString("quality", null) ?: "") }.getOrDefault(ExportQuality.Recommended)
-            return ExportChoice(side, fps, quality)
-        }
-        set(choice) {
-            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-                .putInt("side", choice.shortSide).putInt("fps", choice.fps ?: 0).putString("quality", choice.quality.name).apply()
-        }
+    private val _choice by lazy {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val side = savedSide(prefs.getInt("side", 1080))
+        val fps = prefs.getInt("fps", 0).takeIf { it in EXPORT_RATES }
+        val quality = runCatching { ExportQuality.valueOf(prefs.getString("quality", null) ?: "") }.getOrDefault(ExportQuality.Recommended)
+        MutableStateFlow(ExportChoice(side, fps, quality))
+    }
+    val choice: StateFlow<ExportChoice> get() = _choice
+
+    fun select(choice: ExportChoice) {
+        if (_choice.value == choice) return
+        _choice.value = choice
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putInt("side", choice.shortSide).putInt("fps", choice.fps ?: 0).putString("quality", choice.quality.name).apply()
+    }
 
     /** Starts rendering [path] as [choice] says; the frame keeps the timeline's shape. */
     suspend fun start(path: String, title: String, width: Int, height: Int, choice: ExportChoice, timelineFps: Double = 30.0): Result<Unit> {
@@ -147,31 +147,32 @@ class ExportManager(private val context: Context, private val api: ConcatApi, pr
 
     private suspend fun startExport(path: String, title: String, width: Int, height: Int, choice: ExportChoice, timelineFps: Double): Result<Unit> {
         if (_state.value is ExportState.Running) return Result.failure(IllegalStateException(context.getString(R.string.phoneExport_alreadyRunning)))
-        val (w, h) = sized(width, height, choice.shortSide)
-        lastChoice = choice
-        val highResolution = choice.shortSide > 1080
-        val codec = if (highResolution) {
-            val support = withContext(Dispatchers.IO) {
-                runCatching { findHighResolutionCodec(w, h, choice.fps?.toDouble() ?: timelineFps) }
-            }
-            support.exceptionOrNull()?.let { Log.w(TAG, "could not query the phone's encoders", it) }
-            val supported = support.getOrNull()
-            if (support.isSuccess && supported == null) {
-                _state.value = ExportState.Failed(
-                    title, context.getString(R.string.phoneExport_encoderRejected),
-                    cancelled = false, retry1080 = true,
-                )
-                return Result.success(Unit)
-            }
-            supported ?: "h264"
-        } else "h264"
+        val (w, h) = outputSize(width, height, choice.shortSide)
+        select(choice)
+        val plan = withContext(Dispatchers.IO) {
+            runCatching { findEncoder(w, h, choice.fps?.toDouble() ?: timelineFps) }
+                .getOrElse {
+                    Log.w(TAG, "could not query the phone's encoders", it)
+                    // Still try the requested dimensions if the capabilities API itself failed.
+                    EncoderPlan("h264", 1080)
+                }
+        }
+        val retry = plan.retrySide?.let { choice.copy(shortSide = it, fps = 30) }
+        val codec = plan.codec
+        if (codec == null) {
+            _state.value = ExportState.Failed(
+                title, context.getString(R.string.phoneExport_encoderRejected),
+                cancelled = false, retry = retry,
+            )
+            return Result.success(Unit)
+        }
         val dir = File(context.cacheDir, "exports").apply { mkdirs() }
         val safe = title.replace(Regex("[^A-Za-z0-9 _-]"), "_").ifBlank { "Cutzi" }
         val output = File(dir, "$safe-${System.currentTimeMillis()}.mp4")
         return try {
             val job = api.exportRun(path, output.absolutePath, w, h, choice.quality.crf, choice.quality.preset, choice.fps, codec)
             val caught = synchronized(this) {
-                _state.value = ExportState.Running(job, title, "starting", 0f, highResolution)
+                _state.value = ExportState.Running(job, title, "starting", 0f, retry)
                 early.remove(job)
             }
             caught?.let(::handle)
@@ -267,29 +268,18 @@ class ExportManager(private val context: Context, private val api: ConcatApi, pr
         private const val PREFS = "app.concat.editor.export"
 
         /** Match the exact frame orientation and rate the export will send. */
-        private fun findHighResolutionCodec(width: Int, height: Int, fps: Double): String? {
-            val encoders = MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos.filter { it.isEncoder }
-            val avc = MediaFormat.MIMETYPE_VIDEO_AVC to "h264"
-            val hevc = MediaFormat.MIMETYPE_VIDEO_HEVC to "hevc"
-            val choices = if (minOf(width, height) >= 2160) listOf(hevc, avc) else listOf(avc, hevc)
-            for ((mime, codec) in choices) {
-                if (encoders.any { encoder ->
+        private fun findEncoder(width: Int, height: Int, fps: Double): EncoderPlan {
+            val encoders by lazy { MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos.filter { it.isEncoder } }
+            return encoderPlan(minOf(width, height), fps) { codec, rate ->
+                val mime = if (codec == "hevc") MediaFormat.MIMETYPE_VIDEO_HEVC else MediaFormat.MIMETYPE_VIDEO_AVC
+                encoders.any { encoder ->
                     if (encoder.supportedTypes.none { it.equals(mime, ignoreCase = true) }) false
                     else runCatching {
                         encoder.getCapabilitiesForType(mime).videoCapabilities
-                            ?.areSizeAndRateSupported(width, height, fps) == true
+                            ?.areSizeAndRateSupported(width, height, rate) == true
                     }.getOrDefault(false)
-                }) return codec
+                }
             }
-            return null
-        }
-
-        /** The timeline's shape with its short side at [short], both even. */
-        internal fun sized(width: Int, height: Int, short: Int): Pair<Int, Int> {
-            if (width <= 0 || height <= 0) return 1080 to 1920
-            val scale = short.toDouble() / minOf(width, height)
-            fun even(v: Double) = (Math.round(v / 2) * 2).toInt().coerceAtLeast(2)
-            return even(width * scale) to even(height * scale)
         }
     }
 }

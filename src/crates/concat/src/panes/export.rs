@@ -48,6 +48,8 @@ pub enum ExportMsg {
     /// The sheet is dismissed.
     Close,
     NameEdited(String),
+    /// Index into the current timeline's resolution list.
+    ResolutionChanged(i32),
     RateChanged(i32),
     CodecChanged(i32),
     TenBitChanged(bool),
@@ -148,17 +150,22 @@ impl ExportPane {
                 self.open = true;
                 self.phase = ExportPhase::Idle;
                 self.message.clear();
-                // The timeline's own size: the one rung that can be picked;
-                // and its own rate, first on the rate list. Destination
+                // Start at the timeline's own size and rate. Destination
                 // folder is set when the project opens (#750 / #836): the
                 // project folder, or a Browse pick remembered for it.
-                self.resolution = Self::own_rung(studio);
+                self.resolution = Self::own_rung(studio.output_size());
                 self.rate = 0;
                 self.footage_bpp = footage_bpp(studio);
                 self.follow_canvas(studio);
             }
             ExportMsg::Close => self.open = false,
             ExportMsg::NameEdited(name) => self.name = name,
+            ExportMsg::ResolutionChanged(index) => {
+                let ladder = Self::ladder(studio.output_size());
+                if (index as usize) < ladder.len() {
+                    self.resolution = index as usize;
+                }
+            }
             ExportMsg::RateChanged(index) => {
                 self.rate = (index.max(0) as usize).min(Self::rates(studio).len() - 1);
             }
@@ -264,13 +271,19 @@ impl ExportPane {
     /// The resolution ladder for this project: the standard short sides,
     /// with the project's own among them where it is not already - a
     /// custom frame has its own rung - from largest to smallest.
-    fn ladder(studio: &Studio) -> Vec<u32> {
-        let mut rungs: Vec<u32> = EXPORT_SHORT_SIDES.to_vec();
-        let own = Self::own_short(studio);
+    fn ladder(project: (u32, u32)) -> Vec<u32> {
+        let own = Self::own_short(project);
+        let mut rungs = EXPORT_SHORT_SIDES.to_vec();
+        // Very wide or tall custom projects can exceed the renderer's
+        // limit on the long edge even when the short edge is only 2160.
+        rungs.retain(|&short| {
+            let (width, height) = Self::frame_for(project, short);
+            width.max(height) <= concat_core::frame::MAX_SIDE
+        });
         if !rungs.contains(&own) {
             rungs.push(own);
+            rungs.sort_unstable_by(|a, b| b.cmp(a));
         }
-        rungs.sort_unstable_by(|a, b| b.cmp(a));
         rungs
     }
 
@@ -315,41 +328,41 @@ impl ExportPane {
     }
 
     /// The project's short side, in pixels.
-    fn own_short(studio: &Studio) -> u32 {
-        let (width, height) = studio.output_size();
+    fn own_short((width, height): (u32, u32)) -> u32 {
         width.min(height).max(2)
     }
 
-    /// The rung of the ladder that is the project's own size: the one
-    /// the sheet lets be picked, since an edit exports at the size it was
-    /// cut at. https://github.com/jub0t/Concat/issues/109
-    fn own_rung(studio: &Studio) -> usize {
-        let own = Self::own_short(studio);
-        Self::ladder(studio)
+    /// The default choice also marks the timeline's own size in the menu.
+    fn own_rung(project: (u32, u32)) -> usize {
+        let own = Self::own_short(project);
+        Self::ladder(project)
             .iter()
             .position(|rung| *rung == own)
             .unwrap_or(0)
     }
 
-    /// `short` scaled along the project's aspect and rounded to even
-    /// dimensions, which is what the encoder's chroma subsampling needs.
-    fn frame_for(studio: &Studio, short: u32) -> (u32, u32) {
-        let (project_w, project_h) = studio.output_size();
-        let (project_w, project_h) = (project_w.max(1) as f64, project_h.max(1) as f64);
-        let even = |side: f64| ((side / 2.0).round() as u32 * 2).max(2);
-        if project_w >= project_h {
-            (even(short as f64 * project_w / project_h), short)
-        } else {
-            (short, even(short as f64 * project_h / project_w))
-        }
+    /// Scale both orientations along the short edge. Chroma subsampling
+    /// needs even dimensions, including on custom timelines.
+    fn frame_for((width, height): (u32, u32), short: u32) -> (u32, u32) {
+        let scale = f64::from(short) / f64::from(Self::own_short((width, height)));
+        let even = |side: u32| ((f64::from(side) * scale / 2.0).round() as u32 * 2).max(2);
+        (even(width), even(height))
     }
 
-    /// The frame the export renders at: the sheet's rung of the ladder,
-    /// along the project's aspect.
+    fn resolution_name((width, height): (u32, u32)) -> String {
+        let label = match (width.max(height), width.min(height)) {
+            (3840 | 4096, 2160) => "4K · ",
+            _ => "",
+        };
+        format!("{label}{width} × {height}")
+    }
+
+    /// The frame the export renders at, along the project's aspect.
     pub fn size(&self, studio: &Studio) -> (u32, u32) {
-        let ladder = Self::ladder(studio);
+        let project = studio.output_size();
+        let ladder = Self::ladder(project);
         let short = ladder[self.resolution.min(ladder.len() - 1)];
-        Self::frame_for(studio, short)
+        Self::frame_for(project, short)
     }
 
     /// The bitrate the file is written at, in kbps: the typed one, or the
@@ -648,6 +661,18 @@ impl ExportPane {
             .count();
         let frame = showing_frame(studio);
         let container = self.codec(studio).container();
+        let project = studio.output_size();
+        let ladder = Self::ladder(project);
+        let resolution_details: Vec<SharedString> = ladder
+            .iter()
+            .map(|&short| {
+                if short == Self::own_short(project) {
+                    t("export.timelineSize").into()
+                } else {
+                    SharedString::new()
+                }
+            })
+            .collect();
         ExportData {
             open: self.open,
             name: self.name.as_str().into(),
@@ -669,17 +694,15 @@ impl ExportPane {
                 tf("export.contentsClips", &[&clips])
             }
             .into(),
-            resolution: self.resolution as i32,
+            resolution: self.resolution.min(ladder.len() - 1) as i32,
             resolutions: {
-                let sizes: Vec<SharedString> = Self::ladder(studio)
-                    .iter()
-                    .map(|rung| {
-                        let (width, height) = Self::frame_for(studio, *rung);
-                        format!("{width} × {height}").into()
-                    })
+                let sizes: Vec<SharedString> = ladder
+                    .into_iter()
+                    .map(|short| Self::resolution_name(Self::frame_for(project, short)).into())
                     .collect();
                 ModelRc::new(VecModel::from(sizes))
             },
+            resolution_details: ModelRc::new(VecModel::from(resolution_details)),
             rate: self.rate as i32,
             rates: {
                 let names: Vec<SharedString> = Self::rates(studio)
@@ -886,6 +909,36 @@ fn file_name(typed: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn hd_timelines_can_export_uhd_in_both_orientations() {
+        for (project, uhd) in [((1920, 1080), (3840, 2160)), ((1080, 1920), (2160, 3840))] {
+            let rungs = ExportPane::ladder(project);
+            assert_eq!(rungs, [2160, 1440, 1080, 720]);
+            let own = rungs[ExportPane::own_rung(project)];
+            assert_eq!(ExportPane::frame_for(project, own), project);
+            let output = ExportPane::frame_for(project, rungs[0]);
+            assert_eq!(output, uhd);
+            assert_eq!(ExportPane::own_rung(uhd), 0);
+            assert!(ExportPane::resolution_name(output).starts_with("4K"));
+            assert_eq!(recommended_kbps(output, 30.0, 1.0, None), 40_000);
+        }
+    }
+
+    #[test]
+    fn custom_timelines_keep_their_own_size_and_only_offer_renderable_frames() {
+        let project = (6400, 1280);
+        let rungs = ExportPane::ladder(project);
+        assert_eq!(rungs, [1440, 1280, 1080, 720]);
+        let own = rungs[ExportPane::own_rung(project)];
+        assert_eq!(ExportPane::frame_for(project, own), project);
+        assert_eq!(ExportPane::frame_for((1080, 1080), 2160), (2160, 2160));
+        assert_eq!(ExportPane::resolution_name((2160, 2160)), "2160 × 2160");
+        assert_eq!(ExportPane::ladder((1, 8192)), [2]);
+        assert_eq!(ExportPane::frame_for((1, 8192), 2), (2, 8192));
+        assert_eq!(ExportPane::frame_for((720, 1280), 2160), (2160, 3840));
+        assert_eq!(ExportPane::frame_for((1000, 1501), 1080), (1080, 1622));
+    }
 
     /// The bitrate recommended never throws away footage nobody asked to
     /// make smaller: a

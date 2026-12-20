@@ -160,6 +160,9 @@ class ConcatApi(val engine: EngineBridge) {
             .put("crf", crf)
             .put("preset", preset)
             .put("codec", codec)
+            // The engine feeds MediaCodec 8-bit frames. Tone-map HDR projects to SDR
+            // instead of requesting a 10-bit encoder that the bridge cannot supply.
+            .put("hdr", false)
         if (fps != null) run.put("rateNum", fps).put("rateDen", 1)
         val started = request(run) as JSONObject
         return started.getString("job")

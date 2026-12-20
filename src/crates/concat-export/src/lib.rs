@@ -5177,6 +5177,72 @@ mod tests {
         let _ = std::fs::remove_file(&source);
     }
 
+    /// Ask for twice the source dimensions, then check the video stream
+    /// in the finished MP4 against the size requested by the export sheet.
+    /// One frame each way, with FFmpeg's built-in software encoder so this
+    /// checks both orientations even on a runner without hardware encoding.
+    #[cfg(not(any(target_os = "android", target_os = "ios")))]
+    #[test]
+    fn a_4k_export_writes_the_requested_size_in_both_orientations() {
+        let gpu = WgpuCompositor::new();
+        if gpu.is_none() && !concat_render::gpu::software_asked() {
+            assert!(
+                std::env::var_os("CONCAT_REQUIRE_GPU").is_none(),
+                "{NO_RENDERER}"
+            );
+            return;
+        }
+        let dir = std::env::temp_dir().join(format!("concat-export-4k-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("a temp folder");
+        for (width, height) in [(3840, 2160), (2160, 3840)] {
+            let source = dir.join(format!("{width}.jpg"));
+            let jpeg =
+                concat_media::jpeg(&Frame::black(width / 2, height / 2), 90).expect("a still");
+            std::fs::write(&source, jpeg).expect("writes the still");
+            let mut still = clip("image", 0, 0.0, 1.0 / 30.0, 0.0);
+            still.path = source.to_string_lossy().into_owned();
+            still.media_width = Some(width / 2);
+            still.media_height = Some(height / 2);
+            let request = ExportRequest {
+                output: dir
+                    .join(format!("{width}.mp4"))
+                    .to_string_lossy()
+                    .into_owned(),
+                width,
+                height,
+                rate_num: 30,
+                rate_den: 1,
+                codec: VideoCodec::Mpeg4,
+                crf: 23,
+                preset: "ultrafast".into(),
+                ten_bit: false,
+                rate_mode: RateMode::Vbr,
+                bitrate_kbps: 0,
+                color_range: concat_media::ColorRange::Limited,
+                color_space: ColorSpace::Sdr,
+                hdr: false,
+                canvas: [0, 0, 0, 255],
+                clips: vec![still],
+                effect_time_offset: 0.0,
+                resume: None,
+            };
+            let reporter = Reporter {
+                progress: &mut |_, _, _| {},
+                cancel: &AtomicBool::new(false),
+            };
+            let written = render_on(
+                &request,
+                gpu.as_ref().map(WgpuCompositor::sibling),
+                reporter,
+            )
+            .expect("exports one frame at 4K");
+            let info = concat_media::probe(&written).expect("probes the exported file");
+            let video = info.require_video().expect("a video stream");
+            assert_eq!((video.width, video.height), (width, height));
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
     /// A wide clip scaled up on a tall frame keeps the detail its file has
     /// (#989): 2-pixel stripes on a 384-wide source, fitted 108 wide and
     /// scaled back to one to one, come out as stripes, not the grey they

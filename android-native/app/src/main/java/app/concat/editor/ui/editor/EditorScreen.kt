@@ -56,6 +56,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -91,6 +92,7 @@ import app.concat.editor.api.Clip
 import app.concat.editor.api.ClipKind
 import app.concat.editor.api.ProjectView
 import app.concat.editor.concat
+import app.concat.editor.export.resolutionLabel
 import app.concat.editor.ui.components.AccentButton
 import app.concat.editor.ui.components.ConcatIcon
 import app.concat.editor.ui.components.IconAction
@@ -173,7 +175,8 @@ fun EditorScreen(path: String, session: Int, onClosed: () -> Unit, startTool: St
     if (panel != null) shownPanel = panel
     var catalogueShelf by remember { mutableStateOf<Shelf?>(null) }
     var catalogueAdjust by remember { mutableStateOf(false) }
-    var exporting by remember { mutableStateOf(false) }
+    val exportChoice by model.exports.choice.collectAsStateWithLifecycle()
+    var exporting by rememberSaveable(path, session) { mutableStateOf(false) }
     var renaming by remember { mutableStateOf(false) }
     var fullscreen by remember { mutableStateOf(false) }
     var inlineEdit by remember { mutableStateOf<String?>(null) }
@@ -257,7 +260,7 @@ fun EditorScreen(path: String, session: Int, onClosed: () -> Unit, startTool: St
         Column(Modifier.fillMaxSize()) {
             TopBar(
                 name = view?.name ?: "",
-                resolution = view?.let { resolutionLabel(it) } ?: "",
+                resolution = view?.let { resolutionLabel(it.width, it.height, exportChoice.shortSide) } ?: "",
                 canExport = view != null && view.clips.isNotEmpty(),
                 onClose = { model.close(onClosed) },
                 onRename = { renaming = true },
@@ -488,14 +491,6 @@ private fun PanelSlot(visible: Boolean, modifier: Modifier, content: @Composable
         enter = slideInVertically(Motion.tweenMedium()) { it } + fadeIn(Motion.tweenShort()),
         exit = slideOutVertically(Motion.tweenShort()) { it } + fadeOut(Motion.tweenShort()),
     ) { content() }
-}
-
-private fun resolutionLabel(view: ProjectView): String = when (minOf(view.width, view.height)) {
-    in 2000..Int.MAX_VALUE -> "4K"
-    in 1300..1999 -> "2K"
-    in 1000..1299 -> "1080P"
-    in 700..999 -> "720P"
-    else -> "${minOf(view.width, view.height)}P"
 }
 
 @Composable
