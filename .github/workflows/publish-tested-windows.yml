@@ -299,6 +299,26 @@ jobs:
           - أضفنا مدوّنة أخبار Cutzi على ويندوز وأصلحنا لصق النصوص بالاختصار Ctrl+V وزر الفأرة الأيمن.
           NOTES
           fi
+          if [[ "$VERSION" == "0.2.29" ]]; then
+            cat >> "$RUNNER_TEMP/notes.md" <<'NOTES029'
+
+          ### What's new in Cutzi 0.2.29
+
+          - **Windows and Android** · Ask AI Director for animated titles, zooms, splits or cuts. Review the plan before applying it. Open Settings in a Windows project or Skills on Android.
+          - **Privacy** · AI Director is optional. Your chosen provider receives your request, clip timings, media types and timeline text. Bring your own API key. Provider charges may apply.
+          - **Windows** · Edit video from its transcript, turn longer videos into vertical shorts with face-aware framing, and arrange clips to the beat. Import and export SRT subtitles, adjust several clips' volume together and relink missing media.
+          - **Projects** · Windows projects can carry the external effects they use. Downloading new packs depends on the upstream catalog, which returned HTTP 404 during release checks. Existing local effects remain usable.
+          - **Reliability** · Improved saving and graphics recovery on Windows. Android saves shortly after edits and when you switch apps. Recent projects show their storage size.
+
+          ### الجديد في Cutzi 0.2.29
+
+          - **ويندوز وأندرويد** · اطلب من AI Director تحريك عنوان أو تقريب المشهد أو تقسيم مقطع أو قصّه. راجع الخطة قبل تطبيقها. افتحه من الإعدادات داخل المشروع على ويندوز أو من قسم المهارات على أندرويد.
+          - **الخصوصية** · استخدام المخرج الذكي اختياري ويتطلب مفتاحك الخاص. يستقبل المزوّد الذي تختاره طلبك وتوقيت المقاطع وأنواع الوسائط ونصوص الخط الزمني، وقد يفرض رسومًا.
+          - **ويندوز** · قصّ الفيديو من نص الكلام، وحوّل المقاطع الطويلة إلى مقاطع عمودية مع مراعاة مواضع الوجوه، ورتّب اللقطات على الإيقاع. يمكنك أيضًا استيراد ملفات الترجمة SRT وتصديرها وضبط صوت عدة مقاطع معًا وإعادة ربط الملفات المفقودة.
+          - **المشاريع** · يمكن حفظ المؤثرات الخارجية المستخدمة مع مشروع ويندوز. تعذّر تنزيل حزم جديدة أثناء الفحص بسبب خطأ 404 في رابط المكتبة. تبقى المؤثرات المحلية متاحة.
+          - **الاستقرار** · حسّنّا الحفظ والتعافي من أعطال الرسوميات على ويندوز. يحفظ أندرويد تعديلاتك بعد لحظات وعند الانتقال لتطبيق آخر. تعرض المشاريع الأخيرة المساحة التي تشغلها.
+          NOTES029
+          fi
           publish_flags=(--latest)
           if [[ -n "$ANDROID_RUN" ]]; then
             publish_flags=(--draft)

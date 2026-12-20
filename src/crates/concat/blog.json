@@ -1,5 +1,119 @@
 [
   {
+    "date": "2026-12-20",
+    "cover": "bokeh",
+    "text": {
+      "ar": [
+        "المخرج الذكي في Cutzi 0.2.29",
+        "افتح AI Director من إعدادات المشروع على ويندوز أو من قسم المهارات على أندرويد. أدخل مفتاحك واطلب عنوانًا متحركًا أو تقريبًا للمشهد، ثم راجع الخطة قبل تطبيقها. على ويندوز يمكنك أيضًا قصّ الفيديو من نص الكلام وصنع مقاطع عمودية. وعلى أندرويد تُحفظ التعديلات تلقائيًا عند مغادرة التطبيق."
+      ],
+      "az": [
+        "Cutzi 0.2.29 · AI Director ilə hərəkətli başlıqlar",
+        "Windows-da layihə parametrlərindən, Android-də isə Skills bölməsindən AI Director açın. Öz API açarınızla hərəkətli başlıq və ya yaxınlaşdırma istəyin. Tətbiq etməzdən əvvəl planı yoxlayın."
+      ],
+      "bn": [
+        "Cutzi 0.2.29 · AI Director দিয়ে অ্যানিমেটেড শিরোনাম",
+        "উইন্ডোজে প্রকল্পের সেটিংস বা অ্যান্ড্রয়েডে Skills থেকে AI Director খুলুন। নিজের API কী দিয়ে অ্যানিমেটেড শিরোনাম বা জুমের অনুরোধ করুন। প্রয়োগের আগে পরিকল্পনাটি দেখে নিন।"
+      ],
+      "de": [
+        "Cutzi 0.2.29 · Animierte Titel mit AI Director",
+        "Öffne AI Director unter Windows in den Projekteinstellungen oder unter Android in Skills. Fordere mit deinem API-Schlüssel einen animierten Titel oder einen Zoom an und prüfe den Vorschlag vor dem Anwenden."
+      ],
+      "en": [
+        "Motion graphics with AI Director in Cutzi 0.2.29",
+        "Open AI Director in Settings inside a Windows project or in Skills on Android. Use your own API key to request an animated title or a zoom, then review the plan before applying it. On Windows, edit by transcript and create vertical shorts. Android saves your edits when you leave the app."
+      ],
+      "es": [
+        "Cutzi 0.2.29 · Títulos animados con AI Director",
+        "Abre AI Director en los ajustes del proyecto en Windows o en Skills en Android. Usa tu propia clave de API para pedir un título animado o un zoom. Revisa el plan antes de aplicarlo."
+      ],
+      "fa": [
+        "Cutzi 0.2.29 · عنوان متحرک با AI Director",
+        "در ویندوز از تنظیمات پروژه و در اندروید از بخش Skills وارد AI Director شوید. با کلید API خودتان یک عنوان متحرک یا بزرگ‌نمایی درخواست کنید و پیش از اعمال، طرح را بررسی کنید."
+      ],
+      "fr": [
+        "Cutzi 0.2.29 · Des titres animés avec AI Director",
+        "Ouvrez AI Director dans les paramètres du projet sous Windows ou dans Skills sous Android. Avec votre clé API, demandez un titre animé ou un zoom. Vérifiez le plan avant de l’appliquer."
+      ],
+      "he": [
+        "Cutzi 0.2.29 · כותרות מונפשות עם AI Director",
+        "פתחו את AI Director בהגדרות הפרויקט ב־Windows או דרך Skills ב־Android. השתמשו במפתח ה־API שלכם כדי לבקש כותרת מונפשת או זום. בדקו את התוכנית לפני החלת השינויים."
+      ],
+      "hi": [
+        "Cutzi 0.2.29 · AI Director से एनिमेटेड शीर्षक बनाएँ",
+        "Windows पर प्रोजेक्ट की सेटिंग में या Android पर Skills में AI Director खोलें। अपनी API कुंजी से एनिमेटेड शीर्षक या ज़ूम का अनुरोध करें। बदलाव लागू करने से पहले योजना देख लें।"
+      ],
+      "hr": [
+        "Cutzi 0.2.29 · Animirani naslovi uz AI Director",
+        "Otvorite AI Director u postavkama projekta na Windowsu ili u odjeljku Skills na Androidu. Svojim API ključem zatražite animirani naslov ili zumiranje. Pregledajte plan prije primjene."
+      ],
+      "hu": [
+        "Cutzi 0.2.29 · Animált címek az AI Director segítségével",
+        "Windows alatt a projekt beállításaiban, Androidon a Skills menüben nyisd meg az AI Directort. Saját API-kulcsoddal kérj animált címet vagy nagyítást. Alkalmazás előtt nézd át a tervet."
+      ],
+      "id": [
+        "Cutzi 0.2.29 · Judul animasi dengan AI Director",
+        "Buka AI Director di pengaturan proyek pada Windows atau di Skills pada Android. Gunakan kunci API Anda sendiri untuk meminta judul animasi atau efek zoom. Tinjau rencana sebelum menerapkannya."
+      ],
+      "it": [
+        "Cutzi 0.2.29 · Titoli animati con AI Director",
+        "Apri AI Director nelle impostazioni del progetto su Windows o in Skills su Android. Usa la tua chiave API per richiedere un titolo animato o uno zoom. Controlla il piano prima di applicarlo."
+      ],
+      "ja": [
+        "Cutzi 0.2.29 · AI Director で動くタイトルを作成",
+        "Windows ではプロジェクト内の設定から、Android では Skills から AI Director を開きます。ご自身の API キーを使ってタイトルのアニメーションやズームを依頼し、編集案を確認してから適用できます。"
+      ],
+      "ko": [
+        "Cutzi 0.2.29 · AI Director로 움직이는 제목 만들기",
+        "Windows에서는 프로젝트 설정에서, Android에서는 Skills에서 AI Director를 여세요. 내 API 키로 제목 애니메이션이나 줌 효과를 요청하고 적용 전에 편집 계획을 확인하세요."
+      ],
+      "nl": [
+        "Cutzi 0.2.29 · Geanimeerde titels met AI Director",
+        "Open AI Director via de projectinstellingen op Windows of via Skills op Android. Vraag met je eigen API-sleutel om een geanimeerde titel of een zoom. Bekijk het plan voordat je het toepast."
+      ],
+      "pl": [
+        "Cutzi 0.2.29 · Animowane tytuły z AI Director",
+        "Otwórz AI Director w ustawieniach projektu w systemie Windows lub w sekcji Skills na Androidzie. Użyj własnego klucza API, aby poprosić o animowany tytuł lub zbliżenie. Sprawdź plan przed zastosowaniem zmian."
+      ],
+      "pt-BR": [
+        "Cutzi 0.2.29 · Títulos animados com o AI Director",
+        "Abra o AI Director nas configurações do projeto no Windows ou em Skills no Android. Use sua própria chave de API para pedir um título animado ou um zoom. Confira o plano antes de aplicá-lo."
+      ],
+      "ru": [
+        "Cutzi 0.2.29 · Анимированные заголовки с AI Director",
+        "Откройте AI Director в настройках проекта на Windows или в разделе Skills на Android. Укажите свой ключ API и попросите добавить анимированный заголовок или приближение. Проверьте план перед применением."
+      ],
+      "th": [
+        "Cutzi 0.2.29 · สร้างชื่อเรื่องเคลื่อนไหวด้วย AI Director",
+        "เปิด AI Director จากการตั้งค่าโปรเจกต์บน Windows หรือจาก Skills บน Android ใช้คีย์ API ของคุณเพื่อขอชื่อเรื่องเคลื่อนไหวหรือเอฟเฟกต์ซูม แล้วตรวจสอบแผนก่อนนำไปใช้"
+      ],
+      "tr": [
+        "Cutzi 0.2.29 · AI Director ile hareketli başlıklar",
+        "Windows’ta proje ayarlarından, Android’de Skills bölümünden AI Director’ı açın. Kendi API anahtarınızla hareketli bir başlık veya yakınlaştırma isteyin. Uygulamadan önce planı inceleyin."
+      ],
+      "uk": [
+        "Cutzi 0.2.29 · Анімовані заголовки з AI Director",
+        "Відкрийте AI Director у налаштуваннях проєкту на Windows або в розділі Skills на Android. Введіть свій ключ API та попросіть додати анімований заголовок або наближення. Перевірте план перед застосуванням."
+      ],
+      "ur": [
+        "Cutzi 0.2.29 · AI Director سے متحرک عنوان بنائیں",
+        "ونڈوز پر پروجیکٹ کی ترتیبات میں یا اینڈرائیڈ پر Skills میں AI Director کھولیں۔ اپنی API کلید سے متحرک عنوان یا زوم کی درخواست کریں اور تبدیلیاں لاگو کرنے سے پہلے منصوبہ دیکھیں۔"
+      ],
+      "vi": [
+        "Cutzi 0.2.29 · Tiêu đề chuyển động với AI Director",
+        "Mở AI Director trong phần cài đặt dự án trên Windows hoặc mục Skills trên Android. Dùng khóa API của bạn để yêu cầu tạo tiêu đề chuyển động hoặc hiệu ứng thu phóng. Xem lại kế hoạch trước khi áp dụng."
+      ],
+      "zh-Hans": [
+        "Cutzi 0.2.29 · 用 AI Director 制作动态标题",
+        "在 Windows 上，从项目设置打开 AI Director。在 Android 上，从 Skills 打开。使用自己的 API 密钥，描述需要的标题动画或缩放效果，查看编辑方案后再应用。"
+      ],
+      "zh-TW": [
+        "Cutzi 0.2.29 · 用 AI Director 製作動態標題",
+        "在 Windows 上，從專案設定開啟 AI Director。在 Android 上，從 Skills 開啟。使用自己的 API 金鑰，描述想要的標題動畫或縮放效果，確認編輯方案後再套用。"
+      ]
+    }
+  },
+  {
     "date": "2026-12-15",
     "cover": "diamond",
     "text": {
