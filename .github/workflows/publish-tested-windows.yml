@@ -319,6 +319,22 @@ jobs:
           - **الاستقرار** · حسّنّا الحفظ والتعافي من أعطال الرسوميات على ويندوز. يحفظ أندرويد تعديلاتك بعد لحظات وعند الانتقال لتطبيق آخر. تعرض المشاريع الأخيرة المساحة التي تشغلها.
           NOTES029
           fi
+          if [[ "$VERSION" == "0.2.30" ]]; then
+            cat >> "$RUNNER_TEMP/notes.md" <<'NOTES030'
+
+          ### 4K export on Windows and Android
+
+          - **Windows** · Open **Export → Resolution → 4K** even on a 1080p timeline. A 16:9 project exports at 3840 × 2160 and a 9:16 project at 2160 × 3840. Other projects keep their aspect ratio.
+          - **Android** · Tap the resolution next to **Export**. All presets are visible and Cutzi shows the exact output dimensions and remembers your choice. If your phone can encode 4K at 30 fps but struggles at a higher rate, you can retry at 30 fps. Switching to 1080p requires your confirmation.
+          - 4K requires a compatible encoder. Android converts HDR to SDR for its 8-bit encoder. For the best detail, start with 4K footage.
+
+          ### تصدير الفيديو بدقّة 4K على ويندوز وأندرويد
+
+          - **ويندوز** · اختر **تصدير ← الدقّة ← 4K** حتى لو كان المشروع بدقّة 1080p. للفيديو الأفقي بنسبة 16 إلى 9 ستحصل على ‎3840 × 2160، وللعمودي بنسبة 9 إلى 16 على ‎2160 × 3840. تحافظ المشاريع الأخرى على نسب أبعادها.
+          - **أندرويد** · اضغط على الدقّة بجانب زر **تصدير**. صارت كل الخيارات ظاهرة، ويعرض Cutzi أبعاد الملف ويحفظ اختيارك. إذا تعذّر التصدير بمعدّل إطارات مرتفع وكان جهازك يدعم 4K بسرعة 30 إطارًا في الثانية، يمكنك إعادة المحاولة بهذه السرعة. يتطلب خفض الدقّة إلى 1080p موافقتك.
+          - يتطلّب تصدير 4K جهازًا يدعم الترميز بهذه الدقّة. على أندرويد يحوّل التطبيق فيديو HDR إلى SDR للترميز بعمق 8 بت. لأفضل التفاصيل استخدم لقطات مصوّرة بدقّة 4K.
+          NOTES030
+          fi
           publish_flags=(--latest)
           if [[ -n "$ANDROID_RUN" ]]; then
             publish_flags=(--draft)

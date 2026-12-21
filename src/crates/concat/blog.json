@@ -1,5 +1,119 @@
 [
   {
+    "date": "2026-12-21",
+    "cover": "diamond",
+    "text": {
+      "ar": [
+        "تصدير الفيديو بدقّة 4K في Cutzi 0.2.30",
+        "على ويندوز، افتح «تصدير» واختر 4K من «الدقة» حتى لو كان مشروعك بدقّة 1080p. على أندرويد، يعرض Cutzi أبعاد الفيديو النهائية بالبكسل ويحفظ اختيارك. يتطلّب التصدير بدقّة 4K جهازًا يدعم ترميز الفيديو بهذه الدقّة."
+      ],
+      "az": [
+        "Cutzi 0.2.30 · 4K formatında ixrac",
+        "Windows-da hətta 1080p layihələri üçün də «İxrac» bölməsində 4K seçin. Android-də Cutzi videonun dəqiq ölçülərini piksellə göstərir və seçiminizi yadda saxlayır. Cihazınız 4K video kodlamasını dəstəkləməlidir."
+      ],
+      "bn": [
+        "Cutzi 0.2.30 · 4K ভিডিও এক্সপোর্ট",
+        "উইন্ডোজে 1080p প্রোজেক্টের জন্যও «এক্সপোর্ট» থেকে 4K বেছে নিন। অ্যান্ড্রয়েডে Cutzi ভিডিওর চূড়ান্ত মাপ পিক্সেলে দেখায় এবং আপনার পছন্দ মনে রাখে। ডিভাইসে 4K ভিডিও এনকোডিংয়ের সুবিধা থাকতে হবে।"
+      ],
+      "de": [
+        "Cutzi 0.2.30 · Videos in 4K exportieren",
+        "Unter Windows kannst du beim Exportieren auch für 1080p-Projekte 4K wählen. Unter Android zeigt Cutzi die genauen Pixelmaße des fertigen Videos an und merkt sich deine Auswahl. Dein Gerät muss Videos in 4K kodieren können."
+      ],
+      "en": [
+        "Cutzi 0.2.30 · Export in 4K",
+        "On Windows, open Export and choose 4K under Resolution, even for a 1080p project. On Android, Cutzi shows the exact output dimensions in pixels and remembers your choice. Your device must support 4K video encoding."
+      ],
+      "es": [
+        "Cutzi 0.2.30 · Exporta en 4K",
+        "En Windows, abre «Exportar» y elige 4K en «Resolución», incluso en proyectos de 1080p. En Android, Cutzi muestra las dimensiones exactas del vídeo final en píxeles y recuerda tu elección. Tu dispositivo debe poder codificar vídeo en 4K."
+      ],
+      "fa": [
+        "Cutzi 0.2.30 · خروجی ویدیو با وضوح 4K",
+        "در ویندوز حتی برای پروژه‌های 1080p هم می‌توانید در بخش «خروجی گرفتن» وضوح 4K را انتخاب کنید. در اندروید، Cutzi ابعاد دقیق ویدیوی خروجی را به پیکسل نشان می‌دهد و انتخابتان را ذخیره می‌کند. دستگاه شما باید از کدگذاری ویدیوی 4K پشتیبانی کند."
+      ],
+      "fr": [
+        "Cutzi 0.2.30 · Exporter en 4K",
+        "Sous Windows, ouvrez « Exporter » et choisissez 4K dans « Résolution », même pour un projet en 1080p. Sur Android, Cutzi affiche les dimensions exactes de la vidéo finale en pixels et mémorise votre choix. Votre appareil doit prendre en charge l’encodage vidéo en 4K."
+      ],
+      "he": [
+        "Cutzi 0.2.30 · ייצוא וידאו ב־4K",
+        "ב־Windows פתחו את ״ייצוא״ ובחרו 4K תחת ״רזולוציה״ גם בפרויקט של 1080p. ב־Android יישום Cutzi מציג את המידות המדויקות של הסרטון הסופי בפיקסלים וזוכר את הבחירה שלכם. המכשיר צריך לתמוך בקידוד וידאו ב־4K."
+      ],
+      "hi": [
+        "Cutzi 0.2.30 · 4K में वीडियो एक्सपोर्ट करें",
+        "Windows पर 1080p प्रोजेक्ट के लिए भी «एक्सपोर्ट» खोलें और «रिज़ॉल्यूशन» में 4K चुनें। Android पर Cutzi तैयार वीडियो की सटीक चौड़ाई और ऊँचाई पिक्सेल में दिखाता है और आपकी पसंद याद रखता है। आपके डिवाइस में 4K वीडियो एन्कोडिंग का समर्थन होना चाहिए।"
+      ],
+      "hr": [
+        "Cutzi 0.2.30 · Izvoz u 4K",
+        "Na Windowsu u izborniku „Izvoz” odaberite 4K čak i za projekte u 1080p. Na Androidu Cutzi prikazuje točne dimenzije završnog videozapisa u pikselima i pamti vaš odabir. Uređaj mora podržavati kodiranje videozapisa u 4K."
+      ],
+      "hu": [
+        "Cutzi 0.2.30 · Exportálás 4K-ban",
+        "Windows alatt az Exportálás menüben 1080p-s projektekhez is választhatsz 4K felbontást. Androidon a Cutzi képpontban mutatja a kész videó pontos méreteit, és megjegyzi a választásodat. Az eszközödnek támogatnia kell a 4K-s videók kódolását."
+      ],
+      "id": [
+        "Cutzi 0.2.30 · Ekspor video 4K",
+        "Di Windows, buka Ekspor dan pilih 4K di bagian Resolusi, bahkan untuk proyek 1080p. Di Android, Cutzi menampilkan dimensi video akhir secara tepat dalam piksel dan mengingat pilihan Anda. Perangkat Anda harus mendukung pengodean video 4K."
+      ],
+      "it": [
+        "Cutzi 0.2.30 · Esporta in 4K",
+        "Su Windows, apri «Esporta» e scegli 4K in «Risoluzione», anche per i progetti a 1080p. Su Android, Cutzi mostra le dimensioni esatte del video finale in pixel e ricorda la tua scelta. Il dispositivo deve supportare la codifica video in 4K."
+      ],
+      "ja": [
+        "Cutzi 0.2.30 · 4K で書き出し",
+        "Windows では、1080p のプロジェクトでも「書き出し」の「解像度」で 4K を選べます。Android では、書き出す動画の幅と高さがピクセル単位で表示され、選んだ設定が保存されます。4K で書き出すには、端末が 4K 動画のエンコードに対応している必要があります。"
+      ],
+      "ko": [
+        "Cutzi 0.2.30 · 4K 영상 내보내기",
+        "Windows에서는 1080p 프로젝트도 ‘내보내기’의 ‘해상도’에서 4K를 선택할 수 있어요. Android에서는 Cutzi가 내보낼 영상의 가로와 세로 크기를 픽셀 단위로 표시하고 선택한 설정을 기억해요. 기기가 4K 영상 인코딩을 지원해야 해요."
+      ],
+      "nl": [
+        "Cutzi 0.2.30 · Exporteren in 4K",
+        "Open in Windows ‘Exporteren’ en kies bij ‘Resolutie’ voor 4K, ook bij een 1080p-project. Op Android toont Cutzi de exacte afmetingen van de uiteindelijke video in pixels en onthoudt het je keuze. Je apparaat moet video in 4K kunnen coderen."
+      ],
+      "pl": [
+        "Cutzi 0.2.30 · Eksport w 4K",
+        "W systemie Windows otwórz „Eksportuj” i wybierz rozdzielczość 4K nawet dla projektu 1080p. Na Androidzie Cutzi wyświetla dokładne wymiary gotowego filmu w pikselach i zapamiętuje Twój wybór. Urządzenie musi obsługiwać kodowanie wideo w 4K."
+      ],
+      "pt-BR": [
+        "Cutzi 0.2.30 · Exporte em 4K",
+        "No Windows, abra “Exportar” e escolha 4K em “Resolução”, mesmo em projetos de 1080p. No Android, o Cutzi mostra as dimensões exatas do vídeo final em pixels e salva sua escolha. Seu dispositivo precisa oferecer suporte à codificação de vídeo em 4K."
+      ],
+      "ru": [
+        "Cutzi 0.2.30 · Экспорт в 4K",
+        "В Windows откройте «Экспорт» и выберите 4K в поле «Разрешение» даже для проекта 1080p. На Android Cutzi показывает точные размеры готового видео в пикселях и запоминает ваш выбор. Устройство должно поддерживать кодирование видео в 4K."
+      ],
+      "th": [
+        "Cutzi 0.2.30 · ส่งออกวิดีโอ 4K",
+        "บน Windows เปิดเมนู “ส่งออก” แล้วเลือก 4K ในหัวข้อ “ความละเอียด” ได้แม้ใช้โปรเจกต์ 1080p บน Android แอป Cutzi จะแสดงขนาดวิดีโอที่จะส่งออกเป็นพิกเซลและจดจำค่าที่เลือก อุปกรณ์ต้องรองรับการเข้ารหัสวิดีโอ 4K"
+      ],
+      "tr": [
+        "Cutzi 0.2.30 · 4K video dışa aktarma",
+        "Windows’ta 1080p projelerde bile “Dışa aktar” menüsünü açıp “Çözünürlük” bölümünden 4K’yı seçebilirsiniz. Android’de Cutzi, çıkış videosunun tam boyutlarını piksel olarak gösterir ve seçiminizi hatırlar. Cihazınız 4K video kodlamayı desteklemelidir."
+      ],
+      "uk": [
+        "Cutzi 0.2.30 · Експорт у 4K",
+        "У Windows відкрийте «Експорт» і виберіть 4K у полі «Роздільність» навіть для проєкту 1080p. На Android Cutzi показує точні розміри готового відео в пікселях і запам’ятовує ваш вибір. Пристрій має підтримувати кодування відео у 4K."
+      ],
+      "ur": [
+        "Cutzi 0.2.30 · 4K میں ویڈیو ایکسپورٹ کریں",
+        "ونڈوز پر 1080p پروجیکٹ کے لیے بھی «ایکسپورٹ» کھول کر «ریزولوشن» میں 4K منتخب کریں۔ اینڈرائیڈ پر Cutzi حتمی ویڈیو کی درست چوڑائی اور اونچائی پکسلز میں دکھاتا ہے اور آپ کا انتخاب یاد رکھتا ہے۔ آپ کے آلے میں 4K ویڈیو انکوڈنگ کی سہولت ہونی چاہیے۔"
+      ],
+      "vi": [
+        "Cutzi 0.2.30 · Xuất video 4K",
+        "Trên Windows, mở mục Xuất và chọn 4K trong phần Độ phân giải, kể cả với dự án 1080p. Trên Android, Cutzi hiển thị chính xác chiều rộng và chiều cao của video đầu ra theo pixel và ghi nhớ lựa chọn của bạn. Thiết bị cần hỗ trợ mã hóa video 4K."
+      ],
+      "zh-Hans": [
+        "Cutzi 0.2.30 · 导出 4K 视频",
+        "在 Windows 上，即使是 1080p 项目，也可以在「导出」的「分辨率」中选择 4K。在 Android 上，Cutzi 会显示导出视频的确切像素尺寸，并记住你的选择。设备需支持 4K 视频编码。"
+      ],
+      "zh-TW": [
+        "Cutzi 0.2.30 · 匯出 4K 影片",
+        "在 Windows 上，即使是 1080p 專案，也能在「匯出」的「解析度」中選擇 4K。在 Android 上，Cutzi 會顯示匯出影片的確切像素尺寸，並記住你的選擇。裝置須支援 4K 影片編碼。"
+      ]
+    }
+  },
+  {
     "date": "2026-12-20",
     "cover": "bokeh",
     "text": {
