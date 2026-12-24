@@ -80,6 +80,7 @@ fun ExportSheet(model: EditorViewModel, onDismiss: () -> Unit) {
         onDismissRequest = { if (state !is ExportState.Running) close() else onDismiss() },
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     ) {
+        // Keep all export controls reachable on a phone in landscape.
         Column(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),

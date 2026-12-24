@@ -1258,6 +1258,7 @@ dependencies = [
 name = "concat-doc"
 version = "0.2.30"
 dependencies = [
+ "icu_segmenter",
  "proptest",
  "proptest-state-machine",
  "rustix 1.1.4",
@@ -1410,6 +1411,7 @@ dependencies = [
  "concat-export",
  "concat-host",
  "concat-media",
+ "concat-render",
  "concat-speech",
  "jni-sys 0.3.1",
  "log",
@@ -1457,6 +1459,7 @@ dependencies = [
  "serde",
  "serde_json",
  "tempfile",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -1464,6 +1467,7 @@ name = "concat-speech"
 version = "0.2.30"
 dependencies = [
  "concat-core",
+ "concat-doc",
  "concat-host",
  "concat-infer",
  "concat-log",
@@ -3362,6 +3366,7 @@ version = "2.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "82d07aafccd67af15d02512a6adf5896fbc5ed00f2e99b471d2efa14016db3db"
 dependencies = [
+ "core_maths",
  "icu_collections",
  "icu_locale_fallback",
  "icu_provider",
@@ -7462,8 +7467,6 @@ dependencies = [
 [[package]]
 name = "wgpu-core"
 version = "30.0.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "14c018fce9b6270aa203c2fdd56f3cce996713534bd757e4ea58c8560b121f14"
 dependencies = [
  "arrayvec",
  "bit-set 0.10.0",

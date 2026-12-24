@@ -398,14 +398,15 @@ fn take(
     synced
 }
 
-type PackageFiles = Vec<(String, String)>;
+/// A package out of a pack: its id, and its files by name and text.
+type Unpacked = (String, Vec<(String, String)>);
 
 /// A pack's document as its packages, each an id and its files, in the
 /// document's order. A package that breaks a rule - a name that is not
 /// one, a file that does not match its digest, a manifest that is not this
 /// package's or that this build cannot read - is left out and logged; the
 /// rest of the pack stands. An error is a document that is no pack.
-fn read_pack(bytes: &[u8]) -> Result<Vec<(String, PackageFiles)>, String> {
+fn read_pack(bytes: &[u8]) -> Result<Vec<Unpacked>, String> {
     let pack: Pack = serde_json::from_slice(bytes)
         .map_err(|error| format!("its document could not be read: {error}"))?;
     if pack.format != FORMAT {
@@ -435,7 +436,7 @@ fn read_pack(bytes: &[u8]) -> Result<Vec<(String, PackageFiles)>, String> {
     Ok(packages)
 }
 
-fn read_package(packed: Packed) -> Result<PackageFiles, String> {
+fn read_package(packed: Packed) -> Result<Vec<(String, String)>, String> {
     use sha2::{Digest, Sha256};
     if !id_ok(&packed.id) {
         return Err("not an id a package has".to_owned());

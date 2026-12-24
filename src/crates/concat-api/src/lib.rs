@@ -1011,7 +1011,9 @@ impl Api {
             Job::infallible(Lane::Foreground, move |_| job.run(slot))
                 .label("export")
                 .wide(),
-            |_| {},
+            died(&self.events, &started, |job, path, error| {
+                Event::ExportFailed { job, path, error }
+            }),
         );
         if let Some(End::Refused(why)) = ticket.end() {
             self.book.abandon(&started.job);
@@ -1183,7 +1185,6 @@ impl Api {
                     width,
                     height,
                     moving: false,
-                    proxy: false,
                     color_space: concat_export::ColorSpace::of(&settings.color),
                     canvas: [
                         settings.canvas.r,
@@ -1245,57 +1246,63 @@ impl Api {
         let transcriber = Arc::clone(&self.transcriber);
         let dirs = self.dirs.clone();
         let events = Arc::clone(&self.events);
-        self.background(started, "transcription", move || {
-            let said = {
-                let (job, path, events) = (job.clone(), project_path.clone(), Arc::clone(&events));
-                move |stage: concat_speech::JobStage| {
-                    let (stage, fraction) = match stage {
-                        concat_speech::JobStage::Reading => ("reading", 0.0),
-                        concat_speech::JobStage::Loading
-                        | concat_speech::JobStage::Fetching { .. } => ("loading", 0.0),
-                        concat_speech::JobStage::Working { done, .. } => ("hearing", done),
-                    };
-                    events(Event::CaptionsProgress {
-                        job: job.clone(),
-                        path: path.clone(),
-                        stage: stage.to_owned(),
-                        fraction,
-                    });
+        self.background(
+            started,
+            "transcription",
+            move || {
+                let said = {
+                    let (job, path, events) =
+                        (job.clone(), project_path.clone(), Arc::clone(&events));
+                    move |stage: concat_speech::JobStage| {
+                        let (stage, fraction) = match stage {
+                            concat_speech::JobStage::Reading => ("reading", 0.0),
+                            concat_speech::JobStage::Loading
+                            | concat_speech::JobStage::Fetching { .. } => ("loading", 0.0),
+                            concat_speech::JobStage::Working { done, .. } => ("hearing", done),
+                        };
+                        events(Event::CaptionsProgress {
+                            job: job.clone(),
+                            path: path.clone(),
+                            stage: stage.to_owned(),
+                            fraction,
+                        });
+                    }
+                };
+                match transcriber.transcribe(&dirs, &request, said) {
+                    Ok(segments) => Event::CaptionsDone {
+                        job,
+                        path: project_path,
+                        clip_id,
+                        segments: segments
+                            .into_iter()
+                            .map(|segment| CaptionSegment {
+                                start: segment.start,
+                                end: segment.end,
+                                text: segment.text,
+                                words: (!segment.words.is_empty()).then(|| {
+                                    segment
+                                        .words
+                                        .into_iter()
+                                        .map(|word| CaptionWord {
+                                            start: word.start,
+                                            end: word.end,
+                                            text: word.text,
+                                            keyword: word.keyword,
+                                        })
+                                        .collect()
+                                }),
+                            })
+                            .collect(),
+                    },
+                    Err(halt) => Event::CaptionsFailed {
+                        job,
+                        path: project_path,
+                        error: halt_error(halt, "The transcription was cancelled"),
+                    },
                 }
-            };
-            match transcriber.transcribe(&dirs, &request, said) {
-                Ok(segments) => Event::CaptionsDone {
-                    job,
-                    path: project_path,
-                    clip_id,
-                    segments: segments
-                        .into_iter()
-                        .map(|segment| CaptionSegment {
-                            start: segment.start,
-                            end: segment.end,
-                            text: segment.text,
-                            words: (!segment.words.is_empty()).then(|| {
-                                segment
-                                    .words
-                                    .into_iter()
-                                    .map(|word| CaptionWord {
-                                        start: word.start,
-                                        end: word.end,
-                                        text: word.text,
-                                        keyword: word.keyword,
-                                    })
-                                    .collect()
-                            }),
-                        })
-                        .collect(),
-                },
-                Err(halt) => Event::CaptionsFailed {
-                    job,
-                    path: project_path,
-                    error: halt_error(halt, "The transcription was cancelled"),
-                },
-            }
-        })
+            },
+            |job, path, error| Event::CaptionsFailed { job, path, error },
+        )
     }
 
     /// [`Request::CaptionsPlace`]: one title a caption, over the clip it
@@ -1530,12 +1537,14 @@ impl Api {
     }
 
     /// Starts `work` on the scheduler's background lane as job `started`,
-    /// its outcome the event `work` hands back.
+    /// its outcome the event `work` hands back, or the one `failed` makes
+    /// of its name, its project and what went wrong if `work` panicked.
     fn background(
         &mut self,
         started: Started,
         label: &'static str,
         work: impl FnOnce() -> Event + Send + 'static,
+        failed: impl FnOnce(String, String, ApiError) -> Event + Send + 'static,
     ) -> Result<Started, ApiError> {
         let cancel = Arc::new(std::sync::atomic::AtomicBool::new(false));
         self.book
@@ -1544,7 +1553,7 @@ impl Api {
         use concat_host::jobs::sched::{End, Job, Lane};
         let ticket = concat_host::jobs::scheduler().submit_then(
             Job::infallible(Lane::Background, move |_| events(work())).label(label),
-            |_| {},
+            died(&self.events, &started, failed),
         );
         if let Some(End::Refused(why)) = ticket.end() {
             self.book.abandon(&started.job);
@@ -1577,33 +1586,43 @@ impl Api {
         let events = Arc::clone(&self.events);
         let transcriber = Arc::clone(&self.transcriber);
         let reader = Arc::clone(&self.speech);
-        self.background(started, "model download", move || {
-            let progress = {
-                let (job, events) = (job.clone(), Arc::clone(&events));
-                move |step: concat_speech::DownloadProgress| {
-                    events(Event::ModelsProgress {
-                        job: job.clone(),
-                        id: step.id,
-                        received: step.received,
-                        total: step.total,
-                        unpacking: step.unpacking,
-                    });
+        let model = id.clone();
+        self.background(
+            started,
+            "model download",
+            move || {
+                let progress = {
+                    let (job, events) = (job.clone(), Arc::clone(&events));
+                    move |step: concat_speech::DownloadProgress| {
+                        events(Event::ModelsProgress {
+                            job: job.clone(),
+                            id: step.id,
+                            received: step.received,
+                            total: step.total,
+                            unpacking: step.unpacking,
+                        });
+                    }
+                };
+                let outcome = if speech {
+                    reader.download_model(&dirs, &id, progress)
+                } else {
+                    transcriber.download_model(&dirs, &id, progress)
+                };
+                match outcome {
+                    Ok(()) => Event::ModelsDone { job, id },
+                    Err(halt) => Event::ModelsFailed {
+                        job,
+                        id,
+                        error: halt_error(halt, "The download was cancelled"),
+                    },
                 }
-            };
-            let outcome = if speech {
-                reader.download_model(&dirs, &id, progress)
-            } else {
-                transcriber.download_model(&dirs, &id, progress)
-            };
-            match outcome {
-                Ok(()) => Event::ModelsDone { job, id },
-                Err(halt) => Event::ModelsFailed {
-                    job,
-                    id,
-                    error: halt_error(halt, "The download was cancelled"),
-                },
-            }
-        })
+            },
+            move |job, _, error| Event::ModelsFailed {
+                job,
+                id: model,
+                error,
+            },
+        )
     }
 
     /// [`Request::ModelsDelete`].
@@ -1650,38 +1669,43 @@ impl Api {
         let dirs = self.dirs.clone();
         let events = Arc::clone(&self.events);
         let reader = Arc::clone(&self.speech);
-        self.background(started, "reading", move || {
-            let progress = {
-                let (job, path, events) = (job.clone(), project.clone(), Arc::clone(&events));
-                move |stage: concat_speech::JobStage| {
-                    let (stage, fraction) = match stage {
-                        concat_speech::JobStage::Reading
-                        | concat_speech::JobStage::Loading
-                        | concat_speech::JobStage::Fetching { .. } => ("loading", 0.0),
-                        concat_speech::JobStage::Working { done, .. } => ("reading", done),
-                    };
-                    events(Event::SpeechProgress {
-                        job: job.clone(),
-                        path: path.clone(),
-                        stage: stage.to_owned(),
-                        fraction,
-                    });
+        self.background(
+            started,
+            "reading",
+            move || {
+                let progress = {
+                    let (job, path, events) = (job.clone(), project.clone(), Arc::clone(&events));
+                    move |stage: concat_speech::JobStage| {
+                        let (stage, fraction) = match stage {
+                            concat_speech::JobStage::Reading
+                            | concat_speech::JobStage::Loading
+                            | concat_speech::JobStage::Fetching { .. } => ("loading", 0.0),
+                            concat_speech::JobStage::Working { done, .. } => ("reading", done),
+                        };
+                        events(Event::SpeechProgress {
+                            job: job.clone(),
+                            path: path.clone(),
+                            stage: stage.to_owned(),
+                            fraction,
+                        });
+                    }
+                };
+                match reader.speak(&dirs, &request, progress) {
+                    Ok(said) => Event::SpeechDone {
+                        job,
+                        path: project,
+                        file: said.path,
+                        duration: said.duration,
+                    },
+                    Err(halt) => Event::SpeechFailed {
+                        job,
+                        path: project,
+                        error: halt_error(halt, "The reading was cancelled"),
+                    },
                 }
-            };
-            match reader.speak(&dirs, &request, progress) {
-                Ok(said) => Event::SpeechDone {
-                    job,
-                    path: project,
-                    file: said.path,
-                    duration: said.duration,
-                },
-                Err(halt) => Event::SpeechFailed {
-                    job,
-                    path: project,
-                    error: halt_error(halt, "The reading was cancelled"),
-                },
-            }
-        })
+            },
+            |job, path, error| Event::SpeechFailed { job, path, error },
+        )
     }
 
     /// [`Request::SpeechCancel`].
@@ -1826,35 +1850,40 @@ impl Api {
         let clip_id = clip_id.to_owned();
         let events = Arc::clone(&self.events);
         let reversers = Arc::clone(&self.reversers);
-        self.background(started, "reverse", move || {
-            let mut last = -1.0f32;
-            let mut progress = |fraction: f32| {
-                if fraction - last >= 0.01 {
-                    last = fraction;
-                    events(Event::ReverseProgress {
-                        job: job.clone(),
-                        path: project_path.clone(),
-                        clip_id: clip_id.clone(),
-                        fraction,
-                    });
+        self.background(
+            started,
+            "reverse",
+            move || {
+                let mut last = -1.0f32;
+                let mut progress = |fraction: f32| {
+                    if fraction - last >= 0.01 {
+                        last = fraction;
+                        events(Event::ReverseProgress {
+                            job: job.clone(),
+                            path: project_path.clone(),
+                            clip_id: clip_id.clone(),
+                            fraction,
+                        });
+                    }
+                };
+                match reversers.reverse(&request, &mut progress) {
+                    Ok(file) => Event::ReverseDone {
+                        job,
+                        path: project_path,
+                        clip_id,
+                        file: file.to_string_lossy().into_owned(),
+                        source_start: request.start,
+                        covered: request.duration,
+                    },
+                    Err(halt) => Event::ReverseFailed {
+                        job,
+                        path: project_path,
+                        error: halt_error(halt, "The reverse was cancelled"),
+                    },
                 }
-            };
-            match reversers.reverse(&request, &mut progress) {
-                Ok(file) => Event::ReverseDone {
-                    job,
-                    path: project_path,
-                    clip_id,
-                    file: file.to_string_lossy().into_owned(),
-                    source_start: request.start,
-                    covered: request.duration,
-                },
-                Err(halt) => Event::ReverseFailed {
-                    job,
-                    path: project_path,
-                    error: halt_error(halt, "The reverse was cancelled"),
-                },
-            }
-        })
+            },
+            |job, path, error| Event::ReverseFailed { job, path, error },
+        )
     }
 
     /// [`Request::ClipsUseReversed`]: the clip re-pointed at its reversed
@@ -2028,6 +2057,24 @@ fn gather_peaks(min: &[f32], max: &[f32], own: f32, wanted: f32) -> PeaksInfo {
         min: out_min,
         max: out_max,
         per_second: (own as f64 / step) as f32,
+    }
+}
+
+/// What a job's end calls for: nothing, where the job said itself how it
+/// went, and the event `failed` makes where it panicked and could not.
+/// Without it whoever started the job waits for its last event for ever.
+fn died(
+    events: &EventSink,
+    started: &Started,
+    failed: impl FnOnce(String, String, ApiError) -> Event + Send + 'static,
+) -> impl FnOnce(concat_host::jobs::sched::Outcome<(), std::convert::Infallible>) + Send + 'static {
+    let events = Arc::clone(events);
+    let (job, path) = (started.job.clone(), started.path.clone());
+    move |outcome| {
+        if let concat_host::jobs::sched::Outcome::Panicked(message) = outcome {
+            let error = ApiError::failed(format!("It stopped unexpectedly: {message}"));
+            events(failed(job, path, error));
+        }
     }
 }
 
@@ -2427,30 +2474,25 @@ fn segment_words(
     segment: &CaptionSegment,
     heard: &[CaptionWord],
 ) -> Vec<concat_speech::words::Word> {
-    use concat_doc::model::{TimedWord, realign_words, word_spans};
-    let mut joined = String::new();
-    let mut timed = Vec::with_capacity(heard.len());
-    let mut count = 0u32;
-    for word in heard {
-        let text = word.text.trim();
-        if text.is_empty() || !word.start.is_finite() || !word.end.is_finite() {
-            continue;
-        }
-        if !joined.is_empty() {
-            joined.push(' ');
-            count += 1;
-        }
-        let from = count;
-        joined.push_str(text);
-        count += text.chars().count() as u32;
-        timed.push(TimedWord {
+    use concat_doc::model::{TimedWord, join_words, realign_words, word_spans};
+    let heard: Vec<&CaptionWord> = heard
+        .iter()
+        .filter(|word| {
+            !word.text.trim().is_empty() && word.start.is_finite() && word.end.is_finite()
+        })
+        .collect();
+    let (joined, spans) = join_words(heard.iter().map(|word| word.text.trim()));
+    let timed: Vec<TimedWord> = heard
+        .iter()
+        .zip(spans)
+        .map(|(word, (from, to))| TimedWord {
             start: word.start,
             end: word.end.max(word.start),
             from,
-            to: count,
+            to,
             keyword: word.keyword,
-        });
-    }
+        })
+        .collect();
     let kept = realign_words(&joined, &timed, &segment.text);
     let tokens = word_spans(&segment.text);
     // Each of the text's words with its times, where it kept them.
@@ -2763,6 +2805,42 @@ mod tests {
     use crate::wire::{MediaKind, NewMedia};
     use serde_json::json;
     use std::sync::Mutex;
+
+    /// A job that panics still says how it ended, to whoever listens and
+    /// to whoever asks later.
+    #[test]
+    fn a_job_that_panics_says_it_failed() {
+        let (mut api, _scratch, events) = api();
+        let started = Started {
+            job: api.jobs.mint(),
+            path: "/project".to_owned(),
+            output: String::new(),
+        };
+        let job = started.job.clone();
+        api.background(
+            started,
+            "reading",
+            || panic!("the page was blank"),
+            |job, path, error| Event::SpeechFailed { job, path, error },
+        )
+        .expect("started");
+        api.finish();
+        match events.lock().expect("events").last() {
+            Some(Event::SpeechFailed {
+                job: named,
+                path,
+                error,
+            }) => {
+                assert_eq!((named.as_str(), path.as_str()), (job.as_str(), "/project"));
+                assert!(error.message.contains("the page was blank"), "{error:?}");
+            }
+            other => panic!("ended with {other:?}"),
+        }
+        assert_eq!(
+            api.book.status(&job).expect("known").state,
+            JobState::Failed
+        );
+    }
 
     /// The document of the open project at `path`.
     fn doc(api: &Api, path: &str) -> Document<Model> {

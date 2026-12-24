@@ -133,7 +133,9 @@ fn blur_h(uv: vec2<f32>) -> vec4<f32> {
     let first = floor(centre - f32(pairs) + 0.5) + 0.5;
     var acc = vec4<f32>(0.0);
     var mass = 0.0;
-    // pairs_of already caps the count. Keep the loop dynamic on DX12.
+    // Counted to `pairs`, not to `MOST_PAIRS` with a way out: Direct3D's older
+    // compiler unrolls a loop whose end it knows, all 256 rounds of it, and
+    // the device was lost over it.
     for (var n = 0; n < pairs; n++) {
         let tap = pair_at(first + 2.0 * f32(n), centre, s);
         if (tap.y > 0.0) {
@@ -156,7 +158,6 @@ fn blur_v(uv: vec2<f32>) -> vec4<f32> {
     let first = floor(centre - f32(pairs) + 0.5) + 0.5;
     var acc = vec4<f32>(0.0);
     var mass = 0.0;
-    // pairs_of already caps the count. Keep the loop dynamic on DX12.
     for (var n = 0; n < pairs; n++) {
         let tap = pair_at(first + 2.0 * f32(n), centre, s);
         if (tap.y > 0.0) {

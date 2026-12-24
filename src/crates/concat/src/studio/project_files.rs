@@ -206,28 +206,14 @@ impl Studio {
                     );
                 }
                 self.pause();
-                // The proxies of media no longer in the project, or read
-                // as a range they no longer are, go now: nothing else
-                // sweeps cache/proxy.
-                let project_dir = std::path::Path::new(session.path());
-                let document = session.document();
-                let kept: HashSet<std::path::PathBuf> = doc_view::bin(&document)
-                    .filter_map(|(_, item)| {
-                        concat_host::proxy::path_for(
-                            project_dir,
-                            &item.path,
-                            item.range.as_ref().and_then(concat_export::engine_range),
-                            matches!(item.color, model::ColorSpace::Hlg | model::ColorSpace::Pq),
-                        )
-                    })
-                    .collect();
-                let swept = concat_host::proxy::sweep(project_dir, &kept);
-                if swept > 0 {
-                    log::debug!(
-                        "project: {swept} stale proxies swept from {}",
-                        project_dir.display()
-                    );
-                }
+                // Copies of every video, which earlier builds wrote here on
+                // import: gigabytes nothing reads any more.
+                let root = std::path::PathBuf::from(session.path());
+                let doc = session.document();
+                crate::host::spawn_detached(move || {
+                    let sources = doc.media.iter().map(|(_, item)| item.path.as_str());
+                    remove_old_proxies(&root, sources);
+                });
                 self.session = Some(session);
                 self.refresh_document();
                 self.unread_pending = None;
@@ -239,7 +225,7 @@ impl Studio {
                 self.forget_art();
                 self.art_failed.clear();
                 self.art_stamp = None;
-                self.proxied.clear();
+                self.window_failed.clear();
                 self.echo = None;
                 self.dirty = false;
                 self.project_name = info.name.clone();
@@ -553,7 +539,7 @@ impl Studio {
         self.forget_art();
         self.art_failed.clear();
         self.art_stamp = None;
-        self.proxied.clear();
+        self.window_failed.clear();
         self.captions.running = false;
         self.transcript.forget();
         self.captions.pace = Default::default();
@@ -808,6 +794,45 @@ fn choose_template_slots(
     });
 }
 
+/// Old scrub copies were named by a 16-digit hex hash. Only remove those
+/// files, never a whole directory in a project supplied by someone else.
+fn remove_old_proxies<'a>(root: &std::path::Path, sources: impl Iterator<Item = &'a str>) {
+    let Ok(root) = root.canonicalize() else {
+        return;
+    };
+    let copies = root.join("cache").join("proxy");
+    if !copies.canonicalize().is_ok_and(|path| path == copies) {
+        return;
+    }
+    let Ok(entries) = std::fs::read_dir(&copies) else {
+        return;
+    };
+    let keep: HashSet<_> = sources
+        .filter_map(|path| path.rsplit(['/', '\\']).next())
+        .map(str::to_ascii_lowercase)
+        .collect();
+    for entry in entries.flatten() {
+        let name = entry.file_name();
+        let Some(name) = name.to_str() else { continue };
+        let Some(hash) = name
+            .strip_suffix(".part.mp4")
+            .or_else(|| name.strip_suffix(".mp4"))
+        else {
+            continue;
+        };
+        if hash.len() == 16
+            && hash.bytes().all(|c| c.is_ascii_hexdigit())
+            && !keep.contains(&name.to_ascii_lowercase())
+            && entry.file_type().is_ok_and(|kind| kind.is_file())
+            && let Err(error) = std::fs::remove_file(entry.path())
+        {
+            log::warn!("project: {name} was not removed: {error}");
+        }
+    }
+    // A nonempty directory is intentionally left alone.
+    let _ = std::fs::remove_dir(copies);
+}
+
 /// What the person is told when part of the project opened cannot be shown,
 /// or None when all of it can.
 /// The open's notes are the document's own words - what it set aside or
@@ -849,6 +874,23 @@ pub(super) fn unread_count(notes: &[concat_doc::file::Note]) -> String {
 mod tests {
     use super::{earlier_notice, unread_count, unread_notice};
     use concat_doc::file::Note;
+
+    #[test]
+    fn old_scrub_copies_are_removed_without_erasing_project_files() {
+        let root = std::env::temp_dir().join(format!("cutzi-proxy-{}", std::process::id()));
+        let folder = root.join("cache").join("proxy");
+        std::fs::create_dir_all(&folder).expect("proxy folder");
+        let retired = "1234567890abcdef.mp4";
+        let used = "fedcba0987654321.mp4";
+        for name in [retired, used, "original.mp4"] {
+            std::fs::write(folder.join(name), []).expect("test file");
+        }
+        super::remove_old_proxies(&root, [used].into_iter());
+        assert!(!folder.join(retired).exists());
+        assert!(folder.join(used).is_file());
+        assert!(folder.join("original.mp4").is_file());
+        std::fs::remove_dir_all(root).expect("cleanup");
+    }
 
     #[test]
     fn a_project_of_an_earlier_concat_says_how_many_parts_came_over_approximately() {

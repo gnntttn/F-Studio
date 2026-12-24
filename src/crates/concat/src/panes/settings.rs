@@ -72,9 +72,6 @@ pub enum SettingsMsg {
     /// The playhead steps' row: an index into `PlayheadStep::ALL`; see
     /// `Preferences::playhead_step`.
     PlayheadStepChanged(i32),
-    /// The scrub copies switch: whether every video gets a small copy that
-    /// a scrub reads; see `Preferences::scrub_copies`.
-    ProxiesChanged(bool),
     /// The library switch: whether new effects, filters and transitions
     /// are fetched at start; see `Preferences::library_sync`.
     LibraryChanged(bool),
@@ -483,14 +480,6 @@ impl SettingsPane {
                 studio.prefs.playhead_step = Some(step);
                 studio.prefs.save(&studio.host.dirs);
             }
-            SettingsMsg::ProxiesChanged(on) => {
-                log::info!("settings: Scrub copies {}", on_off(on));
-                studio.prefs.scrub_copies = Some(on);
-                studio.prefs.save(&studio.host.dirs);
-                // On, the media already in the project gets its scrub copies
-                // straight away (refresh_art's stamp holds the switch);
-                // off, playback reads the files from the next frame.
-            }
             SettingsMsg::LibraryChanged(on) => {
                 log::info!("settings: New effects from the library {}", on_off(on));
                 studio.prefs.library_sync = Some(on);
@@ -513,7 +502,7 @@ impl SettingsPane {
             }
             SettingsMsg::GpuChanged(on) => {
                 log::info!(
-                    "settings: Draw on the GPU {} · from the next start",
+                    "settings: Hardware acceleration {} · from the next start",
                     on_off(on)
                 );
                 studio.prefs.software_gpu = !on;
@@ -521,7 +510,7 @@ impl SettingsPane {
                 // On again is the person's own go at the card that hung.
                 if on && let Some(card) = studio.prefs.gpu_hung.take() {
                     log::info!(
-                        "settings: Draw on the GPU tries {card} again, which once did not finish a frame"
+                        "settings: Hardware acceleration tries {card} again, which once did not finish a frame"
                     );
                 }
                 studio.prefs.save(&studio.host.dirs);
@@ -1365,7 +1354,6 @@ impl SettingsPane {
                     .collect::<Vec<_>>(),
             )),
             scale_by_environment: platform::ui_scale_by_environment(),
-            proxies: studio.prefs.scrub_copies(),
             library: studio.prefs.syncs_library(),
             remember_layout: studio.prefs.remembers_layout(),
             gpu: !studio.prefs.draws_in_software(),
