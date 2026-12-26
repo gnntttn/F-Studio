@@ -14,6 +14,7 @@
 //! The panes move here one at a time from the window's controller; the
 //! export sheet is the first, and the shape the rest follow.
 
+pub mod account;
 pub mod ai_edit;
 pub(crate) mod ai_image;
 pub mod blog;
@@ -64,6 +65,8 @@ pub enum Msg {
     Sounds(sounds::SoundsMsg),
     /// To the library's Transcript page.
     Transcript(transcript::TranscriptMsg),
+    /// To the account: who is signed in to the Hub.
+    Account(account::AccountMsg),
 }
 
 /// What a message says in the log: the activity trail of what the person
@@ -92,6 +95,9 @@ pub fn activity(msg: &Msg) -> Option<Activity> {
             | TimelineMsg::Scrolled(_)
             | TimelineMsg::Resized(_),
         )
+        // Who signed in is nothing the log needs; the host says that it
+        // happened.
+        | Msg::Account(account::AccountMsg::Progress(..) | account::AccountMsg::Picture(..) | account::AccountMsg::Recalled(_))
         | Msg::Export(ExportMsg::Progress { .. })
         | Msg::Captions(CaptionsMsg::Progress(_))
         | Msg::Speech(SpeechMsg::Progress(_))
@@ -161,9 +167,9 @@ pub fn activity(msg: &Msg) -> Option<Activity> {
                 ),
             ));
         }
-        Msg::Media(MediaMsg::Imported(results)) => {
-            let failed = results.iter().filter(|result| result.is_err()).count();
-            let added = results.len() - failed;
+        Msg::Media(MediaMsg::Imported { files, .. }) => {
+            let failed = files.iter().filter(|found| found.file.is_err()).count();
+            let added = files.len() - failed;
             return Some(if failed == 0 {
                 Activity::once(Info, format!("import: {added} added"))
             } else {

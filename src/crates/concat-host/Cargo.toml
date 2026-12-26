@@ -104,7 +104,12 @@ windows-sys = { version = "0.61", features = [
   "Win32_System_Threading",
   # route.rs: the per-user proxy settings, and the proxy script they name.
   "Win32_Networking_WinHttp",
+  # account.rs: Cutzi-specific Hub sign-in in Credential Manager.
+  "Win32_Security_Credentials",
 ] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+security-framework = "3"
 
 [lints]
 workspace = true

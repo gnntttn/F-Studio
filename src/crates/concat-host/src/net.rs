@@ -161,40 +161,54 @@ pub fn get(
     trust: Trust,
     prepare: &dyn Fn(ureq::Request) -> ureq::Request,
 ) -> Result<ureq::Response, Box<Failure>> {
-    let send = |route: Option<&Route>| {
+    through(url, &|route| {
         prepare(agent(route, connect, read, trust).get(url))
             .call()
-            .map_err(|error| {
-                let cause = classify(&error, route.is_some());
-                Box::new(Failure {
-                    error,
-                    cause,
-                    proxy: route.map(|route| route.shown.clone()),
-                })
+            .map_err(Box::new)
+    })
+}
+
+/// [`get`], over connections that are kept: for many small files from one
+/// host, where opening a connection for each takes longer than the file.
+/// `at_once` is how many are asked for side by side, and so how many
+/// connections are worth keeping.
+pub fn get_kept(
+    url: &str,
+    connect: Duration,
+    read: Duration,
+    trust: Trust,
+    at_once: usize,
+    prepare: &dyn Fn(ureq::Request) -> ureq::Request,
+) -> Result<ureq::Response, Box<Failure>> {
+    type Kept = (String, Duration, Duration, Trust, ureq::Agent);
+    static KEPT: std::sync::Mutex<Vec<Kept>> = std::sync::Mutex::new(Vec::new());
+
+    through(url, &|route| {
+        let by = route.map(|route| route.shown.clone()).unwrap_or_default();
+        let agent = {
+            let mut kept = KEPT.lock().unwrap_or_else(|held| held.into_inner());
+            let found = kept
+                .iter()
+                .find(|(way, c, r, t, _)| (way, *c, *r, *t) == (&by, connect, read, trust))
+                .map(|(.., agent)| agent.clone());
+            found.unwrap_or_else(|| {
+                let agent = builder(route, connect, read, trust)
+                    .max_idle_connections(at_once)
+                    .max_idle_connections_per_host(at_once)
+                    .build();
+                kept.push((by, connect, read, trust, agent.clone()));
+                agent
             })
-    };
-    let Some(route) = crate::route::for_url(url) else {
-        return send(None);
-    };
-    log::debug!("network: {url} through the proxy {}", route.shown);
-    let proxied = match send(Some(&route)) {
-        Ok(response) => return Ok(response),
-        Err(failure) if matches!(failure.error, ureq::Error::Status(..)) => return Err(failure),
-        Err(failure) => failure,
-    };
-    log::info!("network: {url} failed through the proxy, trying directly: {proxied}");
-    match send(None) {
-        Ok(response) => Ok(response),
-        Err(direct) if direct.cause.weight() > proxied.cause.weight() => Err(direct),
-        Err(_) => Err(proxied),
-    }
+        };
+        prepare(agent.get(url)).call().map_err(Box::new)
+    })
 }
 
 /// A GET whose URL can contain credentials. It stays out of logs and
 /// follows no redirects, so those credentials never reach a second origin.
 pub(crate) fn get_private(url: &str, timeout: Duration) -> Result<ureq::Response, Cause> {
     let route = crate::route::for_url(url);
-    agent_builder(route.as_ref(), timeout, timeout, Trust::System)
+    builder(route.as_ref(), timeout, timeout, Trust::System)
         .redirects(0)
         .timeout(timeout)
         .build()
@@ -210,7 +224,7 @@ pub(crate) fn post_json(
     body: &str,
 ) -> Result<ureq::Response, crate::ai::Error> {
     let route = crate::route::for_url(url);
-    let agent = agent_builder(
+    let agent = builder(
         route.as_ref(),
         Duration::from_secs(10),
         Duration::from_secs(90),
@@ -229,12 +243,93 @@ pub(crate) fn post_json(
     })
 }
 
-/// An agent with these timeouts, through `route` when there is one.
-fn agent(route: Option<&Route>, connect: Duration, read: Duration, trust: Trust) -> ureq::Agent {
-    agent_builder(route, connect, read, trust).build()
+/// Fetch the signed-in profile without forwarding a bearer token.
+pub(crate) fn get_hub(
+    url: &str,
+    connect: Duration,
+    read: Duration,
+    trust: Trust,
+    prepare: &dyn Fn(ureq::Request) -> ureq::Request,
+) -> Result<ureq::Response, Box<Failure>> {
+    through(url, &|route| {
+        prepare(
+            builder(route, connect, read, trust)
+                .redirects(0)
+                .build()
+                .get(url),
+        )
+        .call()
+        .map_err(Box::new)
+    })
 }
 
-fn agent_builder(
+/// A POST of `body` as JSON to `url`, routed and retried as [`get`] is. A
+/// request sent twice, once through a proxy that dropped it and once
+/// directly, has to be one the server can take twice.
+pub(crate) fn post_hub_json(
+    url: &str,
+    connect: Duration,
+    read: Duration,
+    trust: Trust,
+    prepare: &dyn Fn(ureq::Request) -> ureq::Request,
+    body: &str,
+) -> Result<ureq::Response, Box<Failure>> {
+    through(url, &|route| {
+        prepare(
+            builder(route, connect, read, trust)
+                .redirects(0)
+                .build()
+                .post(url),
+        )
+        .set("Content-Type", "application/json")
+        .send_string(body)
+        .map_err(Box::new)
+    })
+}
+
+/// What one try at a request gave. The error is boxed: it carries a whole
+/// response, and every good answer would be moved about at its size.
+type Answer = Result<ureq::Response, Box<ureq::Error>>;
+
+/// `send` through the proxy named for `url`, and directly when there is
+/// none or it cannot carry the request.
+fn through(
+    url: &str,
+    send: &dyn Fn(Option<&Route>) -> Answer,
+) -> Result<ureq::Response, Box<Failure>> {
+    let send = |route: Option<&Route>| {
+        send(route).map_err(|error| {
+            let cause = classify(&error, route.is_some());
+            Box::new(Failure {
+                error: *error,
+                cause,
+                proxy: route.map(|route| route.shown.clone()),
+            })
+        })
+    };
+    let Some(route) = crate::route::for_url(url) else {
+        return send(None);
+    };
+    log::debug!("network: {url} through the proxy {}", route.shown);
+    let proxied = match send(Some(&route)) {
+        Ok(response) => return Ok(response),
+        Err(failure) if matches!(failure.error, ureq::Error::Status(..)) => return Err(failure),
+        Err(failure) => failure,
+    };
+    log::info!("network: {url} failed through the proxy, trying directly: {proxied}");
+    match send(None) {
+        Ok(response) => Ok(response),
+        Err(direct) if direct.cause.weight() > proxied.cause.weight() => Err(direct),
+        Err(_) => Err(proxied),
+    }
+}
+
+/// An agent with these timeouts, through `route` when there is one.
+fn agent(route: Option<&Route>, connect: Duration, read: Duration, trust: Trust) -> ureq::Agent {
+    builder(route, connect, read, trust).build()
+}
+
+fn builder(
     route: Option<&Route>,
     connect: Duration,
     read: Duration,

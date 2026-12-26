@@ -40,12 +40,15 @@ mod earlier_project_tests;
 pub mod enhance;
 pub mod export;
 pub mod export_apart;
+/// How a title's finish is written as text.
+pub mod finish;
 pub mod gpu_hang;
 pub mod greeting;
 pub mod interrupt;
 pub mod jobs;
 pub mod lock;
 pub mod logs;
+pub mod look_parts;
 pub mod machine;
 pub mod media;
 pub mod memory;
@@ -69,6 +72,7 @@ pub mod stabilize;
 pub mod templates;
 #[cfg(test)]
 mod test_doc;
+pub mod text_presets;
 pub mod titles;
 pub mod updates;
 pub mod voices;

@@ -98,6 +98,8 @@ pub struct TitleLook {
     pub plate_padding_x: f64,
     pub plate_padding_y: f64,
     pub plate_radius: f64,
+    /// What the letters wear beyond the fields above.
+    pub finish: Option<concat_host::finish::FinishForm>,
     pub runs: Vec<TitleLookRun>,
 }
 
@@ -160,6 +162,10 @@ impl TitleLook {
             plate_padding_x: title.plate_padding_x,
             plate_padding_y: title.plate_padding_y,
             plate_radius: title.plate_radius,
+            finish: title
+                .finish
+                .as_deref()
+                .map(concat_host::finish::FinishForm::of),
             runs: title
                 .runs
                 .iter()
@@ -245,6 +251,11 @@ impl TitleLook {
             plate_padding_x: finite(self.plate_padding_x, base.plate_padding_x).max(0.0),
             plate_padding_y: finite(self.plate_padding_y, base.plate_padding_y).max(0.0),
             plate_radius: finite(self.plate_radius, base.plate_radius).max(0.0),
+            finish: self
+                .finish
+                .as_ref()
+                .and_then(|finish| finish.doc().ok())
+                .map(Box::new),
             words: Vec::new(),
             word_looks: None,
         }
@@ -437,6 +448,15 @@ pub struct Preferences {
     /// is: a card that hangs takes the whole machine with it, on every
     /// try (#994).
     pub gpu_hung: Option<String>,
+    /// Who was signed in to the Hub when Concat last heard: their name,
+    /// their name on the Hub and their page there. Only what the account
+    /// button and its menu show, so they are right before the Hub answers
+    /// and with no network; the sign-in itself is in the system's store
+    /// for secrets, never here.
+    pub hub_name: Option<String>,
+    pub hub_username: Option<String>,
+    pub hub_profile: Option<String>,
+    pub hub_picture: Option<String>,
     /// The magnetic timeline: a delete and a trim close the gap they would
     /// leave, on the lane they happen on. Off by default on a desk, because
     /// a gap is sometimes the point; ⇧⌫ ripples either way.
@@ -756,6 +776,46 @@ impl Preferences {
     /// Sets the magnetic timeline by the person's choice.
     pub fn set_magnetic(&mut self, on: bool) {
         self.magnetic = on;
+    }
+
+    /// Who was signed in to the Hub when Concat last heard, as far as the
+    /// account button needs.
+    pub fn hub_person(&self) -> Option<concat_host::account::Person> {
+        let name = self.hub_name.clone()?;
+        Some(concat_host::account::Person {
+            name,
+            username: self.hub_username.clone().unwrap_or_default(),
+            picture: self.hub_picture.clone(),
+            profile: self.hub_profile.clone().unwrap_or_default(),
+            publishes: false,
+        })
+    }
+
+    /// Remembers who is signed in, or that nobody is; whether that changed
+    /// anything and wants saving.
+    pub fn set_hub_person(&mut self, person: Option<&concat_host::account::Person>) -> bool {
+        let kept = (
+            person.map(|person| person.name.clone()),
+            person.map(|person| person.username.clone()),
+            person.map(|person| person.profile.clone()),
+            person.and_then(|person| person.picture.clone()),
+        );
+        let had = (
+            self.hub_name.clone(),
+            self.hub_username.clone(),
+            self.hub_profile.clone(),
+            self.hub_picture.clone(),
+        );
+        if kept == had {
+            return false;
+        }
+        (
+            self.hub_name,
+            self.hub_username,
+            self.hub_profile,
+            self.hub_picture,
+        ) = kept;
+        true
     }
 
     /// Whether this launch draws in software: by choice, after a crash
