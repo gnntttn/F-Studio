@@ -54,6 +54,10 @@ on:
         description: Sign the APK with the repository's key; a release does, nothing else may
         type: boolean
         default: false
+      nightly:
+        description: Short-lived test artifacts for the nightly workflow
+        type: boolean
+        default: false
     secrets:
       ANDROID_KEYSTORE:
         description: Base64 of the release keystore
@@ -155,7 +159,7 @@ jobs:
         if: steps.ffmpeg.outputs.cache-hit != 'true'
         run: src/scripts/ffmpeg-mobile.sh ${{ matrix.target }}
       - name: FFmpeg for Android (save)
-        if: steps.ffmpeg.outputs.cache-hit != 'true'
+        if: ${{ !inputs.nightly && steps.ffmpeg.outputs.cache-hit != 'true' }}
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: src/vendor/ffmpeg/${{ matrix.target }}
@@ -167,6 +171,7 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: src
+          save-if: ${{ !inputs.nightly }}
           key: ${{ matrix.target }}
 
       # Linking the engine in one codegen unit comes close to the runner's
@@ -312,7 +317,7 @@ jobs:
         with:
           name: symbols-concat-${{ steps.version.outputs.version }}-${{ matrix.target }}
           path: symbols/*
-          retention-days: 90
+          retention-days: ${{ inputs.nightly && 7 || 90 }}
           if-no-files-found: error
 
       # A phone with 16 KB pages loads none of a library aligned to less,
@@ -350,6 +355,7 @@ jobs:
           # named so it never is.
           name: ${{ matrix.ship && 'Concat-android-arm64' || 'smoke-apk-android-x86_64' }}
           path: stage/*
+          retention-days: ${{ inputs.nightly && 7 || 0 }}
           if-no-files-found: error
 
       # The engine's library and Kotlin bindings, so the app can be worked
@@ -362,6 +368,7 @@ jobs:
           path: |
             android-native/app/src/main/jniLibs/arm64-v8a/*.so
             android-native/app/src/main/java/uniffi/**
+          retention-days: ${{ inputs.nightly && 7 || 0 }}
           if-no-files-found: error
 
   # The x86_64 APK the job above built from the same source, installed and
@@ -437,4 +444,5 @@ jobs:
         with:
           name: smoke-android-api${{ matrix.api }}
           path: smoke-android/
+          retention-days: ${{ inputs.nightly && 7 || 0 }}
           if-no-files-found: warn

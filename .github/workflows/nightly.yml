@@ -1,0 +1,66 @@
+name: Nightly installers
+
+# Check Windows installers and Android packages when main changes.
+# No release secrets, tags or publication. Keep the results for seven days.
+on:
+  schedule:
+    # Off the hour, when GitHub's queue is shorter.
+    - cron: "17 23 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: nightly
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  changed:
+    name: Is there anything new
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    outputs:
+      build: ${{ steps.look.outputs.build }}
+    steps:
+      # A commit whose night passed is not built again. One whose night
+      # failed is: the fault may have been the runner's. When GitHub does
+      # not answer, it builds.
+      - id: look
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          passed=$(gh run list --workflow nightly.yml --branch main \
+            --commit "$GITHUB_SHA" --status success --limit 1 \
+            --json databaseId --jq '.[0].databaseId // empty' || true)
+          if [ -n "$passed" ]; then
+            echo "$GITHUB_SHA was built by run $passed; nothing to do" | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "build=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "building $GITHUB_SHA" | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  windows:
+    needs: changed
+    if: needs.changed.outputs.build == 'true'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/build-app.yml
+    with:
+      ref: ${{ github.sha }}
+      nightly: true
+
+  android:
+    needs: changed
+    if: needs.changed.outputs.build == 'true'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/mobile.yml
+    with:
+      ref: ${{ github.sha }}
+      nightly: true
+      sign: false

@@ -21,9 +21,14 @@ jobs:
     name: Tag matches the version
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
     outputs:
       tag: ${{ steps.tag.outputs.tag }}
       version: ${{ steps.tag.outputs.version }}
+      commit: ${{ steps.tested.outputs.commit }}
+      tested: ${{ steps.tested.outputs.tested }}
     steps:
       # The tag a person typed is checked before anything uses it: as the
       # ref to check out, in a script, or in a file name.
@@ -37,7 +42,7 @@ jobs:
           fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ inputs.tag || github.ref }}
+          ref: refs/tags/${{ inputs.tag || github.ref_name }}
       # The tag comes in through the environment, never pasted into the
       # script: a value in ${{ }} is spliced into the shell's text before
       # bash reads it, so a tag typed into the form by hand could have run
@@ -58,30 +63,59 @@ jobs:
               ;;
           esac
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
-          # The bundles are named for the version, not the tag: v0.2.1 and
-          # v0.2.1-alpha.22 both produce Concat-0.2.1-* files.
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
-  # The engine's tests and lints, on the tagged commit: a tag on a red
-  # tree is not a release. Named, because a run started by hand is on
-  # main, and without the tag CI would test main instead.
+      # The same tests on the same commit give the same answer, half an
+      # hour later. Only a whole, green CI run of a push to main counts,
+      # for exactly this commit: a pull request's run tested a merge, not
+      # the commit it is listed under. With none, or no answer from
+      # GitHub, `engine` below tests the tag as before.
+      - name: Has CI passed on this commit
+        id: tested
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          commit=$(git rev-parse HEAD)
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+          passed=$(gh run list --workflow ci.yml --branch main --event push \
+            --commit "$commit" --status success --limit 1 \
+            --json url --jq '.[0].url // empty' || true)
+          if [ -n "$passed" ]; then
+            echo "CI passed on $commit: $passed" | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "tested=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "no green CI run of $commit on main; testing it here" | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "tested=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  # Pin every stage to the same commit, including manual runs on a tag.
+  # Only skip CI when that exact push to main passed.
   engine:
     name: CI
     needs: check
+    if: needs.check.outputs.tested != 'true'
     uses: ./.github/workflows/ci.yml
     with:
-      ref: ${{ needs.check.outputs.tag }}
+      ref: ${{ needs.check.outputs.commit }}
 
   build:
     needs: [check, engine]
+    if: >-
+      ${{ !cancelled() && needs.check.result == 'success' &&
+      (needs.engine.result == 'success' ||
+      (needs.engine.result == 'skipped' && needs.check.outputs.tested == 'true')) }}
     uses: ./.github/workflows/build-app.yml
     with:
-      ref: ${{ needs.check.outputs.tag }}
+      ref: ${{ needs.check.outputs.commit }}
     secrets: inherit
 
   publish:
     name: Publish release
     needs: [check, build]
+    if: >-
+      ${{ !cancelled() && needs.check.result == 'success' &&
+      needs.build.result == 'success' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
@@ -107,7 +141,7 @@ jobs:
       # history, and the manifest out of its model table.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ needs.check.outputs.tag }}
+          ref: ${{ needs.check.outputs.commit }}
           fetch-depth: 0
           path: source
 
@@ -152,6 +186,7 @@ jobs:
           set -euo pipefail
           cd source
           tag="$TAG"
+          test "$(git rev-parse "refs/tags/$tag^{commit}")" = "$(git rev-parse HEAD)"
           case "$tag" in
             *-*) candidates=() ;;
             *) candidates=(--exclude 'v*-*') ;;
