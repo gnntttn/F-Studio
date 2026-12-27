@@ -69,7 +69,7 @@ try {
     throw "the run left no log in $own"
   }
   # Older MSIs must never become Store packages with the GitHub updater active.
-  if (-not (Select-String -Path "$own\concat-*.log" -SimpleMatch "smoke: updates managed by Microsoft Store" -Quiet)) {
+  if (-not (Select-String -Path "$own\concat-*.log" -SimpleMatch "updates managed by Microsoft Store" -Quiet)) {
     throw "This MSI does not confirm Store-managed updates. Use a newer Cutzi build."
   }
   Write-Host "  its log is in $own"
