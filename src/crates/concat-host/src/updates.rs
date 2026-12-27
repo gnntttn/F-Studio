@@ -35,8 +35,17 @@ use concat_core::Halt;
 use crate::dirs::AppDirs;
 use crate::models;
 
+/// A Windows package managed by the Microsoft Store. Other platforms keep
+/// their own update routes, including the Android APK.
+pub fn microsoft_store() -> bool {
+    cfg!(windows) && matches!(installed_as(), Err(Fixed::Store))
+}
+
 /// The fork's release channel, embedded by its build workflow.
 pub fn release_repo() -> Option<&'static str> {
+    if microsoft_store() {
+        return None;
+    }
     let repo = option_env!("CONCAT_UPDATE_REPO")?;
     let (owner, name) = repo.split_once('/')?;
     let valid = |part: &str| {
@@ -249,7 +258,8 @@ impl PackageKind {
 pub enum Fixed {
     /// A Flatpak: Flatpak keeps it up to date.
     Flatpak,
-    /// A phone: its app store keeps it up to date.
+    /// A phone, or the Microsoft Store's package: the store keeps it up
+    /// to date.
     Store,
     /// Not installed from any package this knows - a build from the tree,
     /// a distribution's own package.
@@ -268,6 +278,8 @@ pub fn installed_as() -> Result<PackageKind, Fixed> {
                 .ok()
                 .and_then(|exe| exe.parent().map(Path::to_path_buf));
             windows_kind(
+                crate::dirs::package_family().is_some()
+                    || dir.as_deref().is_some_and(in_windows_apps),
                 dir.as_deref()
                     .is_some_and(|dir| dir.join("unins000.exe").is_file()),
                 dir.as_deref().is_some_and(in_program_files),
@@ -287,19 +299,29 @@ pub fn installed_as() -> Result<PackageKind, Fixed> {
 }
 
 /// A Windows install, from where the executable is and what sits beside
-/// it. The setup leaves its
+/// it. The Store's package lives under WindowsApps, which is itself under
+/// Program Files, and the Store updates it. The setup leaves its
 /// uninstaller beside the program; the .msi leaves none and always
 /// installs under Program Files. Anything else - the portable zip, a build
 /// from the tree - came from no installer, and an update from here would
 /// put a second copy beside it rather than replace it.
-fn windows_kind(uninstaller: bool, program_files: bool) -> Result<PackageKind, Fixed> {
-    if uninstaller {
+fn windows_kind(store: bool, uninstaller: bool, program_files: bool) -> Result<PackageKind, Fixed> {
+    if store {
+        Err(Fixed::Store)
+    } else if uninstaller {
         Ok(PackageKind::Setup)
     } else if program_files {
         Ok(PackageKind::Msi)
     } else {
         Err(Fixed::NotFromPackage)
     }
+}
+
+/// Whether `dir` is inside a packaged app's folder: Windows installs every
+/// .msix under a `WindowsApps` folder, whichever the volume.
+fn in_windows_apps(dir: &Path) -> bool {
+    dir.components()
+        .any(|part| part.as_os_str().eq_ignore_ascii_case("WindowsApps"))
 }
 
 /// Whether `dir` is under one of Windows' Program Files folders.
@@ -941,14 +963,26 @@ mod tests {
             linux_kind(false, false, false, false, false),
             Err(Fixed::NotFromPackage)
         );
-        // The setup's uninstaller wins even under Program Files,
+        // The Store's package is the Store's, though it sits under Program
+        // Files. The setup's uninstaller wins even under Program Files,
         // where an administrator's run of the setup also puts it; the .msi
         // is the Program Files install without one; the portable zip is
         // neither.
-        assert_eq!(windows_kind(true, false), Ok(PackageKind::Setup));
-        assert_eq!(windows_kind(true, true), Ok(PackageKind::Setup));
-        assert_eq!(windows_kind(false, true), Ok(PackageKind::Msi));
-        assert_eq!(windows_kind(false, false), Err(Fixed::NotFromPackage));
+        assert_eq!(windows_kind(true, false, true), Err(Fixed::Store));
+        assert_eq!(windows_kind(false, true, false), Ok(PackageKind::Setup));
+        assert_eq!(windows_kind(false, true, true), Ok(PackageKind::Setup));
+        assert_eq!(windows_kind(false, false, true), Ok(PackageKind::Msi));
+        assert_eq!(
+            windows_kind(false, false, false),
+            Err(Fixed::NotFromPackage)
+        );
+        assert!(in_windows_apps(Path::new(
+            "C:/Program Files/WindowsApps/Cutzi.Test_1.2.30.0_x64__abc"
+        )));
+        assert!(in_windows_apps(Path::new("D:/windowsapps/Cutzi")));
+        assert!(!in_windows_apps(Path::new("C:/Program Files/F Studio")));
+        assert!(!in_windows_apps(Path::new("D:/WindowsAppsBackup/Cutzi")));
+        assert_eq!(windows_kind(true, true, true), Err(Fixed::Store));
         for kind in [
             PackageKind::Dmg,
             PackageKind::Setup,

@@ -1,0 +1,122 @@
+name: Microsoft Store package
+
+# Manual only. The default tests a disposable identity and discards the package.
+# To prepare an unsigned MSIX for Partner Center, turn off test_only and set
+# the product identity variables documented in scripts/ci/pack-msix.ps1.
+# Neither mode submits anything to Microsoft or changes a GitHub release.
+on:
+  workflow_dispatch:
+    inputs:
+      source:
+        description: Cutzi release tag or successful Windows or nightly run ID with Store support
+        type: string
+        required: true
+      test_only:
+        description: Test with a temporary identity and discard the package
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  package:
+    name: Package
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Fetch the installer
+        id: fetch
+        shell: pwsh
+        env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+          SOURCE: ${{ inputs.source }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $release = $env:SOURCE -cmatch '^v[0-9]+\.[0-9]+\.[0-9]+$'
+          if ($release) {
+            $expected = "F-Studio-$($env:SOURCE.Substring(1))-windows-x86_64.msi"
+            gh release download $env:SOURCE --pattern $expected --pattern SHA256SUMS --dir msi
+            if ($LASTEXITCODE -ne 0) { throw "Could not download the release's MSI and checksums" }
+          } elseif ($env:SOURCE -match '^[0-9]+$') {
+            # Never execute MSI actions from a pull request or an unrelated workflow.
+            $run = gh api "repos/$env:GH_REPO/actions/runs/$env:SOURCE" | ConvertFrom-Json
+            if ($LASTEXITCODE -ne 0 -or $run.conclusion -ne 'success' -or
+                $run.head_repository.full_name -ne $env:GH_REPO -or $run.head_branch -ne 'main' -or
+                $run.event -notin 'workflow_dispatch','schedule' -or
+                $run.path -notin '.github/workflows/build-app.yml','.github/workflows/nightly.yml') {
+              throw "Use a successful Windows or nightly build from this repository's main branch"
+            }
+            gh run download $env:SOURCE --name Concat-windows-x86_64 --dir msi
+            if ($LASTEXITCODE -ne 0) { throw "Could not download the Windows build" }
+          } else {
+            throw "Expected a release tag or a build run ID"
+          }
+          Remove-Item Env:\GH_TOKEN
+          $msi = @(Get-ChildItem msi\*.msi -File)
+          if ($msi.Count -ne 1) { throw "Expected one MSI, found $($msi.Count)" }
+          $filename = $msi[0].Name
+          $digest = (Get-FileHash $msi[0].FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+          Write-Host "$filename $digest"
+          if ($release) {
+            $line = '^' + $digest + '\s+\*?' + [regex]::Escape($expected) + '$'
+            if ($filename -cne $expected -or -not (Select-String -LiteralPath msi\SHA256SUMS -Pattern $line -Quiet)) {
+              throw "MSI filename or digest does not match the release"
+            }
+            $version = $env:SOURCE.Substring(1)
+          } elseif ($filename -cmatch '^Concat-([0-9]+\.[0-9]+\.[0-9]+)-windows-x86_64\.msi$') {
+            $version = $Matches[1]
+          } else {
+            throw "Unexpected build filename: $filename"
+          }
+          # An administrative install: the files laid out, nothing installed.
+          $files = "$env:RUNNER_TEMP\files"
+          $unpack = Start-Process msiexec.exe -Wait -PassThru -ArgumentList "/a `"$($msi[0].FullName)`" /qn TARGETDIR=`"$files`""
+          if ($unpack.ExitCode -ne 0) { throw "msiexec failed with $($unpack.ExitCode)" }
+          $program = Get-ChildItem $files -Recurse -Filter concat.exe | Select-Object -First 1
+          if (-not $program) { throw "concat.exe is not in the .msi" }
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "program=$($program.DirectoryName)" >> $env:GITHUB_OUTPUT
+
+      - name: Pack
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.fetch.outputs.version }}
+          PROGRAM: ${{ steps.fetch.outputs.program }}
+          TEST_ONLY: ${{ inputs.test_only }}
+          MSSTORE_IDENTITY_NAME: ${{ vars.MSSTORE_IDENTITY_NAME }}
+          MSSTORE_PUBLISHER: ${{ vars.MSSTORE_PUBLISHER }}
+          MSSTORE_PUBLISHER_DISPLAY_NAME: ${{ vars.MSSTORE_PUBLISHER_DISPLAY_NAME }}
+          MSSTORE_DISPLAY_NAME: ${{ vars.MSSTORE_DISPLAY_NAME }}
+        run: |
+          if ($env:TEST_ONLY -eq 'true') {
+            $env:MSSTORE_IDENTITY_NAME = 'Cutzi.PackageTest'
+            $env:MSSTORE_PUBLISHER = 'CN=Cutzi Package Test'
+            $env:MSSTORE_PUBLISHER_DISPLAY_NAME = 'Cutzi Package Test'
+            $env:MSSTORE_DISPLAY_NAME = 'Cutzi Test'
+          }
+          New-Item -ItemType Directory store | Out-Null
+          scripts/ci/pack-msix.ps1 -Program $env:PROGRAM -Version $env:VERSION -Out "store\Cutzi-$env:VERSION-windows-x86_64.msix"
+
+      - name: Install and start it
+        shell: powershell
+        timeout-minutes: 10
+        env:
+          VERSION: ${{ steps.fetch.outputs.version }}
+        run: scripts/ci/smoke-msix.ps1 -Package "store\Cutzi-$env:VERSION-windows-x86_64.msix"
+
+      - name: Save unsigned package for manual submission
+        if: ${{ !inputs.test_only }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Cutzi-Store-windows-x86_64
+          retention-days: 7
+          path: store/*.msix
+          if-no-files-found: error

@@ -3522,6 +3522,11 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
                 leave(1);
             }
         }
+        #[cfg(windows)]
+        if concat_host::updates::microsoft_store() && concat_host::updates::release_repo().is_none()
+        {
+            log::info!("smoke: updates managed by Microsoft Store");
+        }
         log::info!("smoke: ok");
         leave(0);
     }

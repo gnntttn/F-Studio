@@ -765,7 +765,7 @@ impl SettingsPane {
     /// Asks GitHub for the releases on a worker; the answer comes back as
     /// [`SettingsMsg::UpdatesFetched`].
     fn check_updates(&mut self) {
-        if self.checking {
+        if self.checking || updates::microsoft_store() {
             return;
         }
         self.checking = true;
@@ -1391,6 +1391,7 @@ impl SettingsPane {
                 .into()
             },
             version: env!("CARGO_PKG_VERSION").into(),
+            store_managed: updates::microsoft_store(),
             update_status: self.update_status.as_str().into(),
             checking: self.checking,
             version_choice: self.version_choice as i32,
