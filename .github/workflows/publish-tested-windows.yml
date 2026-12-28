@@ -335,6 +335,24 @@ jobs:
           - يتطلّب تصدير 4K جهازًا يدعم الترميز بهذه الدقّة. على أندرويد يحوّل التطبيق فيديو HDR إلى SDR للترميز بعمق 8 بت. لأفضل التفاصيل استخدم لقطات مصوّرة بدقّة 4K.
           NOTES030
           fi
+          if [[ "$VERSION" == "0.2.31" ]]; then
+            cat >> "$RUNNER_TEMP/notes.md" <<'NOTES031'
+
+          ### What's new in Cutzi 0.2.31
+
+          - **Android** · Rotate your phone for a landscape editing layout with the preview beside the timeline. On tablets, editing tools open beside the preview.
+          - **Windows** · Drag a whole folder into Media. Organize clips in folders, then drag a folder onto the timeline to place its clips in sequence.
+          - **Editing** · Pasting multiple clips keeps the full selection. Cut clips can be pasted back. Text styles and effects load individually as you need them.
+          - **Playback** · Switching audio outputs on Windows restores playback sound. Splitting a clip preserves the sound across the cut. HD videos without color matrix metadata use BT.709.
+
+          ### الجديد في Cutzi 0.2.31
+
+          - **أندرويد** · أدر هاتفك بالعرض لتظهر المعاينة بجانب الخط الزمني. على الأجهزة اللوحية تظهر أدوات التحرير بجانب المعاينة.
+          - **ويندوز** · اسحب مجلدًا كاملًا إلى الوسائط، ونظّم مقاطعك في مجلدات. اسحب المجلد إلى الخط الزمني لإضافة المقاطع بالتتابع.
+          - **التحرير** · عند نسخ عدّة مقاطع ولصقها، تُضاف كل المقاطع المحدّدة. ويمكنك لصق المقاطع بعد قصّها. تُحمّل أنماط النص والتأثيرات عند استخدامها.
+          - **التشغيل** · يعود الصوت عند تبديل جهاز الإخراج في ويندوز، ويحافظ تقسيم المقطع على استمرارية الصوت. تُعرض فيديوهات HD التي لا تحدّد مصفوفة الألوان وفق معيار BT.709.
+          NOTES031
+          fi
           publish_flags=(--latest)
           if [[ -n "$ANDROID_RUN" ]]; then
             publish_flags=(--draft)

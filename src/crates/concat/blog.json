@@ -1,5 +1,119 @@
 [
   {
+    "date": "2026-12-28",
+    "cover": "bokeh",
+    "text": {
+      "ar": [
+        "الجديد في Cutzi 0.2.31",
+        "على أندرويد، أدر جهازك لتعديل الفيديو بالوضع الأفقي. على ويندوز، اسحب مجلدًا إلى نافذة Cutzi لاستيراد الملفات المدعومة مع الحفاظ على ترتيب المجلدات الفرعية."
+      ],
+      "az": [
+        "Cutzi 0.2.31-də yeniliklər",
+        "Android-də videonu üfüqi rejimdə redaktə etmək üçün cihazı çevirin. Windows-da qovluğu Cutzi pəncərəsinə sürükləyin. Dəstəklənən fayllar alt qovluqların strukturu saxlanılmaqla idxal ediləcək."
+      ],
+      "bn": [
+        "Cutzi 0.2.31-এ যা নতুন",
+        "Android-এ ল্যান্ডস্কেপ মোডে ভিডিও সম্পাদনা করতে ডিভাইসটি ঘোরান। Windows-এ একটি ফোল্ডার টেনে Cutzi উইন্ডোতে ছেড়ে দিন। সাবফোল্ডারগুলোর বিন্যাস ঠিক রেখে সমর্থিত ফাইলগুলো আমদানি হবে।"
+      ],
+      "de": [
+        "Neu in Cutzi 0.2.31",
+        "Drehe dein Android-Gerät, um im Querformat zu schneiden. Ziehe unter Windows einen Ordner ins Cutzi-Fenster. Cutzi importiert die unterstützten Dateien und behält die Unterordnerstruktur bei."
+      ],
+      "en": [
+        "What’s new in Cutzi 0.2.31",
+        "On Android, turn your device sideways to edit in landscape. On Windows, drag a folder into the Cutzi window to import supported files and keep your subfolders organized as they are on disk."
+      ],
+      "es": [
+        "Novedades de Cutzi 0.2.31",
+        "En Android, gira el dispositivo para editar en horizontal. En Windows, arrastra una carpeta a la ventana de Cutzi para importar los archivos compatibles sin perder la estructura de subcarpetas."
+      ],
+      "fa": [
+        "تازه‌های Cutzi 0.2.31",
+        "در اندروید، دستگاه را بچرخانید تا ویدیو را در حالت افقی ویرایش کنید. در ویندوز، پوشه‌ای را به پنجرهٔ Cutzi بکشید تا فایل‌های پشتیبانی‌شده با حفظ ساختار زیرپوشه‌ها وارد شوند."
+      ],
+      "fr": [
+        "Nouveautés de Cutzi 0.2.31",
+        "Sur Android, tournez votre appareil pour monter vos vidéos en mode paysage. Sous Windows, faites glisser un dossier dans la fenêtre de Cutzi pour importer les fichiers compatibles en conservant l’arborescence des sous-dossiers."
+      ],
+      "he": [
+        "מה חדש ב־Cutzi 0.2.31",
+        "ב־Android, סובבו את המכשיר כדי לערוך לרוחב. ב־Windows, גררו תיקייה לחלון של Cutzi כדי לייבא את הקבצים הנתמכים תוך שמירה על מבנה תיקיות המשנה."
+      ],
+      "hi": [
+        "Cutzi 0.2.31 में नया क्या है",
+        "Android पर लैंडस्केप मोड में वीडियो एडिट करने के लिए अपना डिवाइस घुमाएँ। Windows पर कोई फ़ोल्डर खींचकर Cutzi की विंडो में छोड़ें। सभी समर्थित फ़ाइलें इंपोर्ट हो जाएँगी और सबफ़ोल्डर का ढाँचा बना रहेगा।"
+      ],
+      "hr": [
+        "Novosti u aplikaciji Cutzi 0.2.31",
+        "Na Androidu okrenite uređaj za uređivanje u vodoravnom položaju. Na Windowsima povucite mapu u prozor aplikacije Cutzi kako biste uvezli podržane datoteke i zadržali strukturu podmapa."
+      ],
+      "hu": [
+        "A Cutzi 0.2.31 újdonságai",
+        "Androidon fordítsd el a készüléket, ha fekvő helyzetben szeretnél szerkeszteni. Windowson húzz egy mappát a Cutzi ablakába. A program az almappák szerkezetét megőrizve importálja a támogatott fájlokat."
+      ],
+      "id": [
+        "Yang baru di Cutzi 0.2.31",
+        "Di Android, putar perangkat untuk mengedit video dalam mode lanskap. Di Windows, seret folder ke jendela Cutzi untuk mengimpor file yang didukung tanpa mengubah struktur subfolder."
+      ],
+      "it": [
+        "Novità di Cutzi 0.2.31",
+        "Su Android, ruota il dispositivo per montare video in orizzontale. Su Windows, trascina una cartella nella finestra di Cutzi per importare i file supportati mantenendo la struttura delle sottocartelle."
+      ],
+      "ja": [
+        "Cutzi 0.2.31 の新機能",
+        "Android では、端末を横に向けると横画面で編集できます。Windows では、フォルダーを Cutzi のウィンドウにドラッグすると、サブフォルダーの構成を保ったまま対応ファイルを取り込めます。"
+      ],
+      "ko": [
+        "Cutzi 0.2.31의 새로운 기능",
+        "Android에서는 기기를 가로로 돌려 넓은 화면에서 편집할 수 있습니다. Windows에서는 폴더를 Cutzi 창으로 끌어다 놓으면 하위 폴더 구조가 그대로 유지되며 지원되는 파일을 가져옵니다."
+      ],
+      "nl": [
+        "Nieuw in Cutzi 0.2.31",
+        "Draai je Android-apparaat om in de liggende stand te monteren. Sleep in Windows een map naar het Cutzi-venster om ondersteunde bestanden te importeren met behoud van de submappenstructuur."
+      ],
+      "pl": [
+        "Nowości w Cutzi 0.2.31",
+        "Na Androidzie obróć urządzenie, by montować wideo w poziomie. W systemie Windows przeciągnij folder do okna Cutzi, aby zaimportować obsługiwane pliki i zachować strukturę podfolderów."
+      ],
+      "pt-BR": [
+        "Novidades do Cutzi 0.2.31",
+        "No Android, gire o dispositivo para editar na horizontal. No Windows, arraste uma pasta para a janela do Cutzi para importar os arquivos compatíveis mantendo a estrutura das subpastas."
+      ],
+      "ru": [
+        "Что нового в Cutzi 0.2.31",
+        "На Android поверните устройство, чтобы монтировать видео в альбомной ориентации. В Windows перетащите папку в окно Cutzi, чтобы импортировать поддерживаемые файлы и сохранить структуру вложенных папок."
+      ],
+      "th": [
+        "มีอะไรใหม่ใน Cutzi 0.2.31",
+        "บน Android ให้หมุนอุปกรณ์เป็นแนวนอนเพื่อตัดต่อวิดีโอ บน Windows ให้ลากโฟลเดอร์ไปวางในหน้าต่าง Cutzi เพื่อนำเข้าไฟล์ที่รองรับโดยคงโครงสร้างโฟลเดอร์ย่อยไว้"
+      ],
+      "tr": [
+        "Cutzi 0.2.31’deki yenilikler",
+        "Android’de yatay modda düzenleme yapmak için cihazınızı çevirin. Windows’ta bir klasörü Cutzi penceresine sürükleyin. Desteklenen dosyalar, alt klasör yapısı korunarak içe aktarılır."
+      ],
+      "uk": [
+        "Що нового в Cutzi 0.2.31",
+        "На Android поверніть пристрій, щоб монтувати відео в альбомній орієнтації. У Windows перетягніть папку у вікно Cutzi, щоб імпортувати підтримувані файли та зберегти структуру вкладених папок."
+      ],
+      "ur": [
+        "Cutzi 0.2.31 میں کیا نیا ہے؟",
+        "اینڈرائیڈ پر افقی انداز میں ویڈیو ایڈٹ کرنے کے لیے اپنا آلہ گھمائیں۔ ونڈوز پر کسی فولڈر کو گھسیٹ کر Cutzi کی ونڈو میں چھوڑیں۔ معاون فائلیں درآمد ہو جائیں گی اور ذیلی فولڈروں کی ترتیب برقرار رہے گی۔"
+      ],
+      "vi": [
+        "Có gì mới trong Cutzi 0.2.31",
+        "Trên Android, xoay ngang thiết bị để dựng video ở chế độ màn hình ngang. Trên Windows, kéo một thư mục vào cửa sổ Cutzi để nhập các tệp được hỗ trợ mà vẫn giữ nguyên cấu trúc thư mục con."
+      ],
+      "zh-Hans": [
+        "Cutzi 0.2.31 新功能",
+        "在 Android 上，将设备横过来即可横屏剪辑。在 Windows 上，将文件夹拖入 Cutzi 窗口，即可导入支持的文件并保留子文件夹结构。"
+      ],
+      "zh-TW": [
+        "Cutzi 0.2.31 新功能",
+        "使用 Android 時，將裝置轉向即可橫向剪輯。在 Windows 上，將資料夾拖曳到 Cutzi 視窗，即可匯入支援的檔案並保留子資料夾結構。"
+      ]
+    }
+  },
+  {
     "date": "2026-12-21",
     "cover": "diamond",
     "text": {
