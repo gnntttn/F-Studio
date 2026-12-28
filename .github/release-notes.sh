@@ -81,7 +81,7 @@ if [ -n "$changes" ]; then
 fi
 caveats=()
 if [ "${WINDOWS_SIGNED:-true}" = false ]; then
-  caveats+=("- **Windows:** this release is not code-signed yet. SmartScreen asks before it runs: **More info** › **Run anyway**. Where Smart App Control is on, Windows refuses unsigned programs; see the [code signing policy](https://github.com/gnntttn/F-Studio/blob/main/CODE_SIGNING.md).")
+  caveats+=("- **Windows:** The installers are unsigned. SmartScreen may show a warning and Smart App Control may block installation.")
 fi
 if [ "${#caveats[@]}" -gt 0 ]; then
   echo "### Before you install"
