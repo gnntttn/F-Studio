@@ -126,6 +126,135 @@ pub struct Release {
     /// The day it was published, `2026-09-24`; empty when GitHub did not
     /// say.
     pub published: String,
+    /// What its notes say is new.
+    pub notes: Notes,
+}
+
+/// A release's notes in brief, for a window with room for a few lines.
+/// Plain words: the marks that set them in bold, the links and the issue
+/// numbers are gone.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Notes {
+    /// What the release is about: the notes' first paragraph.
+    pub summary: String,
+    /// What is new, a few words each, at most [`NEWS`] of them.
+    pub news: Vec<String>,
+    /// Cutzi publishes an Arabic section alongside the English notes.
+    arabic_news: Vec<String>,
+}
+
+/// How many news a [`Notes`] keeps.
+pub const NEWS: usize = 5;
+
+/// The longest a line of a [`Notes`] is, in characters. One longer was not
+/// written to be read in brief, and is left out.
+const BRIEF: usize = 240;
+
+impl Notes {
+    /// Keep a single language on the sheet, falling back to the default section.
+    pub fn news_for(&self, language: &str) -> &[String] {
+        if language == "ar" && !self.arabic_news.is_empty() {
+            &self.arabic_news
+        } else {
+            &self.news
+        }
+    }
+
+    /// Reads a release's notes as they are written on GitHub: a title, a
+    /// paragraph, then sections of points, each opening with its gist in
+    /// bold. A point with no gist, or one that only names a platform
+    /// (`**Windows:**`), is left out, and so are the sections about
+    /// getting the release rather than what is in it.
+    pub fn read(markdown: &str) -> Notes {
+        let mut notes = Notes::default();
+        let mut in_sections = false;
+        let mut points = &mut notes.news;
+        let mut told = true;
+        for line in markdown.lines().map(str::trim) {
+            if let Some(title) = line.strip_prefix("### ") {
+                in_sections = true;
+                told = !matches!(
+                    title.trim(),
+                    "Android" | "Before you install" | "Download" | "Cutzi for Android"
+                );
+                points = if title
+                    .chars()
+                    .any(|c| ('\u{0600}'..='\u{06ff}').contains(&c))
+                {
+                    &mut notes.arabic_news
+                } else {
+                    &mut notes.news
+                };
+            } else if line.is_empty() || line.starts_with('#') {
+                continue;
+            } else if !in_sections && notes.summary.is_empty() && !line.starts_with("- ") {
+                notes.summary = brief(line);
+                // The standard installer heading repeats the version already shown.
+                if line.starts_with("Cutzi ") && line.ends_with("for **Windows x64**.") {
+                    notes.summary.clear();
+                    in_sections = true;
+                    told = false;
+                }
+            } else if in_sections
+                && told
+                && points.len() < NEWS
+                && let Some((gist, rest)) = line
+                    .strip_prefix("- **")
+                    .and_then(|point| point.split_once("**"))
+                && !gist.trim_end().ends_with(':')
+            {
+                // In Cutzi's release notes the bold label often names a platform.
+                // Include the first sentence after the separator to explain the change.
+                let gist = if let Some(detail) = rest.trim().strip_prefix("· ") {
+                    let first = detail.split_once(". ").map_or(detail, |(first, _)| first);
+                    brief(&format!("{gist} · {first}"))
+                } else {
+                    brief(gist)
+                };
+                let gist = gist.trim_end_matches(['.', ',']);
+                if !gist.is_empty() {
+                    points.push(gist.to_owned());
+                }
+            }
+        }
+        notes
+    }
+}
+
+/// A line of markdown as plain words, or nothing when it is longer than
+/// [`BRIEF`].
+fn brief(line: &str) -> String {
+    let mut plain = String::new();
+    let mut rest = line;
+    while let Some(open) = rest.find('[') {
+        // `[words](address)` is its words.
+        let link = rest[open + 1..].split_once("](").and_then(|(words, on)| {
+            let (_, after) = on.split_once(')')?;
+            Some((words, after))
+        });
+        let Some((words, after)) = link else {
+            break;
+        };
+        plain.push_str(&rest[..open]);
+        plain.push_str(words);
+        rest = after;
+    }
+    plain.push_str(rest);
+    let mut plain = plain.replace("**", "").replace('`', "");
+    // `(#976)` and `(#937, #487)`.
+    while let Some(open) = plain.find("(#") {
+        let Some(length) = plain[open..].find(')') else {
+            break;
+        };
+        plain.replace_range(open..=open + length, "");
+    }
+    let plain = plain.split_whitespace().collect::<Vec<_>>().join(" ");
+    let plain = plain.replace(" .", ".").replace(" ,", ",");
+    if plain.chars().count() > BRIEF {
+        String::new()
+    } else {
+        plain
+    }
 }
 
 /// Reads GitHub's answer to the releases request: the stable releases from
@@ -167,6 +296,12 @@ pub fn releases_from_json(json: &str) -> Result<Vec<Release>, String> {
                 version,
                 tag: tag.to_owned(),
                 published,
+                notes: Notes::read(
+                    entry
+                        .get("body")
+                        .and_then(serde_json::Value::as_str)
+                        .unwrap_or_default(),
+                ),
             })
         })
         .collect();
@@ -189,9 +324,52 @@ fn github_message(value: &serde_json::Value) -> String {
 /// Asks GitHub for the releases; see [`releases_from_json`].
 pub fn fetch_releases() -> Result<Vec<Release>, String> {
     let repo = release_repo().ok_or("Cutzi has no release repository configured")?;
-    releases_from_json(&get_text(&format!(
-        "https://api.github.com/repos/{repo}/releases?per_page=100"
-    ))?)
+    releases_from_json(&get_text(&releases_url(repo))?)
+}
+
+fn releases_url(repo: &str) -> String {
+    format!("https://api.github.com/repos/{repo}/releases?per_page=100")
+}
+
+/// How long GitHub's answer is good for at a launch. GitHub answers an
+/// address sixty times an hour, and an office or a school is one address.
+const KEPT_FOR: std::time::Duration = std::time::Duration::from_secs(6 * 60 * 60);
+
+/// The releases for a launch: as GitHub last listed them when that was
+/// within [`KEPT_FOR`], and asked for otherwise.
+pub fn recent_releases(dirs: &AppDirs) -> Result<Vec<Release>, String> {
+    let repo = release_repo().ok_or("Cutzi has no release repository configured")?;
+    recent_releases_for(dirs, repo)
+}
+
+fn recent_releases_for(dirs: &AppDirs, repo: &str) -> Result<Vec<Release>, String> {
+    // Builds sharing the same user data may use different release channels.
+    let kept = dirs
+        .data
+        .join(format!("releases-{}.json", repo.replace('/', "+")));
+    let age = std::fs::metadata(&kept)
+        .and_then(|held| held.modified())
+        .ok()
+        // A time still to come is a clock that was set back, not an age.
+        .and_then(|then| then.elapsed().ok());
+    if age.is_some_and(|age| age < KEPT_FOR)
+        && let Ok(json) = std::fs::read_to_string(&kept)
+        && let Ok(releases) = releases_from_json(&json)
+    {
+        return Ok(releases);
+    }
+    let json = get_text(&releases_url(repo))?;
+    let releases = releases_from_json(&json)?;
+    let written = std::fs::create_dir_all(&dirs.data).and_then(|()| std::fs::write(&kept, &json));
+    if let Err(error) = written {
+        log::debug!("update: the release list was not kept: {error}");
+    }
+    Ok(releases)
+}
+
+/// A release's own page, with its notes in full.
+pub fn page_url(repo: &str, tag: &str) -> String {
+    format!("https://github.com/{repo}/releases/tag/{tag}")
 }
 
 /// Where this build sits among the releases.
@@ -870,6 +1048,78 @@ mod tests {
         assert_eq!(releases[0].published, "2026-10-01");
         assert_eq!(releases[1].published, "2026-09-28");
         assert!(releases_from_json("[]").expect("reads").is_empty());
+    }
+
+    #[test]
+    fn a_releases_notes_are_read_in_brief() {
+        let notes = Notes::read(
+            "## Concat 0.2.15\r\n\r\nEdit a video by its **words**, and [more](https://x.y).\r\n\r\n\
+             ### New\r\n\r\n\
+             - **Edit by the transcript.** The new page writes out everything said.\r\n\
+             - **354 text styles**, with 123 fonts.\r\n\
+             - The library's pages stand on a rail.\r\n\
+             - **Folders in the media panel (#976)**, and more.\r\n\r\n\
+             ### Android\r\n\r\n- **The editor turns with your device**\r\n\r\n\
+             ### Fixed\r\n\r\n- **Windows:** the microphone opens.\r\n- **Playback** is even.\r\n\r\n\
+             ### Download\r\n\r\n- **A build** for every platform.\r\n",
+        );
+        assert_eq!(notes.summary, "Edit a video by its words, and more.");
+        assert_eq!(
+            notes.news,
+            [
+                "Edit by the transcript",
+                "354 text styles",
+                "Folders in the media panel",
+                "Playback",
+            ]
+        );
+        assert_eq!(Notes::read(""), Notes::default());
+        // Marks left open are words like any other, and never a hang.
+        assert_eq!(Notes::read("a [b (#1 ** c").summary, "a [b (#1 c");
+        assert_eq!(
+            Notes::read(&"### New\n- **One**\n".repeat(9)).news.len(),
+            NEWS
+        );
+    }
+
+    #[test]
+    fn cutzi_notes_show_changes_in_one_language_without_the_installer_list() {
+        let notes = Notes::read(
+            "Cutzi 0.2.31 for **Windows x64**.
+- **MSI** for managed installations.
+             ### What's new in Cutzi 0.2.31
+- **Windows** · Import folders. Drag to add.
+             ### الجديد في Cutzi 0.2.31
+- **ويندوز** · استيراد المجلدات.
+             ### Cutzi for Android
+- **APK**",
+        );
+        assert!(notes.summary.is_empty());
+        assert_eq!(notes.news_for("en"), ["Windows · Import folders"]);
+        assert_eq!(notes.news_for("ar"), ["ويندوز · استيراد المجلدات"]);
+        assert_eq!(notes.news_for("de"), notes.news_for("en"));
+    }
+
+    /// A launch within hours of the last asks nothing of the network.
+    #[test]
+    fn a_list_just_kept_is_read_and_not_asked_for() {
+        let root = std::env::temp_dir().join(format!("concat-releases-{}", std::process::id()));
+        let dirs = AppDirs::under(&root);
+        std::fs::create_dir_all(&dirs.data).expect("a folder");
+        let repo = "gnntttn/F-Studio";
+        assert_eq!(
+            releases_url(repo),
+            "https://api.github.com/repos/gnntttn/F-Studio/releases?per_page=100"
+        );
+        assert_eq!(
+            page_url(repo, "v0.2.31"),
+            "https://github.com/gnntttn/F-Studio/releases/tag/v0.2.31"
+        );
+        std::fs::write(dirs.data.join("releases.json"), "[]").expect("unrelated cache");
+        std::fs::write(dirs.data.join("releases-gnntttn+F-Studio.json"), RELEASES).expect("kept");
+        let releases = recent_releases_for(&dirs, repo).expect("reads");
+        let _ = std::fs::remove_dir_all(&root);
+        assert_eq!(releases[0].version, Version::new(0, 2, 6));
     }
 
     #[test]

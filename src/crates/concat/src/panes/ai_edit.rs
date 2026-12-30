@@ -362,7 +362,7 @@ impl Assistant {
             });
             if animate {
                 for (id, item) in view::on_lane(studio.committed(), lane) {
-                    if view::title(item).is_none() {
+                    if !studio.committed().is_caption(item) {
                         continue;
                     }
                     let mut motion = item.picture.motion.clone();
@@ -407,9 +407,7 @@ impl Assistant {
         let end = view::secs(view::end(item));
         let mut captions: Vec<_> = view::items(&snapshot)
             .into_iter()
-            .filter(|(_, item)| {
-                view::lane(&snapshot, item.lane).is_some_and(|lane| lane.captions.is_some())
-            })
+            .filter(|(_, item)| snapshot.is_caption(item))
             .filter_map(|(_, item)| {
                 Some((
                     view::secs(item.start),
@@ -1113,6 +1111,20 @@ mod tests {
             look: CaptionLook::default(),
             lane: None,
         });
+        let caption_lane = view::items(bench.doc())
+            .into_iter()
+            .find(|(_, item)| bench.doc().is_caption(item))
+            .expect("caption")
+            .1
+            .lane;
+        bench.apply(&Command::AddTextClip {
+            start: view::tick(9.0),
+            len: Some(view::len(1.0)),
+            lane: Some(caption_lane),
+            above: false,
+            offset_y: None,
+            title: None,
+        });
         let original = view::showing(bench.doc()).unwrap();
         bench.apply(&Command::CreateShort {
             item,
@@ -1125,6 +1137,13 @@ mod tests {
         assert_eq!(
             view::secs(view::end(view::item(bench.doc(), item).unwrap())),
             30.0
+        );
+        assert_eq!(
+            view::items(bench.doc())
+                .iter()
+                .filter(|(_, item)| view::title(item).is_some())
+                .count(),
+            1
         );
         assert!(view::items(bench.doc()).iter().any(|(_, caption)| {
             view::title(caption).is_some_and(|title| title.content == "Caption")

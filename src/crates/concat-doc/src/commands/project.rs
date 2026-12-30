@@ -384,7 +384,9 @@ impl Ed<'_> {
             .collect();
         for id in on {
             self.update(id, |item| {
-                if let Content::Title(title) = &item.content {
+                if let Content::Title(title) = &item.content
+                    && !item.own_title
+                {
                     let restyled = look.title_for(
                         title.content.clone(),
                         title.runs.clone(),
@@ -494,7 +496,9 @@ impl Ed<'_> {
                     .index()
                     .on_lane(lane)
                     .filter(|(_, from, to)| *to > start && *from < end)
-                    .filter_map(|(id, _, _)| self.d.items.get(id).cloned())
+                    .filter_map(|(id, _, _)| self.d.items.get(id))
+                    .filter(|item| self.d.is_caption(item))
+                    .cloned()
                     .collect::<Vec<_>>();
                 if !items.is_empty() {
                     captions.push((look, items));

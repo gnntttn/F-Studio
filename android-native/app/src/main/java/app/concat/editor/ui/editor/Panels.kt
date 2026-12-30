@@ -22,10 +22,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -41,6 +43,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -172,10 +175,11 @@ fun colourOf(hex: String): Color = try {
 @Composable
 fun TextPanel(
     existing: Clip?,
-    onSave: (content: String, size: Double, colour: String, weight: Double) -> Unit,
+    onSave: (content: String, size: Double, colour: String, weight: Double, applyToAll: Boolean) -> Unit,
     onClose: () -> Unit,
-    caption: Boolean = false,
 ) {
+    val caption = existing?.caption == true
+    var applyToAll by remember(existing?.id, caption) { mutableStateOf(false) }
     val style = existing?.text
     var content by remember(existing?.id) { mutableStateOf(style?.optString("content") ?: "") }
     // The document's size is a fraction of the frame's height.
@@ -185,12 +189,22 @@ fun TextPanel(
     val focus = remember { FocusRequester() }
     LaunchedEffect(existing?.id) { if (existing == null) focus.requestFocus() }
     fun save() {
-        if (content.isNotBlank()) onSave(content.trim(), size.toDouble(), colour, weight)
+        if (content.isNotBlank()) onSave(content.trim(), size.toDouble(), colour, weight, caption && applyToAll)
         onClose()
     }
 
     ToolPanel(stringResource(if (existing == null) R.string.phonePanels_addText else if (caption) R.string.phonePanels_caption else R.string.common_text), onClose = onClose, onConfirm = ::save) {
-        if (caption) PanelLabel(stringResource(R.string.phonePanels_captionNote))
+        if (caption) {
+            Row(
+                Modifier.fillMaxWidth().toggleable(value = applyToAll, role = Role.Checkbox) { applyToAll = it }
+                    .padding(vertical = Spacing.sm),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+            ) {
+                Checkbox(checked = applyToAll, onCheckedChange = null)
+                Text(stringResource(R.string.textPanel_applyToAllCaptions), style = ConcatType.label, color = ConcatColors.fg)
+            }
+        }
         BasicTextField(
             value = content,
             onValueChange = { content = it },

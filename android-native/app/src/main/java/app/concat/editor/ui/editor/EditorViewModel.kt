@@ -652,21 +652,36 @@ class EditorViewModel(application: Application, val path: String) : AndroidViewM
     }
 
     /** A new title at the playhead, or the selected one restyled when [clipId] names it. */
-    fun saveText(clipId: String?, content: String, fontSize: Double, color: String, fontWeight: Double? = null) {
+    fun saveText(
+        clipId: String?,
+        content: String,
+        fontSize: Double,
+        color: String,
+        fontWeight: Double? = null,
+        applyToAll: Boolean = false,
+    ) {
         if (content.isBlank()) return
-        val existing = _ui.value.view?.clip(clipId)
-        val lane = existing?.let { clip -> _ui.value.view?.tracks?.firstOrNull { it.id == clip.trackId } }
-        val captions = lane?.captions
         change(t(R.string.common_text)) {
-            if (existing != null && lane != null && captions != null) {
-                // A caption: its words are its own, its look is the lane's,
-                // and the lane's look restyles every caption on it - one edit.
-                val words = Commands.updateClip(existing.id, JSONObject().put("text", Commands.textStyle(content, fontSize, color, existing.text, fontWeight)))
-                val style = Commands.textStyle("", fontSize, color, captions.optJSONObject("style"), fontWeight)
-                val look = JSONObject(captions.toString()).put("style", style)
-                apply(Commands.batch(listOf(words, Commands.setCaptionLook(lane.id, look))))
-            } else if (existing != null) {
-                apply(Commands.updateClip(existing.id, JSONObject().put("text", Commands.textStyle(content, fontSize, color, existing.text, fontWeight))))
+            if (clipId != null) {
+                val view = _ui.value.view ?: return@change null
+                val clip = view.clip(clipId) ?: return@change null
+                val text = Commands.textStyle(content, fontSize, color, clip.text, fontWeight)
+                // Let the engine realign timed words when the text changes.
+                if (clip.text?.optString("content") != content) text.remove("words")
+                val edit = Commands.updateClip(clip.id, JSONObject().put("text", text))
+                val captions = if (applyToAll && clip.caption) {
+                    view.tracks.firstOrNull { it.id == clip.trackId }?.captions
+                } else null
+                if (captions == null) {
+                    apply(edit)
+                } else {
+                    // Copy only the look. Each caption keeps its own words, runs, timing and position.
+                    val style = JSONObject(text.toString()).put("content", "")
+                    style.remove("words")
+                    style.remove("runs")
+                    val look = JSONObject(captions.toString()).put("style", style)
+                    apply(Commands.batch(listOf(edit, Commands.setCaptionLook(clip.trackId, look))))
+                }
             } else {
                 val view = apply(Commands.addTextClip(_ui.value.position, Commands.textStyle(content, fontSize, color, fontWeight = fontWeight)))
                 view.createdId?.let { id -> _ui.update { it.copy(selected = id) } }

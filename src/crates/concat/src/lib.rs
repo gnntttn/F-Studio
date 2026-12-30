@@ -102,6 +102,7 @@ use panes::sounds::SoundsMsg;
 use panes::speech::SpeechMsg;
 use panes::start::StartMsg;
 use panes::timeline::TimelineMsg;
+use panes::update::UpdateMsg;
 use panes::voiceover::VoiceoverMsg;
 use studio::{ASPECTS, Models, OUTPUTS, RATES, SIZES, Studio};
 use ui::*;
@@ -671,6 +672,10 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
             .studio
             .borrow_mut()
             .handle(Msg::Account(AccountMsg::Recall));
+        shell
+            .studio
+            .borrow_mut()
+            .handle(Msg::Update(UpdateMsg::Launched));
     }
 
     // Handed over once, here, and never replaced: a fresh model is a reset,
@@ -1952,6 +1957,9 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
     {
         use crate::panes::captions::CaptionsMsg as M;
         let list = app.global::<crate::ui::CaptionList>();
+        list.on_style_all(on_window!(|state| {
+            state.style_all_captions();
+        }));
         list.on_row_clicked(on_window!(
             |state, index: i32, range: bool, toggle: bool| {
                 if let Ok(index) = usize::try_from(index) {
@@ -2601,6 +2609,17 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
         state.confirm = None;
     }));
 
+    // ── a newer release ──
+    app.on_update_later(on_window!(|state| {
+        state.handle(Msg::Update(UpdateMsg::Later));
+    }));
+    app.on_update_notes(on_window!(|state| {
+        state.handle(Msg::Update(UpdateMsg::Notes));
+    }));
+    app.on_update_install(on_window!(|state| {
+        state.handle(Msg::Update(UpdateMsg::Install));
+    }));
+
     // ── the account ──
     app.on_account_sign_in(on_window!(|state| {
         state.handle(Msg::Account(AccountMsg::SignIn));
@@ -2848,6 +2867,9 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
     }));
     app.on_settings_library_changed(on_window!(|state, on: bool| {
         state.handle(Msg::Settings(SettingsMsg::LibraryChanged(on)));
+    }));
+    app.on_settings_update_check_changed(on_window!(|state, on: bool| {
+        state.handle(Msg::Settings(SettingsMsg::UpdateCheckChanged(on)));
     }));
     app.on_settings_remember_layout_changed(on_window!(|state, on: bool| {
         state.handle(Msg::Settings(SettingsMsg::RememberLayoutChanged(on)));
@@ -3602,15 +3624,6 @@ fn start(project: Option<std::path::PathBuf>, smoke: Smoke) -> Result<(), slint:
     slint::Timer::single_shot(std::time::Duration::ZERO, || {
         Shell::with(|_, app| platform::apply_ui_scale(app.window()));
     });
-
-    #[cfg(target_os = "windows")]
-    if concat_host::updates::release_repo().is_some() {
-        slint::Timer::single_shot(std::time::Duration::from_secs(2), || {
-            host::on_ui(|studio, _, _| {
-                studio.handle(Msg::Settings(SettingsMsg::CheckUpdates));
-            });
-        });
-    }
 
     let result = app.run();
     drop(reader_sweep);

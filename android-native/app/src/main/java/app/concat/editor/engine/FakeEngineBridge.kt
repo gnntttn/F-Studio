@@ -365,7 +365,7 @@ class FakeEngineBridge(context: Context) : EngineBridge {
             val id = mint("c")
             session.clips.put(JSONObject().put("id", id).put("trackId", track).put("mediaId", "").put("name", text)
                 .put("kind", "text").put("start", max(0.0, start)).put("duration", length).put("sourceStart", 0.0)
-                .put("volume", 1.0).put("speed", 1.0).put("text", style).put("offsetY", offsetY))
+                .put("volume", 1.0).put("speed", 1.0).put("text", style).put("offsetY", offsetY).put("caption", true))
             last = id
         }
         // A caption lane: its look shared, as the engine's PlaceCaptions makes it.
@@ -846,13 +846,19 @@ class FakeEngineBridge(context: Context) : EngineBridge {
                 val look = command.optJSONObject("look")
                 val lane = tracks.objectsList().firstOrNull { it.optString("id") == trackId }
                 if (lane != null) {
+                    val previousOffset = lane.optJSONObject("captions")?.optDouble("offsetY", 0.0)
                     if (look == null) lane.remove("captions") else lane.put("captions", JSONObject(look.toString()))
                     if (look != null) {
-                        for (clip in clipList().filter { it.optString("trackId") == trackId && it.optString("kind") == "text" }) {
+                        val offset = look.optDouble("offsetY", 0.0)
+                        for (clip in clipList().filter { it.optString("trackId") == trackId && it.optBoolean("caption") }) {
                             val old = clip.optJSONObject("text") ?: JSONObject()
                             val style = JSONObject(look.optJSONObject("style")?.toString() ?: "{}")
-                                .put("content", old.optString("content")).apply { old.optJSONArray("runs")?.let { put("runs", it) } }
-                            clip.put("text", style).put("offsetY", look.optDouble("offsetY", 0.0))
+                                .put("content", old.optString("content")).apply {
+                                    old.optJSONArray("runs")?.let { put("runs", it) }
+                                    old.optJSONArray("words")?.let { put("words", it) }
+                                }
+                            clip.put("text", style)
+                            if (previousOffset != offset) clip.put("offsetY", offset)
                         }
                     }
                 }
