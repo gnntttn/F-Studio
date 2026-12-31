@@ -49,6 +49,7 @@ impl Studio {
             self.saved_templates
                 .iter()
                 .map(|template| TemplateCardData {
+                    deletable: !template.path.starts_with("cutzi:"),
                     path: template.path.clone().into(),
                     starred: self.prefs.favourites.contains(&template.path),
                     name: template_label(template).into(),
@@ -562,6 +563,9 @@ impl Studio {
         self.publish_frame(app);
         sync(&models.stage, self.stage_items());
         sync(&models.guides, self.stage_guides.clone());
+        let (typing, spans) = self.typing_shown();
+        sync(&models.typing_spans, spans);
+        app.global::<StageTyping>().set_data(typing);
         let (path, width, erase) = self.stroke_overlay();
         editor.set_stroke_path(path.into());
         editor.set_stroke_width(width);

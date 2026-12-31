@@ -434,10 +434,16 @@ fn copy_assets(from: &Path, to: &Path) -> Result<(), String> {
 pub fn delete(config: &Path, path: &str) -> Result<(), String> {
     let target = PathBuf::from(path);
     let library = templates_dir(config);
+    if path.starts_with("cutzi:") || target.is_symlink() {
+        return Err(format!("{path} is not a saved template"));
+    }
     let (Ok(target), Ok(library)) = (target.canonicalize(), library.canonicalize()) else {
         return Err(format!("{path} is not a template"));
     };
-    if !target.starts_with(&library) || target == library || !target.join(MANIFEST).is_file() {
+    if target.parent() != Some(library.as_path())
+        || !target.join(MANIFEST).is_file()
+        || !target.join(DOCUMENT).is_file()
+    {
         return Err(format!("{path} is not a template"));
     }
     std::fs::remove_dir_all(&target)
@@ -498,6 +504,45 @@ mod tests {
         assert_eq!(slots[0].media_id, a.to_string());
         assert_eq!(slots[0].seconds, 4.0);
         assert_eq!(slots[1].media_id, b.to_string());
+    }
+
+    /// Deleting takes the one template and its files, and only ever a
+    /// template: not the shelf, not a folder beside it, not one gone.
+    #[test]
+    fn deleting_takes_one_template_and_nothing_else() {
+        let scratch = tempfile::tempdir().expect("scratch");
+        let config = scratch.path().join("config");
+        let (doc, _, _) = template_document();
+        let kept = save(&config, &doc.0, &hd(), "", "Kept").expect("saves");
+        let gone = save(&config, &doc.0, &hd(), "", "Gone").expect("saves");
+        let beside = scratch.path().join("beside");
+        std::fs::create_dir_all(&beside).expect("a folder");
+        std::fs::write(beside.join(MANIFEST), b"{}").expect("writes");
+
+        delete(&config, &gone.path).expect("deletes");
+        assert!(!Path::new(&gone.path).exists());
+        let left: Vec<String> = list(&config).into_iter().map(|held| held.name).collect();
+        assert_eq!(left, ["Kept"]);
+        assert!(delete(&config, &gone.path).is_err(), "gone already");
+        assert!(delete(&config, &beside.to_string_lossy()).is_err());
+        assert!(delete(&config, &templates_dir(&config).to_string_lossy()).is_err());
+        let stock = library(&config)
+            .into_iter()
+            .find(|entry| entry.path.starts_with("cutzi:"))
+            .expect("built-in templates remain available");
+        assert!(delete(&config, &stock.path).is_err());
+        let nested = Path::new(&kept.path).join(ASSETS);
+        std::fs::write(nested.join(MANIFEST), b"{}").expect("writes");
+        std::fs::write(nested.join(DOCUMENT), b"").expect("writes");
+        assert!(delete(&config, &nested.to_string_lossy()).is_err());
+        #[cfg(unix)]
+        {
+            let alias = templates_dir(&config).join("alias");
+            std::os::unix::fs::symlink(&kept.path, &alias).expect("links");
+            assert!(delete(&config, &alias.to_string_lossy()).is_err());
+        }
+        assert!(beside.exists() && Path::new(&kept.path).exists() && nested.exists());
+        save(&config, &doc.0, &hd(), "", "Gone").expect("its name is free again");
     }
 
     #[test]

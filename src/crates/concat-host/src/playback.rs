@@ -1873,9 +1873,14 @@ where
                 let events = Arc::clone(events);
                 let failed = Arc::clone(&failed);
                 let shared = Arc::clone(&unheard);
+                let warned = AtomicBool::new(false);
                 move |error| {
-                    if error.kind() == cpal::ErrorKind::Xrun {
-                        log::debug!("playback buffer discontinuity: {error}");
+                    // A missed buffer is a click, and the stream plays on:
+                    // rebuilt for one, it was a second of silence instead.
+                    if crate::record::carries_on(&error) {
+                        if !warned.swap(true, Ordering::Relaxed) {
+                            log::info!("audio stream: {error} Playback carries on");
+                        }
                         return;
                     }
                     // The supervisor rebuilds on this flag; the report says

@@ -74,6 +74,7 @@ export struct MediaCrumb {
 }
 
 export struct TemplateCardData {
+    deletable: bool,
     starred: bool,
     preview: string,
     path: string,
@@ -1921,6 +1922,8 @@ export component MediaPane inherits Rectangle {
     callback save-template();
     /// Create a new project from one of the saved templates.
     callback use-template(path: string);
+    /// Ask to delete one of the saved templates.
+    callback delete-template(path: string);
     /// Adjustments page: bring in `.cube` tables as looks of the user's own.
     callback import-lut();
     /// Adjustments page: lay an adjustment layer at the playhead, called
@@ -2723,19 +2726,23 @@ export component MediaPane inherits Rectangle {
 
                             HorizontalLayout {
                                 padding-left: 12px;
-                                padding-right: 12px;
+                                // the delete button's room
+                                padding-right: remove.visible ? 18px + remove.width : 12px;
                                 spacing: 10px;
 
-                                if template.preview != "": TemplatePreview {
-                                    kind: template.preview;
-                                    playing: touch.has-hover;
-                                    width: 48px;
-                                    height: 48px;
-                                }
-                                if template.preview == "": Icon {
-                                    glyph: Glyph.slot;
-                                    size: 16px;
-                                    tint: Theme.fg-muted;
+                                VerticalLayout {
+                                    alignment: center;
+                                    if template.preview != "": TemplatePreview {
+                                        kind: template.preview;
+                                        playing: touch.has-hover;
+                                        width: 48px;
+                                        height: 48px;
+                                    }
+                                    if template.preview == "": Icon {
+                                        glyph: Glyph.slot;
+                                        size: 16px;
+                                        tint: Theme.fg-muted;
+                                    }
                                 }
 
                                 VerticalLayout {
@@ -2772,6 +2779,18 @@ export component MediaPane inherits Rectangle {
                                 height: parent.height;
                                 mouse-cursor: pointer;
                                 clicked => { root.use-template(template.path); }
+                            }
+
+                            // Over the card's own press, so a delete is
+                            // never also a use.
+                            remove := IconButton {
+                                visible: template.deletable;
+                                x: parent.width - self.width - 8px;
+                                y: (parent.height - self.height) / 2;
+                                glyph: Glyph.trash;
+                                label: I18n.t("common.delete");
+                                danger: true;
+                                clicked => { root.delete-template(template.path); }
                             }
                         }
                     }
